@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 760" role="img" aria-label="青秀山样板区总平面：南入口、中央主殿、两翼建筑、竹林、池塘、溪流和步行动线">
+  <defs>
+    <linearGradient id="land" x2="0" y2="1"><stop stop-color="#bdcaa6"/><stop offset="1" stop-color="#d7cba9"/></linearGradient>
+    <linearGradient id="water" x2="0" y2="1"><stop stop-color="#668e86"/><stop offset="1" stop-color="#8db4a7"/></linearGradient>
+    <pattern id="stone" width="18" height="18" patternUnits="userSpaceOnUse"><rect width="18" height="18" fill="#d7c7a8"/><path d="M0 9H18M9 0V9M5 9V18" stroke="#b2a98e" stroke-width="1"/></pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#8f4b3c"/></marker>
+  </defs>
+  <rect width="1000" height="760" fill="#f3efe5"/>
+  <text x="56" y="48" font-size="28" font-family="PingFang SC, sans-serif" font-weight="600" fill="#3e463c">青秀山样板区 · 总平面与步行动线</text>
+  <text x="58" y="75" font-size="15" font-family="PingFang SC, sans-serif" fill="#6a6e62">概念示意 · 北上南下 · 副楼暂撤，牌坊与主殿之间留开敞前院</text>
+  <rect x="58" y="102" width="820" height="585" rx="24" fill="url(#land)" stroke="#a9b39b" stroke-width="2"/>
+  <path d="M70 160C160 100 245 160 292 124M71 652C148 602 194 675 266 637M600 129C670 156 690 114 766 137" fill="none" stroke="#819a73" stroke-width="42" opacity=".6"/>
+  <path d="M813 105C781 170 818 219 785 283C754 347 831 396 789 458C753 510 811 563 769 620C750 647 771 668 783 684" fill="none" stroke="url(#water)" stroke-width="38" stroke-linecap="round"/>
+  <path d="M813 105C781 170 818 219 785 283C754 347 831 396 789 458C753 510 811 563 769 620C750 647 771 668 783 684" fill="none" stroke="#3e706c" stroke-width="2" opacity=".5"/>
+  <ellipse cx="655" cy="460" rx="79" ry="56" fill="url(#water)" stroke="#6b8e7d" stroke-width="5"/>
+  <ellipse cx="656" cy="610" rx="95" ry="45" fill="url(#water)" stroke="#6b8e7d" stroke-width="5"/>
+  <path d="M450 650V544V456V385M450 387C396 389 355 420 307 449M450 389C520 401 553 431 585 452M307 449C253 410 243 321 285 254C318 204 373 187 450 190M585 452C690 395 703 298 632 243C577 200 516 193 450 190" fill="none" stroke="#e2d4b9" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M450 650V544V456V385M450 387C396 389 355 420 307 449M450 389C520 401 553 431 585 452M307 449C253 410 243 321 285 254C318 204 373 187 450 190M585 452C690 395 703 298 632 243C577 200 516 193 450 190" fill="none" stroke="#b09d82" stroke-width="2" stroke-dasharray="5 8" stroke-linecap="round"/>
+  <path d="M450 630V415" fill="none" stroke="#8f4b3c" stroke-width="4" stroke-dasharray="9 10" marker-end="url(#arrow)"/>
+  <path d="M475 400C520 410 553 435 575 455" fill="none" stroke="#8f4b3c" stroke-width="3" marker-end="url(#arrow)"/>
+  <path d="M426 399C384 406 342 430 315 445" fill="none" stroke="#8f4b3c" stroke-width="3" marker-end="url(#arrow)"/>
+  <rect x="405" y="136" width="90" height="30" rx="5" fill="#c6b59a" stroke="#806a56" stroke-width="3"/>
+  <text x="450" y="157" text-anchor="middle" font-size="15" font-family="PingFang SC, sans-serif" fill="#3d3d35">后方静庭</text>
+  <circle cx="450" cy="282" r="80" fill="#e6d5b4" stroke="#8a4438" stroke-width="9"/>
+  <circle cx="450" cy="282" r="65" fill="#b27551" stroke="#6b392f" stroke-width="3"/>
+  <path d="M424 359H476" stroke="#f5e8ca" stroke-width="13"/>
+  <text x="450" y="276" text-anchor="middle" font-size="22" font-family="PingFang SC, sans-serif" font-weight="600" fill="#fff4df">圆殿主殿</text>
+  <text x="450" y="302" text-anchor="middle" font-size="14" font-family="PingFang SC, sans-serif" fill="#fff4df">可进入 · 24 蒲团</text>
+  <ellipse cx="290" cy="288" rx="45" ry="30" fill="#9bb28a" opacity=".7"/>
+  <ellipse cx="610" cy="288" rx="45" ry="30" fill="#9bb28a" opacity=".7"/>
+  <text x="290" y="293" text-anchor="middle" font-size="15" font-family="PingFang SC, sans-serif" fill="#f8f6e9">开敞林带</text>
+  <text x="610" y="293" text-anchor="middle" font-size="15" font-family="PingFang SC, sans-serif" fill="#f8f6e9">开敞林带</text>
+  <rect x="360" y="396" width="180" height="110" rx="14" fill="url(#stone)" stroke="#b8a48d" stroke-width="3"/>
+  <text x="450" y="463" text-anchor="middle" font-size="18" font-family="PingFang SC, sans-serif" fill="#524a3e">前院 · 分流</text>
+  <rect x="402" y="540" width="96" height="22" rx="3" fill="#8a4438"/>
+  <text x="450" y="556" text-anchor="middle" font-size="15" font-family="PingFang SC, sans-serif" fill="#fff1d6">牌坊</text>
+  <rect x="236" y="423" width="95" height="54" rx="7" fill="#9d7657" stroke="#715843" stroke-width="3"/>
+  <text x="283" y="457" text-anchor="middle" font-size="16" font-family="PingFang SC, sans-serif" fill="#fff4df">茶憩</text>
+  <circle cx="270" cy="213" r="52" fill="#739568" opacity=".88"/>
+  <text x="270" y="219" text-anchor="middle" font-size="18" font-family="PingFang SC, sans-serif" fill="#f9f7e8">竹林</text>
+  <circle cx="670" cy="193" r="23" fill="#ddd2ba" stroke="#746d63" stroke-width="6"/>
+  <text x="706" y="200" font-size="16" font-family="PingFang SC, sans-serif" fill="#45483e">塔 · 次景</text>
+  <text x="655" y="468" text-anchor="middle" font-size="17" font-family="PingFang SC, sans-serif" fill="#edf4e8">莲池</text>
+  <text x="650" y="615" text-anchor="middle" font-size="16" font-family="PingFang SC, sans-serif" fill="#edf4e8">南侧水景</text>
+  <text x="819" y="395" font-size="16" font-family="PingFang SC, sans-serif" fill="#405d5a" transform="rotate(90 819 395)">东侧溪流</text>
+  <circle cx="277" cy="554" r="20" fill="#8b9a78"/>
+  <text x="190" y="548" font-size="14" font-family="PingFang SC, sans-serif" fill="#465040">白龙马休憩区</text>
+  <path d="M694 359C724 392 724 461 700 505" fill="none" stroke="#655c45" stroke-width="2" stroke-dasharray="4 5"/>
+  <text x="713" y="486" font-size="13" font-family="PingFang SC, sans-serif" fill="#465040">猫活动带</text>
+  <circle cx="450" cy="652" r="8" fill="#9b503d"/>
+  <text x="450" y="678" text-anchor="middle" font-size="17" font-family="PingFang SC, sans-serif" fill="#4e4a3f">南入口</text>
+  <text x="890" y="146" font-size="20" font-family="PingFang SC, sans-serif" fill="#4b544c">北</text>
+  <path d="M904 189V152M904 152L896 164M904 152L912 164" fill="none" stroke="#4b544c" stroke-width="3"/>
+  <text x="890" y="224" font-size="13" font-family="PingFang SC, sans-serif" fill="#62685c">建筑</text>
+  <rect x="892" y="235" width="22" height="15" fill="#a6664d"/>
+  <text x="890" y="287" font-size="13" font-family="PingFang SC, sans-serif" fill="#62685c">可走路径</text>
+  <path d="M890 302H930" stroke="#e2d4b9" stroke-width="12"/>
+  <text x="890" y="341" font-size="13" font-family="PingFang SC, sans-serif" fill="#62685c">禁入水域</text>
+  <rect x="892" y="352" width="38" height="13" rx="6" fill="#7ba69c"/>
+  <text x="890" y="407" font-size="13" font-family="PingFang SC, sans-serif" fill="#62685c">主行进方向</text>
+  <path d="M890 421H935" stroke="#8f4b3c" stroke-width="3" marker-end="url(#arrow)"/>
+  <text x="61" y="724" font-size="14" font-family="PingFang SC, sans-serif" fill="#687066">所有建筑、树、陈设与水岸最终以 3D 碰撞体和可走面复核；此图用于锁定相对位置和动线。</text>
+</svg>

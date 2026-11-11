@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-page-node-id="AaIfbq6V7dkupFDnGKCm2T">
+<head data-page-node-id="htSeyQE6afcpC70FLr2QPz">
+<meta charset="UTF-8" data-page-node-id="RkA5iBaFCaplcj6iHwSl5G">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" data-page-node-id="l2ZRHKE1sUwkA3NMmCYboX">
+<title>方寸之间 · 一处不说话的安静房间</title>
+<meta name="robots" content="noindex,follow">
+<link rel="canonical" href="__CANON__/classic">
+<meta name="description" content="一处可以和不认识的人一起安静待着的线上空间。" data-page-node-id="STgeht0PoRLER0x1lcA2Av">
+<meta property="og:title" content="方寸之间 · 一处不说话的安静房间" data-page-node-id="HcnKPlYjGonZBdkOUO4VTx">
+<meta property="og:description" content="一处可以和不认识的人一起安静待着的线上空间。" data-page-node-id="9OUqI3HcyxBGFrcTdQFMIt">
+<meta property="og:image" content="/og.png" data-page-node-id="mRu3a5Lf3nfk3Dcsaoi13k">
+<meta name="twitter:card" content="summary_large_image" data-page-node-id="0DtDpRPH1bV6brknfEQeGs">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#1a1410;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;-webkit-tap-highlight-color:transparent}
+canvas{display:block;position:fixed;top:0;left:0}
+#topbar{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:6px 12px;background:rgba(26,20,16,.8);white-space:nowrap;overflow:hidden;z-index:10;font-size:14px;color:#ccc;backdrop-filter:blur(4px)}
+#topbar .spacer{flex:1}
+#bottombar{position:fixed;bottom:0;left:0;right:0;display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:6px 8px;background:rgba(26,20,16,.8);z-index:10;backdrop-filter:blur(4px)}
+.btn{padding:8px 12px;font-size:14px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.08);color:#ddd;border-radius:6px;cursor:pointer;white-space:nowrap}
+.btn:active{background:rgba(255,255,255,.2)}
+#merit-count{color:#e0a84a;padding:8px 12px;font-size:14px;white-space:nowrap}
+.panel{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(26,20,16,.95);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:16px;z-index:20;max-width:90vw;max-height:80vh;overflow-y:auto;min-width:280px}
+.hidden{display:none!important}
+.server-row,.people-row{display:flex;justify-content:space-between;padding:8px 12px;border-radius:6px;cursor:pointer;font-size:14px;color:#ccc}
+.server-row:hover,.people-row:hover{background:rgba(255,255,255,.1)}
+#beads-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(10,8,6,.92);z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#beads-canvas{cursor:pointer}
+#release-box{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(26,20,16,.95);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:20px;z-index:25;display:flex;flex-direction:column;gap:12px}
+#release-text{width:300px;height:120px;resize:none;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:#ddd;padding:8px;border-radius:6px;font-size:15px;font-family:inherit}
+#notice{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(26,20,16,.95);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:20px 30px;z-index:40;color:#ddd;font-size:16px;text-align:center}
+.slider-row{display:flex;align-items:center;gap:8px;margin:8px 0;color:#ccc;font-size:14px}
+.slider-row input[type=range]{flex:1}
+.slider-row label{min-width:70px}
+@media(max-width:600px){#topbar{font-size:13px;padding:4px 8px}.btn{font-size:13px;padding:6px 8px}#merit-count{font-size:13px;padding:6px 8px}#room-name{display:none}#release-text{width:260px}}
+</style>
+</head>
+<body data-page-node-id="bha73pZ1PVV4Z4gvRr7oEC">
+<canvas id="c" data-page-node-id="h2t5d9akGBecaOeMM09Dmr"></canvas>
+<div id="topbar" data-page-node-id="zm2XXKifx5uLAtDogAEkH0">
+<span id="room-name" data-page-node-id="xDq9JBprvYKfQsf8FWApgB">莲华殿</span>
+<span id="hall-number" data-page-node-id="bbFfOTae1eBwyHaO2HHYjB">第 1 殿</span>
+<span id="online-count" data-page-node-id="LXcETFPeIJ3Xle2HCF6puE">1 / 50</span>
+<span class="spacer" data-page-node-id="cWWYRIIhGeWhLOXD0MgDOd"></span>
+<button class="btn" id="btn-people" data-page-node-id="9gOH1SxhxhbyaFYGgf7ii5">在场</button>
+<button class="btn" id="btn-servers" data-page-node-id="BJbFc7SA25Sg8EAmSl841j">殿堂</button>
+<button class="btn" id="btn-settings" data-page-node-id="cW7z6u9KBRAI3MgqCsTmTQ">设置</button>
+</div>
+<div id="bottombar" data-page-node-id="ea2ADGjDKB3e13rgkRFkmz">
+<button class="btn" id="btn-greet" data-page-node-id="s7Dw4pqmdNRVqGxn00VryK">问候</button>
+<button class="btn" id="btn-bow" data-page-node-id="o8qCbnkZWZnHBLuOlYjAJu">鞠躬</button>
+<button class="btn" id="btn-beads" data-page-node-id="oK2RNIe7p4DdVjTryk0scc">念珠</button>
+<button class="btn" id="btn-incense" data-page-node-id="IVtE5P7jnNnEmajSxChA6v">上香</button>
+<button class="btn" id="btn-bell" data-page-node-id="SqygBB2qyR4llURnaABUuD">敲钟</button>
+<button class="btn" id="btn-release" data-page-node-id="CMyK6akqtOPBCD6W4Q2P1N">放下</button>
+<button class="btn" id="btn-photo" data-page-node-id="6glpBCid1PdP2sOBSIWfYz">留影</button>
+<button class="btn" id="btn-donate" style="display:none" data-page-node-id="KfgjNBRv8OrV5eGlF4tfO1">供养</button>
+<span id="merit-count" data-page-node-id="ThsQq5cIr0WTPFGB6IljMR">功德：0</span>
+</div>
+<div id="panel-people" class="panel hidden" data-page-node-id="DcHmGLUkKXRsQJH35XJQOn"><div id="people-list" data-page-node-id="KSZhFdCHDon9k1HrFAd88L"></div><div style="margin-top:12px;font-size:12px;color:#888" id="report-line" data-page-node-id="zXBMwyCi0k47jASKe4aO2m"></div><button class="btn" style="margin-top:12px" id="btn-people-close" data-page-node-id="Nq8IQ7q9ThvI91KuHBzKBL">关闭</button></div>
+<div id="panel-servers" class="panel hidden" data-page-node-id="TsAjmCRnCv51qKTy3efRhK"><div id="servers-list" data-page-node-id="w1qdiDzBGZLeIgdlj7WN4p"></div><button class="btn" style="margin-top:12px" id="btn-servers-close" data-page-node-id="9DWiH5KS7EnTqHw2ZRLQTW">关闭</button></div>
+<div id="panel-settings" class="panel hidden" data-page-node-id="lJ9XR8wH6asIwJOaDjDFbK"><div class="slider-row" data-page-node-id="vlRWpyfoXZFfRnQXZP1nKM"><label id="label-ambient" data-page-node-id="VcU0weZV97ta0NPRxGbvRQ">环境音</label><input type="range" id="slider-ambient" min="0" max="1" step="0.01" data-page-node-id="icUSLr8fts9VumYdcRzkIY"></div><div class="slider-row" data-page-node-id="QD5GMcWrUCYHBqyyytKkEl"><label id="label-chanting" data-page-node-id="BmR1jLIKxhM2CSkMgbMFgC">诵经</label><input type="range" id="slider-chanting" min="0" max="1" step="0.01" data-page-node-id="zuGNMA4Fx3KK0mFhbh7Hs4"></div><div class="slider-row" data-page-node-id="NAPjP05vUPiMf9C7ZlDNnv"><label id="label-effects" data-page-node-id="lEzhHcHWeOg0mNDFjel0E6">音效</label><input type="range" id="slider-effects" min="0" max="1" step="0.01" data-page-node-id="Y3vtxFgMmRpDFxHg08ajFW"></div><div class="slider-row" data-page-node-id="8OTIMlzOTAcPC0TiPVLP6B"><label id="label-bell" data-page-node-id="MduD9KrmHUFPsxBFG1uWoz">钟声</label><input type="checkbox" id="switch-bell" data-page-node-id="n1fdefbq515D7Ah195mAMr"></div><div class="slider-row"><label id="label-language">界面语言</label><select id="lang-select" style="background:rgba(255,255,255,.08);color:#ddd;border:1px solid rgba(255,255,255,.15);border-radius:6px;padding:4px 8px;font-size:14px"><option value="zh">中文</option><option value="en">English</option><option value="ko">한국어</option></select></div><button class="btn" style="margin-top:12px" id="btn-settings-close" data-page-node-id="OwCXVvGdUsSPUHUO4EID1C">关闭</button></div>
+<div id="beads-overlay" class="hidden" data-page-node-id="ERFO4gSyYd0d2WYzmkUyuE"><canvas id="beads-canvas" width="300" height="300" data-page-node-id="EfM0n6ej5PDd5PdFzxPpPf"></canvas><div id="beads-count" style="color:#e0a84a;margin:12px;font-size:18px" data-page-node-id="z8f7O8NSlEZ1d3zvXy6GW2">0 / 108</div><button class="btn" id="btn-beads-back" data-page-node-id="hnco1k03f0U6Fz9OxQadx9">返回</button></div>
+<div id="release-box" class="hidden" data-page-node-id="usP2O361oxBmosImVmlFNY"><textarea id="release-text" maxlength="300" placeholder="写下心事，然后放下…"></textarea><button class="btn" id="btn-release-send" data-page-node-id="DEyKZ0lytrxrEoXSu8tMSW">送出</button></div>
+<div id="notice" class="hidden" data-page-node-id="Xt97MbvlZwdsd7EuFa43SF"></div>
+<script>
+// ===CONFIG===
+var BEADS=108,BELL_TIMES=['05:00','18:00'],BELL_STRIKES=33,IDLE_MIN=5;
+var DONATE_URL="__DONATE_URL__",CONTACT="__CONTACT_EMAIL__";
+// ===I18N===
+var LANGS={
+en:{title:'Online Temple',desc:'A calm live multiplayer temple',greet:'Greet',bow:'Bow',standUp:'Stand Up',beads:'Beads',incense:'Incense',bell:'Bell',release:'Release',photo:'Photo',merit:'Merit',meritFmt:'Merit: {n}',people:'People',servers:'Halls',settings:'Settings',online:'Online',hall:'Hall',hallFmt:'Hall {n}',reportAbuse:'Report abuse: '+CONTACT,hallFull:'The hall is full. Please try another hall.',otherTab:'The temple is open in another tab.',ambient:'Ambient',chanting:'Chanting',effects:'Effects',bellSw:'Bell',back:'Back',nameSep:' ',sharedFlame:'shared a flame with you',writeRelease:'Write and release...',send:'Send',donate:'Offerings',close:'Close',you:'(you)',language:'Language',rooms:{lotus:'Lotus Hall',pine:'Pine Hall',cloud:'Cloud Hall'}},
+ko:{title:'온라인 사찰',desc:'고요히 함께 머무는 실시간 사찰',greet:'인사하기',bow:'절하기',standUp:'일어서기',beads:'염주',incense:'향 올리기',bell:'종 치기',release:'놓아보내기',photo:'사진 남기기',merit:'공덕',meritFmt:'공덕 {n}',people:'함께 있는 이들',servers:'법당',settings:'설정',online:'접속',hall:'법당',hallFmt:'제{n} 법당',reportAbuse:'부적절한 행동은 '+CONTACT+' 로 신고해 주세요',hallFull:'법당이 가득 찼습니다. 잠시 후 다시 오시거나 다른 법당으로 가 주세요.',otherTab:'사찰이 다른 탭에서 열려 있습니다. 그 탭으로 돌아가 주세요.',ambient:'환경음',chanting:'염불',effects:'효과음',bellSw:'종소리',back:'돌아가기',nameSep:'',sharedFlame:'님이 향을 나누어 주셨습니다',writeRelease:'마음을 적고 놓아보내기…',send:'놓아보내기',donate:'공양',close:'닫기',you:'(나)',language:'언어',rooms:{lotus:'연화전',pine:'송풍전',cloud:'운수전'}},
+zh:{title:'线上寺庙',desc:'一处可以静静同坐的线上殿堂',greet:'问候',bow:'鞠躬',standUp:'起身',beads:'念珠',incense:'上香',bell:'敲钟',release:'放下',photo:'留影',merit:'功德',meritFmt:'功德：{n}',people:'在场',servers:'殿堂',settings:'设置',online:'在线',hall:'殿',hallFmt:'第 {n} 殿',reportAbuse:'如遇不当行为，请邮件举报：'+CONTACT,hallFull:'本殿已满，请稍后再来，或换一座殿。',otherTab:'寺庙已在另一个标签页打开，请回到那个标签页。',ambient:'环境音',chanting:'诵经',effects:'音效',bellSw:'钟声',back:'返回',nameSep:' ',sharedFlame:'为你添了一炷香',writeRelease:'写下心事，让它慢慢散去…',send:'散去',donate:'供养',close:'关闭',you:'（我）',language:'界面语言',rooms:{lotus:'莲华殿',pine:'松风殿',cloud:'云水殿'}}
+};
+var NAME_WORDS={
+en:null,
+zh:{Quiet:'寂',Calm:'澄',Gentle:'柔',Warm:'煦',Still:'定',Soft:'绵',Slow:'徐',Clear:'明',Bright:'朗',Deep:'幽',Wind:'风',Wave:'澜',Pine:'松',Bird:'鹤',River:'川',Cloud:'云',Moon:'月',Stone:'磐',Leaf:'叶',Rain:'雨'},
+ko:{Quiet:'고요',Calm:'평온',Gentle:'다정함',Warm:'따뜻함',Still:'멈춤',Soft:'부드러움',Slow:'느림',Clear:'맑음',Bright:'밝음',Deep:'깊음',Wind:'바람',Wave:'물결',Pine:'소나무',Bird:'새',River:'강',Cloud:'구름',Moon:'달',Stone:'돌',Leaf:'잎',Rain:'비'}
+};
+function pickLang(){
+var q=new URLSearchParams(location.search).get('lang');
+var saved=null;try{saved=localStorage.getItem('temple-lang')}catch(e){}
+var cand=[q,saved,(navigator.language||'').slice(0,2)];
+for(var i=0;i<cand.length;i++){
+var c=(cand[i]||'').toLowerCase().slice(0,2);
+if(LANGS[c])return c;
+}
+return 'zh';
+}
+var LANG=pickLang(),L=LANGS[LANG];
+function hallText(n){return L.hallFmt.replace('{n}',n)}
+function meritText(n){return L.meritFmt.replace('{n}',n)}
+function roomLabel(id,fb){return (L.rooms&&L.rooms[id])||fb||id}
+function localName(n){
+var w=NAME_WORDS[LANG];if(!w||!n)return n||'';
+var p=String(n).split(' ');if(p.length!==3)return n;
+return (w[p[0]]||p[0])+(LANG==='zh'?'':' ')+(w[p[1]]||p[1])+' '+p[2];
+}
+function applyLang(){
+document.documentElement.lang=(LANG==='zh'?'zh-CN':LANG);
+document.title=L.title;
+document.querySelector('meta[name="description"]').setAttribute('content',L.desc);
+document.querySelector('meta[property="og:title"]').setAttribute('content',L.title);
+document.querySelector('meta[property="og:description"]').setAttribute('content',L.desc);
+var T=function(id,t){var e=document.getElementById(id);if(e)e.textContent=t};
+T('btn-greet',L.greet);T('btn-beads',L.beads);T('btn-incense',L.incense);
+T('btn-bell',L.bell);T('btn-release',L.release);T('btn-photo',L.photo);
+T('btn-people',L.people);T('btn-servers',L.servers);T('btn-settings',L.settings);
+T('btn-beads-back',L.back);T('btn-release-send',L.send);
+T('btn-people-close',L.close);T('btn-servers-close',L.close);T('btn-settings-close',L.close);
+T('btn-donate',L.donate);
+T('label-ambient',L.ambient);T('label-chanting',L.chanting);T('label-effects',L.effects);
+T('label-bell',L.bellSw);T('label-language',L.language);
+var ta=document.getElementById('release-text');if(ta)ta.placeholder=L.writeRelease;
+var sel=document.getElementById('lang-select');if(sel)sel.value=LANG;
+updateUI();
+}
+function setLang(c){
+if(!LANGS[c])return;
+LANG=c;L=LANGS[c];
+try{localStorage.setItem('temple-lang',c)}catch(e){}
+applyLang();
+if(currentRoom)fetchRoomName();
+if(!document.getElementById('panel-people').classList.contains('hidden'))updatePeopleList();
+if(!document.getElementById('panel-servers').classList.contains('hidden'))showServers();
+}
+// ===STATE===
+var canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+var ws=null,backoff=1000,hasLock=false,pingTimer=null,reconnectTimer=null;
+var selfV=null,visitors={},cap=50,merit=0,currentRoom=null,currentInst=0;
+var targetX=null,targetY=null,lastMoveSent=0,pendingFinal=false;
+var greetBubbles=[],releaseLights=[],flameNotices=[];
+var beadsCount=0,beadsOpen=false;
+var audioCtx=null,ambientVol=.3,chantingVol=.2,effectsVol=.5,bellOn=true;
+var ambientNodes=null,chantingNodes=null;
+var idleTimer=null,lastBellMin=-1;
+// ===CANVAS===
+function resize(){canvas.width=innerWidth;canvas.height=innerHeight}
+addEventListener('resize',resize);resize();
+// ===RENDER===
+function drawHall(W,H){
+var g=ctx.createLinearGradient(0,0,0,H);
+g.addColorStop(0,'#2a1f15');g.addColorStop(.3,'#231a12');g.addColorStop(1,'#1a1410');
+ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ctx.strokeStyle='rgba(0,0,0,.12)';ctx.lineWidth=1;
+for(var y=0;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+// altar
+var ax=W/2,ay=Math.max(H*.1,90);
+var gl=ctx.createRadialGradient(ax,ay,5,ax,ay,120);
+gl.addColorStop(0,'rgba(255,210,100,.5)');gl.addColorStop(.5,'rgba(255,180,60,.2)');gl.addColorStop(1,'rgba(255,180,60,0)');
+ctx.fillStyle=gl;ctx.fillRect(ax-150,ay-150,300,300);
+ctx.fillStyle='#c4922a';
+ctx.beginPath();ctx.moveTo(ax-25,ay+30);ctx.lineTo(ax+25,ay+30);ctx.lineTo(ax+15,ay-10);ctx.lineTo(ax-15,ay-10);ctx.closePath();ctx.fill();
+ctx.beginPath();ctx.arc(ax,ay-20,12,0,Math.PI*2);ctx.fill();
+// cushions 6x4
+var sx=W*.15,ex=W*.85,sy=H*.45,ey=H*.88;
+for(var r=0;r<4;r++)for(var c=0;c<6;c++){
+var cx=sx+(ex-sx)*(c/5),cy=sy+(ey-sy)*(r/3);
+ctx.fillStyle='rgba(120,25,25,.35)';
+ctx.beginPath();ctx.ellipse(cx,cy,28,14,0,0,Math.PI*2);ctx.fill();
+}
+}
+function drawVisitor(v,W,H){
+var x=v.x*W,y=v.y*H,s=Math.min(W,H)*.04;
+var isSelf=selfV&&v.id===selfV.id;
+ctx.fillStyle=isSelf?'rgba(255,230,150,.9)':'rgba(255,255,255,.6)';
+ctx.font=Math.max(10,s*.4)+'px sans-serif';ctx.textAlign='center';
+ctx.fillText(localName(v.name),x,y-s*2.2);
+ctx.fillStyle=v.color;
+if(v.pose==='bow'){
+ctx.beginPath();ctx.ellipse(x,y,s*.9,s*.6,0,0,Math.PI*2);ctx.fill();
+ctx.beginPath();ctx.arc(x+s*.3,y-s*.2,s*.5,0,Math.PI*2);ctx.fill();
+}else if(v.pose==='beads'){
+ctx.beginPath();ctx.ellipse(x,y,s*.85,s*.7,0,0,Math.PI*2);ctx.fill();
+ctx.beginPath();ctx.arc(x,y-s*.6,s*.45,0,Math.PI*2);ctx.fill();
+ctx.strokeStyle='rgba(200,170,80,.5)';ctx.lineWidth=2;
+ctx.beginPath();ctx.arc(x,y,s*1.1,0,Math.PI*2);ctx.stroke();
+}else{
+ctx.beginPath();ctx.arc(x,y,s*.7,0,Math.PI*2);ctx.fill();
+ctx.beginPath();ctx.arc(x,y-s*.9,s*.5,0,Math.PI*2);ctx.fill();
+}
+}
+function drawResidents(W,H){
+var s=Math.min(W,H)*.04,ps=[{x:.3,y:.42},{x:.5,y:.57},{x:.7,y:.42}];
+ctx.globalAlpha=.55;ctx.fillStyle='#a89a8a';
+for(var i=0;i<ps.length;i++){
+var x=ps[i].x*W,y=ps[i].y*H;
+ctx.beginPath();ctx.ellipse(x,y,s*.8,s*.65,0,0,Math.PI*2);ctx.fill();
+ctx.beginPath();ctx.arc(x,y-s*.55,s*.42,0,Math.PI*2);ctx.fill();
+}
+ctx.globalAlpha=1;
+}
+function drawEffects(W,H){
+var now=Date.now();
+// greet bubbles
+greetBubbles=greetBubbles.filter(function(b){return now<b.until});
+for(var i=0;i<greetBubbles.length;i++){
+var v=visitors[greetBubbles[i].id]||selfV;if(!v)continue;
+ctx.font='24px sans-serif';ctx.textAlign='center';
+ctx.fillText('\u{1F64F}',v.x*W,v.y*H-50);
+}
+// release lights
+releaseLights=releaseLights.filter(function(l){return now-l.startTime<4000});
+for(var i=0;i<releaseLights.length;i++){
+var l=releaseLights[i],v=visitors[l.id]||selfV;if(!v)continue;
+var t=(now-l.startTime)/4000;
+ctx.fillStyle='rgba(255,230,150,'+(1-t)*.6+')';
+ctx.beginPath();ctx.arc(v.x*W,v.y*H-t*200,15,0,Math.PI*2);ctx.fill();
+}
+// flame notices
+flameNotices=flameNotices.filter(function(f){return now<f.until});
+ctx.fillStyle='rgba(255,200,100,.9)';ctx.font='14px sans-serif';ctx.textAlign='center';
+for(var i=0;i<flameNotices.length;i++)ctx.fillText(flameNotices[i].text,W/2,H/2+i*20);
+}
+function animate(){
+var W=canvas.width,H=canvas.height;
+drawHall(W,H);
+var alone=Object.keys(visitors).length===0;
+if(alone)drawResidents(W,H);
+var all=[];
+if(selfV)all.push(selfV);
+for(var k in visitors)all.push(visitors[k]);
+all.sort(function(a,b){return a.y-b.y});
+for(var i=0;i<all.length;i++)drawVisitor(all[i],W,H);
+drawEffects(W,H);
+// movement
+if(targetX!==null&&selfV){
+var dx=targetX-selfV.x,dy=targetY-selfV.y,d=Math.sqrt(dx*dx+dy*dy);
+if(d<.005){selfV.x=targetX;selfV.y=targetY;targetX=null;targetY=null;pendingFinal=true}
+else{selfV.x+=dx/d*.005;selfV.y+=dy/d*.005}
+}
+var now=Date.now();
+if(selfV&&now-lastMoveSent>=100&&ws&&ws.readyState===1&&(targetX!==null||pendingFinal)){
+lastMoveSent=now;ws.send(JSON.stringify({t:'move',x:selfV.x,y:selfV.y}));
+if(targetX===null)pendingFinal=false;
+}
+requestAnimationFrame(animate);
+}
+// ===WEBSOCKET===
+function getWsUrl(){
+var proto=location.protocol==='https:'?'wss:':'ws:';
+var url=proto+'//'+location.host+'/ws';
+var p=new URLSearchParams(location.search);
+var r=p.get('room'),i=p.get('inst');
+var q='';
+if(r)q+='room='+r;if(r&&i)q+='&';if(i)q+='inst='+i;
+if(q)url+='?'+q;return url;
+}
+function connect(){
+if(hasLock){actuallyConnect();return}
+if(navigator.locks&&navigator.locks.request){
+navigator.locks.request('temple-live',{mode:'exclusive',ifAvailable:true},function(lock){
+if(!lock){showNotice(L.otherTab);return}
+hasLock=true;actuallyConnect();
+return new Promise(function(){});
+});
+}else{actuallyConnect()}
+}
+function actuallyConnect(){
+hideNotice();
+ws=new WebSocket(getWsUrl());
+ws.onopen=function(){
+if(pingTimer)clearInterval(pingTimer);
+pingTimer=setInterval(function(){if(ws&&ws.readyState===1)ws.send(JSON.stringify({t:'ping'}))},25000);
+};
+ws.onmessage=function(e){
+var msg;try{msg=JSON.parse(e.data)}catch{return}
+handleMsg(msg);
+};
+ws.onclose=function(ev){
+if(pingTimer){clearInterval(pingTimer);pingTimer=null}
+if(ev.code===4004){
+currentRoom=null;currentInst=0;
+var p=new URLSearchParams(location.search);p.delete('room');p.delete('inst');
+history.replaceState(null,'',location.pathname+(p.toString()?'?'+p:''));
+}
+if(ev.code===4009){showNotice(L.hallFull);setTimeout(doReconnect,10000);return}
+doReconnect();
+};
+ws.onerror=function(){};
+}
+function doReconnect(){
+if(reconnectTimer)return;
+var wait=Math.min(backoff,15000)*(0.75+Math.random()*0.5);
+reconnectTimer=setTimeout(function(){reconnectTimer=null;backoff=Math.min(backoff*2,15000);connect()},wait);
+}
+function handleMsg(msg){
+switch(msg.t){
+case'welcome':
+backoff=1000;hideNotice();
+selfV=msg.self;currentRoom=msg.room;currentInst=msg.inst;cap=msg.cap;merit=msg.merit;
+visitors={};
+for(var i=0;i<msg.peers.length;i++)visitors[msg.peers[i].id]=msg.peers[i];
+var p=new URLSearchParams(location.search);p.set('room',msg.room);p.set('inst',msg.inst);
+history.replaceState(null,'',location.pathname+'?'+p);
+fetchRoomName();updateUI();break;
+case'join':visitors[msg.peer.id]=msg.peer;updateUI();break;
+case'leave':delete visitors[msg.id];updateUI();break;
+case'move':if(visitors[msg.id]){visitors[msg.id].x=msg.x;visitors[msg.id].y=msg.y;visitors[msg.id].pose='stand'}break;
+case'act':
+if(visitors[msg.id]){
+if(['bow','stand','beads'].indexOf(msg.a)>=0)visitors[msg.id].pose=msg.a;
+if(msg.a==='greet')greetBubbles.push({id:msg.id,until:Date.now()+3000});
+if(msg.a==='release')releaseLights.push({id:msg.id,startTime:Date.now()});
+if(msg.a==='incense'){
+if(msg.to&&selfV&&msg.to===selfV.id){var s=visitors[msg.id];flameNotices.push({text:localName(s?s.name:'')+L.nameSep+L.sharedFlame,until:Date.now()+3000})}
+playIncense();
+}
+if(msg.a==='bell')playBell();
+}
+break;
+case'merit':merit=msg.merit;updateUI();break;
+case'pong':break;
+}
+}
+function sendAct(m){if(ws&&ws.readyState===1)ws.send(JSON.stringify(m))}
+function showNotice(t){var e=document.getElementById('notice');e.textContent=t;e.classList.remove('hidden')}
+function hideNotice(){document.getElementById('notice').classList.add('hidden')}
+// ===UI===
+function updateUI(){
+var n=1+(selfV?Object.keys(visitors).length:0);
+document.getElementById('online-count').textContent=n+' / '+cap;
+document.getElementById('merit-count').textContent=meritText(merit);
+document.getElementById('hall-number').textContent=hallText(currentInst+1);
+var bw=document.getElementById('btn-bow');
+if(selfV&&selfV.pose==='bow')bw.textContent=L.standUp;else bw.textContent=L.bow;
+updatePeopleList();
+}
+function updatePeopleList(){
+var list=document.getElementById('people-list');list.innerHTML='';
+var all=[];
+if(selfV)all.push(selfV);
+for(var k in visitors)all.push(visitors[k]);
+for(var i=0;i<all.length;i++){
+(function(v){
+var row=document.createElement('div');row.className='people-row';
+row.innerHTML='<span>'+localName(v.name)+(selfV&&v.id===selfV.id?' '+L.you:'')+'</span>';
+row.onclick=function(){if(navigator.clipboard)navigator.clipboard.writeText(localName(v.name)).then(function(){row.style.background='rgba(255,200,100,.2)';setTimeout(function(){row.style.background=''},1000)})};
+list.appendChild(row);
+})(all[i]);
+}
+document.getElementById('report-line').textContent=L.reportAbuse;
+}
+function fetchRoomName(){
+fetch('/api/rooms').then(function(r){return r.json()}).then(function(rs){
+for(var i=0;i<rs.length;i++)if(rs[i].id===currentRoom){document.getElementById('room-name').textContent=roomLabel(rs[i].id,rs[i].name);return}
+document.getElementById('room-name').textContent=roomLabel(currentRoom,currentRoom);
+}).catch(function(){document.getElementById('room-name').textContent=roomLabel(currentRoom,currentRoom)});
+}
+function closePanels(){
+document.getElementById('panel-people').classList.add('hidden');
+document.getElementById('panel-servers').classList.add('hidden');
+document.getElementById('panel-settings').classList.add('hidden');
+}
+function showServers(){
+fetch('/api/rooms').then(function(r){return r.json()}).then(function(rs){
+var list=document.getElementById('servers-list');list.innerHTML='';
+for(var i=0;i<rs.length;i++){
+(function(room){
+if(room.instances.length===0){
+var row=document.createElement('div');row.className='server-row';
+row.innerHTML='<span>'+roomLabel(room.id,room.name)+'</span><span>'+hallText(1)+'</span><span>0 / '+room.cap+'</span>';
+row.onclick=function(){location.search='?room='+room.id+'&inst=0'};
+list.appendChild(row);
+}else{
+for(var j=0;j<room.instances.length;j++){
+(function(inst){
+var row=document.createElement('div');row.className='server-row';
+row.innerHTML='<span>'+roomLabel(room.id,room.name)+'</span><span>'+hallText(inst.inst+1)+'</span><span>'+inst.count+' / '+inst.cap+'</span>';
+row.onclick=function(){location.search='?room='+room.id+'&inst='+inst.inst};
+list.appendChild(row);
+})(room.instances[j]);
+}
+}
+})(rs[i]);
+}
+});
+}
+// ===AUDIO===
+function initAudio(){
+if(audioCtx){if(audioCtx.state==='suspended')audioCtx.resume();return}
+try{
+audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+startAmbient();startChanting();
+}catch(e){}
+}
+function startAmbient(){
+if(!audioCtx||ambientNodes)return;
+var o1=audioCtx.createOscillator(),g1=audioCtx.createGain();
+o1.type='sine';o1.frequency.value=80;g1.gain.value=ambientVol*.08;
+o1.connect(g1);g1.connect(audioCtx.destination);o1.start();
+var o2=audioCtx.createOscillator(),g2=audioCtx.createGain();
+o2.type='sine';o2.frequency.value=120;g2.gain.value=ambientVol*.04;
+o2.connect(g2);g2.connect(audioCtx.destination);o2.start();
+ambientNodes={o1:o1,g1:g1,o2:o2,g2:g2};
+}
+function startChanting(){
+if(!audioCtx||chantingNodes)return;
+var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+var lfo=audioCtx.createOscillator(),lg=audioCtx.createGain();
+o.type='sine';o.frequency.value=110;g.gain.value=chantingVol*.05;
+lfo.type='sine';lfo.frequency.value=.5;lg.gain.value=10;
+lfo.connect(lg);lg.connect(o.frequency);
+o.connect(g);g.connect(audioCtx.destination);o.start();lfo.start();
+chantingNodes={o:o,g:g,lfo:lfo};
+}
+function playBell(){
+if(!audioCtx||effectsVol===0)return;
+var now=audioCtx.currentTime;
+var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+o.type='sine';o.frequency.value=220;
+g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(effectsVol,now+.01);
+g.gain.exponentialRampToValueAtTime(.001,now+2);
+o.connect(g);g.connect(audioCtx.destination);o.start(now);o.stop(now+2);
+// overtone
+var o2=audioCtx.createOscillator(),g2=audioCtx.createGain();
+o2.type='sine';o2.frequency.value=440;
+g2.gain.setValueAtTime(0,now);g2.gain.linearRampToValueAtTime(effectsVol*.3,now+.01);
+g2.gain.exponentialRampToValueAtTime(.001,now+1.5);
+o2.connect(g2);g2.connect(audioCtx.destination);o2.start(now);o2.stop(now+1.5);
+}
+function playClick(){
+if(!audioCtx||effectsVol===0)return;
+var now=audioCtx.currentTime;
+var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+o.type='square';o.frequency.value=800;
+g.gain.setValueAtTime(effectsVol*.3,now);g.gain.exponentialRampToValueAtTime(.001,now+.05);
+o.connect(g);g.connect(audioCtx.destination);o.start(now);o.stop(now+.05);
+}
+function playIncense(){
+if(!audioCtx||effectsVol===0)return;
+var now=audioCtx.currentTime;
+var buf=audioCtx.createBuffer(1,audioCtx.sampleRate*.3,audioCtx.sampleRate);
+var d=buf.getChannelData(0);
+for(var i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(audioCtx.sampleRate*.1));
+var s=audioCtx.createBufferSource();s.buffer=buf;
+var g=audioCtx.createGain();g.gain.value=effectsVol*.15;
+var f=audioCtx.createBiquadFilter();f.type='lowpass';f.frequency.value=2000;
+s.connect(f);f.connect(g);g.connect(audioCtx.destination);s.start(now);
+}
+// ===BELL SCHEDULE===
+function checkBell(){
+if(!bellOn)return;
+var now=new Date();
+var hh=String(now.getHours()).padStart(2,'0');
+var mm=String(now.getMinutes()).padStart(2,'0');
+var cur=hh+':'+mm;
+if(lastBellMin===now.getMinutes())return;
+var ring=false;
+for(var i=0;i<BELL_TIMES.length;i++){
+if(BELL_TIMES[i]==='hourly'){if(mm==='00')ring=true}
+else if(cur===BELL_TIMES[i])ring=true;
+}
+if(ring){lastBellMin=now.getMinutes();strikeBell()}
+}
+function strikeBell(){for(var i=0;i<BELL_STRIKES;i++)setTimeout(playBell,i*5000)}
+setInterval(checkBell,15000);
+// ===BEADS===
+function showBeads(){
+beadsCount=0;beadsOpen=true;
+document.getElementById('beads-overlay').classList.remove('hidden');
+drawBeadsRing();
+sendAct({t:'act',a:'beads'});if(selfV)selfV.pose='beads';updateUI();
+}
+function drawBeadsRing(){
+var bc=document.getElementById('beads-canvas'),bx=bc.getContext('2d');
+var cx=150,cy=150,r=110;
+bx.clearRect(0,0,300,300);
+for(var i=0;i<BEADS;i++){
+var a=(i/BEADS)*Math.PI*2-Math.PI/2;
+var x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;
+bx.fillStyle=i<beadsCount?'#e0a84a':'rgba(100,80,50,.5)';
+bx.beginPath();bx.arc(x,y,6,0,Math.PI*2);bx.fill();
+}
+document.getElementById('beads-count').textContent=beadsCount+' / '+BEADS;
+}
+function tapBead(){
+if(beadsCount<BEADS){
+beadsCount++;drawBeadsRing();playClick();
+if(ws&&ws.readyState===1)ws.send(JSON.stringify({t:'bead'}));
+}
+}
+function closeBeads(){
+document.getElementById('beads-overlay').classList.add('hidden');beadsOpen=false;
+sendAct({t:'act',a:'stand'});if(selfV)selfV.pose='stand';updateUI();
+}
+// ===RELEASE===
+function openRelease(){
+document.getElementById('release-box').classList.remove('hidden');
+var ta=document.getElementById('release-text');ta.value='';ta.focus();
+}
+function sendRelease(){
+var ta=document.getElementById('release-text');
+var text=ta.value.slice(0,300);ta.value='';
+document.getElementById('release-box').classList.add('hidden');
+if(text)showReleaseBlur(text);
+sendAct({t:'act',a:'release'});
+if(selfV)releaseLights.push({id:selfV.id,startTime:Date.now()});
+}
+function showReleaseBlur(text){
+var el=document.createElement('div');
+el.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:rgba(255,230,150,1);font-size:18px;transition:all 2s ease-out;z-index:1000;max-width:80%;text-align:center;word-wrap:break-word';
+el.textContent=text;document.body.appendChild(el);
+requestAnimationFrame(function(){
+el.style.filter='blur(20px)';el.style.opacity='0';el.style.transform='translate(-50%,-80%)';
+});
+setTimeout(function(){el.remove()},2000);
+}
+// ===PHOTO===
+function takePhoto(){
+canvas.toBlob(function(blob){
+if(!blob)return;
+var url=URL.createObjectURL(blob);
+var a=document.createElement('a');a.href=url;a.download='temple-'+Date.now()+'.png';
+document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
+},'image/png');
+}
+// ===INCENSE===
+function doIncense(){
+var nearest=null,nd=.12;
+for(var k in visitors){
+var v=visitors[k];
+var dx=v.x-selfV.x,dy=v.y-selfV.y,d=Math.sqrt(dx*dx+dy*dy);
+if(d<nd){nd=d;nearest=v}
+}
+var m={t:'act',a:'incense'};if(nearest)m.to=nearest.id;
+sendAct(m);playIncense();
+}
+// ===SETTINGS===
+function loadSettings(){
+try{var s=JSON.parse(localStorage.getItem('temple-settings')||'{}');
+ambientVol=s.ambient!==undefined?s.ambient:.3;
+chantingVol=s.chanting!==undefined?s.chanting:.2;
+effectsVol=s.effects!==undefined?s.effects:.5;
+bellOn=s.bell!==undefined?s.bell:true;
+}catch(e){}
+document.getElementById('slider-ambient').value=ambientVol;
+document.getElementById('slider-chanting').value=chantingVol;
+document.getElementById('slider-effects').value=effectsVol;
+document.getElementById('switch-bell').checked=bellOn;
+}
+function saveSettings(){
+localStorage.setItem('temple-settings',JSON.stringify({ambient:ambientVol,chanting:chantingVol,effects:effectsVol,bell:bellOn}));
+}
+// ===BUTTONS===
+document.getElementById('btn-greet').onclick=function(){initAudio();sendAct({t:'act',a:'greet'});if(selfV)greetBubbles.push({id:selfV.id,until:Date.now()+3000})};
+document.getElementById('btn-bow').onclick=function(){initAudio();if(selfV){if(selfV.pose==='bow'){sendAct({t:'act',a:'stand'});selfV.pose='stand'}else{sendAct({t:'act',a:'bow'});selfV.pose='bow'}updateUI()}};
+document.getElementById('btn-beads').onclick=function(){initAudio();showBeads()};
+document.getElementById('btn-incense').onclick=function(){initAudio();doIncense()};
+document.getElementById('btn-bell').onclick=function(){initAudio();sendAct({t:'act',a:'bell'});playBell()};
+document.getElementById('btn-release').onclick=function(){openRelease()};
+document.getElementById('btn-photo').onclick=function(){takePhoto()};
+document.getElementById('btn-people').onclick=function(){closePanels();updatePeopleList();document.getElementById('panel-people').classList.remove('hidden')};
+document.getElementById('btn-servers').onclick=function(){closePanels();showServers();document.getElementById('panel-servers').classList.remove('hidden')};
+document.getElementById('btn-settings').onclick=function(){closePanels();document.getElementById('panel-settings').classList.remove('hidden')};
+document.getElementById('btn-people-close').onclick=closePanels;
+document.getElementById('btn-servers-close').onclick=closePanels;
+document.getElementById('btn-settings-close').onclick=closePanels;
+document.getElementById('btn-beads-back').onclick=closeBeads;
+document.getElementById('btn-beads-canvas')&&document.getElementById('beads-canvas').addEventListener('click',tapBead);
+document.getElementById('btn-release-send').onclick=sendRelease;
+document.getElementById('slider-ambient').oninput=function(e){ambientVol=parseFloat(e.target.value);if(ambientNodes){ambientNodes.g1.gain.value=ambientVol*.08;ambientNodes.g2.gain.value=ambientVol*.04}saveSettings()};
+document.getElementById('slider-chanting').oninput=function(e){chantingVol=parseFloat(e.target.value);if(chantingNodes)chantingNodes.g.gain.value=chantingVol*.05;saveSettings()};
+document.getElementById('slider-effects').oninput=function(e){effectsVol=parseFloat(e.target.value);saveSettings()};
+document.getElementById('switch-bell').onchange=function(e){bellOn=e.target.checked;saveSettings()};
+// ===CANVAS CLICK===
+canvas.addEventListener('click',function(e){
+initAudio();
+var rect=canvas.getBoundingClientRect();
+targetX=Math.max(.15,Math.min(.85,(e.clientX-rect.left)/rect.width));
+targetY=Math.max(.45,Math.min(.90,(e.clientY-rect.top)/rect.height));
+});
+canvas.addEventListener('touchstart',function(e){
+initAudio();e.preventDefault();
+var t=e.touches[0],rect=canvas.getBoundingClientRect();
+targetX=Math.max(.15,Math.min(.85,(t.clientX-rect.left)/rect.width));
+targetY=Math.max(.45,Math.min(.90,(t.clientY-rect.top)/rect.height));
+},{passive:false});
+// ===VISIBILITY===
+document.addEventListener('visibilitychange',function(){
+if(document.hidden){
+idleTimer=setTimeout(function(){if(ws){ws.close();ws=null}},IDLE_MIN*60*1000);
+}else{
+if(idleTimer){clearTimeout(idleTimer);idleTimer=null}
+if(!ws||ws.readyState!==1)connect();
+}
+});
+// ===INIT===
+applyLang();
+document.getElementById('lang-select').onchange=function(e){setLang(e.target.value)};
+if(DONATE_URL){var db=document.getElementById('btn-donate');db.style.display='';db.onclick=function(){window.open(DONATE_URL,'_blank')}}
+document.addEventListener('pointerdown',initAudio,{once:true});
+loadSettings();updateUI();connect();animate();
+</script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+# 方寸之间 / Stillroom — 站点自管爬虫策略
+# 静态兜底：正常情况下 /robots.txt 由 Worker（robotsTxt）或 Node 版动态生成，
+# 本文件只在 run_worker_first 未覆盖该路径、请求落到 Assets 层时生效。
+# 两份内容必须保持一致（改这里就要改 server.js 与 cf/src/worker.js）。
+# 关闭 CDN 托管 robots 注入：安全性 → 设置 → 自动程序流量 → 配置 AI 自动程序策略 → 自动程序偏好同步
+# 验收：robots_audit.py 显示「托管注入块 : 0 行」，且隔天复跑无回流
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+
+# 搜索引擎：全部放行
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: Baiduspider
+Allow: /
+
+User-agent: YandexBot
+Allow: /
+
+User-agent: PetalBot
+Allow: /
+
+User-agent: Bytespider
+Allow: /
+
+User-agent: Sogou web spider
+Allow: /
+
+User-agent: DuckDuckBot
+Allow: /
+
+# AI 搜索：保留引用与回链入口
+User-agent: OAI-SearchBot
+Allow: /
+User-agent: PerplexityBot
+Allow: /
+User-agent: Claude-SearchBot
+Allow: /
+User-agent: KimiBot
+Allow: /
+
+# 纯训练爬虫：不喂语料（须与 CF 边缘分类策略一致）
+User-agent: GPTBot
+Disallow: /
+User-agent: ClaudeBot
+Disallow: /
+User-agent: CCBot
+Disallow: /
+User-agent: Google-Extended
+Disallow: /
+User-agent: Applebot-Extended
+Disallow: /
+User-agent: meta-externalagent
+Disallow: /
+
+# 通用兜底
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /ws
+
+Sitemap: https://joinstillroom.com/sitemap.xml

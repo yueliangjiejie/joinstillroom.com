@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 620" role="img" aria-label="古建6矩形主殿候选平面，15.4乘8.3米，3排8个蒲团，南侧开门，中间留通道">
+  <defs>
+    <g id="row" fill="#6e756b" stroke="#4e554d" stroke-width="2">
+      <rect x="301" y="0" width="28" height="28" rx="5"/><rect x="344" y="0" width="28" height="28" rx="5"/>
+      <rect x="386" y="0" width="28" height="28" rx="5"/><rect x="429" y="0" width="28" height="28" rx="5"/>
+      <rect x="543" y="0" width="28" height="28" rx="5"/><rect x="586" y="0" width="28" height="28" rx="5"/>
+      <rect x="628" y="0" width="28" height="28" rx="5"/><rect x="671" y="0" width="28" height="28" rx="5"/>
+    </g>
+  </defs>
+  <rect width="1000" height="620" fill="#f3efe5"/>
+  <text x="90" y="65" font-family="PingFang SC, sans-serif" font-size="28" font-weight="600" fill="#3e433b">古建6 · 24 蒲团候选平面</text>
+  <text x="90" y="95" font-family="PingFang SC, sans-serif" font-size="16" fill="#687066">以现有模型等比缩小至屋面宽约 22.8 米估算；门窗与柱位仍需 Blender 实测后校正</text>
+  <rect x="200" y="130" width="600" height="330" fill="#d3ae83" stroke="#6e4739" stroke-width="11"/>
+  <path d="M450 460H550" stroke="#d3ae83" stroke-width="14"/>
+  <path d="M452 451V470M548 451V470" stroke="#6e4739" stroke-width="5"/>
+  <path d="M225 130H285M715 130H775" stroke="#9dbeb4" stroke-width="7"/>
+  <path d="M200 215V275M200 320V380M800 215V275M800 320V380" stroke="#9dbeb4" stroke-width="7"/>
+  <rect x="375" y="159" width="250" height="66" rx="7" fill="#72533f"/>
+  <circle cx="500" cy="191" r="22" fill="#c5a16b"/>
+  <text x="500" y="202" text-anchor="middle" font-family="PingFang SC, sans-serif" font-size="17" fill="#fff4df">佛像位</text>
+  <rect x="462" y="238" width="76" height="183" fill="#e4c69a" opacity=".8"/>
+  <use href="#row" y="255"/><use href="#row" y="311"/><use href="#row" y="367"/>
+  <text x="500" y="350" text-anchor="middle" font-family="PingFang SC, sans-serif" font-size="15" fill="#7a4b3a" transform="rotate(-90 500 350)">中央通道约 2 米</text>
+  <path d="M500 529V469" stroke="#9e583e" stroke-width="4"/>
+  <path d="M500 469L492 482M500 469L508 482" stroke="#9e583e" stroke-width="4" fill="none"/>
+  <text x="500" y="556" text-anchor="middle" font-family="PingFang SC, sans-serif" font-size="18" fill="#514b41">南侧入口 · 门洞约 2.6 米</text>
+  <text x="500" y="120" text-anchor="middle" font-family="PingFang SC, sans-serif" font-size="16" fill="#585548">墙体宽约 15.4 米</text>
+  <text x="824" y="304" font-family="PingFang SC, sans-serif" font-size="16" fill="#585548" transform="rotate(90 824 304)">进深约 8.3 米</text>
+  <text x="90" y="595" font-family="PingFang SC, sans-serif" font-size="14" fill="#73786d">示意仅证明容量可能；真正占位必须避开原模型柱脚、门窗和供台，并由可走面验证。</text>
+</svg>

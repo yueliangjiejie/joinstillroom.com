@@ -1,0 +1,12 @@
+.DS_Store
+node_modules/
+cf/.wrangler/
+.deploy/
+.mimosa/
+data/
+.env*
+.dev.vars*
+*.log
+source-assets/
+public/assets/models/*
+!public/assets/models/paifang-10-compact.glb

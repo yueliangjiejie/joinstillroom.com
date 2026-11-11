@@ -1,0 +1,933 @@
+'use strict';
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const zlib = require('zlib');
+const WebSocket = require('ws');
+
+// ── Config from env with defaults ──────────────────────────────
+const CAP = parseInt(process.env.CAP) || 50;
+const MAXI = parseInt(process.env.MAXI) || 8;
+const PORT = parseInt(process.env.PORT) || 8080;
+// 计数类消息（incense/bell/bead）每人每 60s 计数上限：防脚本灌「同在」计数
+const COUNT_CAP = parseInt(process.env.COUNT_CAP) || 30;
+// 房间合奏轻音时刻（本地时区 HH:MM，逗号分隔）
+const CHIME_TIMES_SRV = (process.env.CHIME_TIMES || '05:00,18:00').split(',').map(s => s.trim()).filter(Boolean);
+// 装扮兑换码（逗号分隔；部署时换成真实发放码，爱发电档位自动发货用）
+const PREMIUM_CODES = (process.env.PREMIUM_CODES || 'XIYOU-2026').split(',').map(s => s.trim()).filter(Boolean);
+// 画墙里程碑：落笔总数恰好达到这些值时全房间广播
+const WALL_MILES = (process.env.WALL_MILES || '100,500,1000').split(',').map(s => parseInt(s.trim())).filter(n => n > 0);
+
+const ROOMS = [
+  { id: 'lotus', name: 'Lotus Hall' },
+  { id: 'pine', name: 'Pine Hall' },
+  { id: 'cloud', name: 'Cloud Hall' }
+];
+const ROOM_MAP = {};
+ROOMS.forEach(r => { ROOM_MAP[r.id] = r; });
+
+// ── Name parts ─────────────────────────────────────────────────
+const NAME_FIRST = ['Quiet','Calm','Gentle','Warm','Still','Soft','Slow','Clear','Bright','Deep'];
+const NAME_SECOND = ['Wind','Wave','Pine','Bird','River','Cloud','Moon','Stone','Leaf','Rain'];
+const COLORS = ['#e8a87c','#c38d9e','#85dcb0','#41b3a3','#e27d60','#f6c85f','#9fd3c7','#b8a9c9'];
+
+let visitorCounter = 0;
+
+// ── Room state ─────────────────────────────────────────────────
+const state = {};
+ROOMS.forEach(r => { state[r.id] = { merit: 0, instances: {} }; });
+
+// ── Lamp field (24h) & shared paint wall (in-memory, PERSIST=1 落盘) ──
+const LAMP_TTL = 24 * 3600 * 1000, LAMP_MAX = 500;
+let lampLog = []; // {t: epoch ms, c: color idx}
+function pruneLamps() {
+  const cut = Date.now() - LAMP_TTL;
+  lampLog = lampLog.filter(l => l.t > cut).slice(-LAMP_MAX);
+}
+const WALL_W = 24, WALL_H = 16, WALL_COLORS = 16;
+const wall = new Uint8Array(WALL_W * WALL_H);
+
+// ── Optional merit persistence (PERSIST=1, default off) ────────
+const PERSIST = process.env.PERSIST === '1';
+const DATA_DIR = path.join(__dirname, 'data');
+const MERIT_FILE = path.join(DATA_DIR, 'merit.json');
+if (PERSIST) {
+  try {
+    const d = JSON.parse(fs.readFileSync(MERIT_FILE, 'utf8'));
+    ROOMS.forEach(r => { if (typeof d[r.id] === 'number') state[r.id].merit = d[r.id]; });
+    console.log('merit restored from ' + MERIT_FILE);
+  } catch (e) { /* first run or unreadable: start from 0 */ }
+  try {
+    const l = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'lamps.json'), 'utf8'));
+    if (Array.isArray(l)) lampLog = l.filter(x => x && Number.isInteger(x.t) && Number.isInteger(x.c) && x.t > Date.now() - LAMP_TTL).slice(-LAMP_MAX);
+  } catch (e) { }
+  try {
+    const w = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'wall.json'), 'utf8'));
+    if (w && Array.isArray(w.cells) && w.cells.length === WALL_W * WALL_H) {
+      for (let i = 0; i < w.cells.length; i++) {
+        if (Number.isInteger(w.cells[i]) && w.cells[i] >= 0 && w.cells[i] < WALL_COLORS) wall[i] = w.cells[i];
+      }
+    }
+  } catch (e) { }
+}
+function writeJson(file, data) {
+  const tmp = file + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(data));
+  fs.renameSync(tmp, file);
+}
+function saveMerit() {
+  if (!PERSIST) return;
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    const d = {};
+    ROOMS.forEach(r => { d[r.id] = state[r.id].merit; });
+    writeJson(MERIT_FILE, d);
+    pruneLamps();
+    writeJson(path.join(DATA_DIR, 'lamps.json'), lampLog);
+    writeJson(path.join(DATA_DIR, 'wall.json'), { cells: Array.from(wall) });
+  } catch (e) { /* best effort */ }
+}
+setInterval(saveMerit, 60000).unref();
+for (const SIG of ['SIGINT', 'SIGTERM']) {
+  process.on(SIG, () => { saveMerit(); process.exit(0); });
+}
+
+// ── PNG generation (1200×630, bg 1a1410, gold disc radius 140) ─
+function makeCRC32Table() {
+  const t = new Int32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) {
+      if (c & 1) c = 0xEDB88320 ^ (c >>> 1);
+      else c = c >>> 1;
+    }
+    t[n] = c;
+  }
+  return t;
+}
+
+function crc32buf(buf, table) {
+  let crc = 0xFFFFFFFF;
+  for (let i = 0; i < buf.length; i++) {
+    crc = table[(crc ^ buf[i]) & 0xFF] ^ (crc >>> 8);
+  }
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+
+function makeChunk(type, data, table) {
+  const typeBuf = Buffer.from(type, 'ascii');
+  const lenBuf = Buffer.alloc(4);
+  lenBuf.writeUInt32BE(data.length, 0);
+  const crcBuf = Buffer.alloc(4);
+  crcBuf.writeUInt32BE(crc32buf(Buffer.concat([typeBuf, data]), table), 0);
+  return Buffer.concat([lenBuf, typeBuf, data, crcBuf]);
+}
+
+function makePng(W, H, pixelFn) {
+  const table = makeCRC32Table();
+
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(W, 0);
+  ihdr.writeUInt32BE(H, 4);
+  ihdr[8] = 8;   // bit depth
+  ihdr[9] = 2;   // color type RGB
+  ihdr[10] = 0;  // compression
+  ihdr[11] = 0;  // filter
+  ihdr[12] = 0;  // interlace
+
+  const raw = Buffer.alloc(H * (1 + W * 3));
+  let off = 0;
+  for (let y = 0; y < H; y++) {
+    raw[off++] = 0; // filter byte per scanline
+    for (let x = 0; x < W; x++) {
+      const c = pixelFn(x, y);
+      raw[off++] = c[0]; raw[off++] = c[1]; raw[off++] = c[2];
+    }
+  }
+
+  const compressed = zlib.deflateSync(raw);
+  const sig = Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+
+  return Buffer.concat([
+    sig,
+    makeChunk('IHDR', ihdr, table),
+    makeChunk('IDAT', compressed, table),
+    makeChunk('IEND', Buffer.alloc(0), table)
+  ]);
+}
+
+// og 卡：夜空星月 + 九层塔剪影 + 两盏暖灯（像素级程序生成，无外部资产）
+function makeOGPng() {
+  const hash = (x, y) => {
+    const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  const cxT = 380, baseY = 520;
+  const tier = (i) => ({ y0: baseY - (i + 1) * 42, w: 150 - i * 13 });
+  return makePng(1200, 630, (x, y) => {
+    const t = y / 630;
+    let r = 14 + t * 20, g = 26 + t * 34, b = 40 + t * 46;
+    if (y < 430 && hash(x >> 1, y >> 1) > 0.994) {
+      const k = (hash(x >> 1, y >> 1) - 0.994) * 300;
+      r += k; g += k; b += k * 0.8;
+    }
+    const mdx = x - 960, mdy = y - 120, md = Math.sqrt(mdx * mdx + mdy * mdy);
+    if (md < 44) { r = 240; g = 236; b = 214; }
+    else if (md < 120) { const k = 1 - md / 120; r += 60 * k; g += 58 * k; b += 40 * k; }
+    let tower = false;
+    for (let i = 0; i < 9; i++) {
+      const t2 = tier(i);
+      if (y >= t2.y0 && y <= t2.y0 + 34 && x >= cxT - t2.w && x <= cxT + t2.w) tower = true;
+      if (y >= t2.y0 && y <= t2.y0 + 9 && x >= cxT - t2.w - 16 && x <= cxT + t2.w + 16) tower = true;
+    }
+    if (y > baseY - 460 && y < baseY - 402 && Math.abs(x - cxT) < 4) tower = true;
+    if (tower) { r = 22; g = 28; b = 36; }
+    const lamps = [[190, 468], [580, 468]];
+    for (const L of lamps) {
+      const dx = x - L[0], dy = y - L[1], d = Math.sqrt(dx * dx + dy * dy);
+      if (d < 7) { r = 255; g = 220; b = 160; }
+      else if (d < 75) { const k = (1 - d / 75) * 0.55; r += (255 - r) * k; g += (190 - g) * k; b += (110 - b) * k; }
+    }
+    if (y > 555) {
+      r *= 0.55; g *= 0.6; b *= 0.7;
+      for (const L of lamps) {
+        const dx = x - L[0];
+        if (Math.abs(dx) < 60 && y < 615) { const k = (1 - Math.abs(dx) / 60) * 0.3; r += 120 * k; g += 90 * k; b += 50 * k; }
+      }
+    }
+    return [Math.min(255, r) | 0, Math.min(255, g) | 0, Math.min(255, b) | 0];
+  });
+}
+
+// PWA icons: dark ground + gold ring + offset inner circle (moon-gate motif)
+function makeIconPng(size) {
+  const cx = size / 2, cy = size / 2, R = size * 0.36, r = size * 0.22, ox = size * 0.055;
+  return makePng(size, size, (x, y) => {
+    if (Math.hypot(x - (cx + ox), y - cy) <= r) return [0x14, 0x10, 0x0c];
+    if (Math.hypot(x - cx, y - cy) <= R) return [0xe0, 0xa8, 0x4a];
+    return [0x14, 0x10, 0x0c];
+  });
+}
+
+// OG 卡片：优先用 public/og.png（真实 3D 场景截图），缺失时回退到程序化生成
+let ogPng;
+try {
+  ogPng = fs.readFileSync(path.join(__dirname, 'public', 'og.png'));
+  console.log('[og] 使用 public/og.png，' + ogPng.length + ' bytes');
+} catch (e) {
+  ogPng = makeOGPng();
+  console.log('[og] public/og.png 缺失，回退到程序化生成');
+}
+const icon192 = makeIconPng(192);
+const icon512 = makeIconPng(512);
+const manifestJson = JSON.stringify({
+  name: '方寸之间 · Stillroom',
+  short_name: '方寸之间',
+  description: '一处可以和不认识的人一起安静待着的线上空间。',
+  start_url: '/',
+  display: 'standalone',
+  background_color: '#14100c',
+  theme_color: '#14100c',
+  icons: [
+    { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+    { src: '/icon-512.png', sizes: '512x512', type: 'image/png' }
+  ]
+});
+// 对外规范源站：部署在 CDN 反代之后必须显式设置，否则 canonical / og:url /
+// sitemap / robots 会按回源 Host 生成内网地址或 http://，与真实域名不一致。
+// 例：PUBLIC_ORIGIN=https://joinstillroom.com
+const PUBLIC_ORIGIN = String(process.env.PUBLIC_ORIGIN || '').replace(/\/+$/, '');
+// 站长验证 meta（百度 / Bing / Yandex 等）。Google 走 DNS TXT 网域属性，
+// 不要注入 google-site-verification —— 线上无该 meta 属正常，别误报缺口。
+// 格式：VERIFY_METAS="baidu-site-verification=codeva-XXX,msvalidate.01=YYY"
+const VERIFY_TAGS = String(process.env.VERIFY_METAS || '')
+  .split(',').map(s => s.trim()).filter(Boolean).map(pair => {
+    const i = pair.indexOf('=');
+    if (i < 1) return '';
+    const n = pair.slice(0, i).trim(), c = pair.slice(i + 1).trim();
+    if (!/^[A-Za-z0-9._-]+$/.test(n) || !/^[A-Za-z0-9._-]+$/.test(c)) return '';
+    return '<meta name="' + n + '" content="' + c + '">';
+  }).filter(Boolean).join('\n');
+const CONTACT = process.env.CONTACT || 'report@example.com';
+const DONATE_URL = process.env.DONATE_URL || '';
+const AFDIAN_URL = process.env.AFDIAN_URL || '';
+
+// ── 隐私友好访问统计（Plausible：无 cookie、无跨站追踪、不采集表单内容）──
+// 部署期可配；ANALYTICS_DOMAIN 置空即整站关闭（本地开发 / 压测时建议关掉）。
+// 用「在 </head> 前插入」而不是改 HTML 模板：/classic 是工程书原样冻结基线，
+// 一个字节都不动也能覆盖；将来新增 HTML 页自动带上；爬虫抓 og 不执行 JS，
+// 不影响服务端三语注入。defer 保证不阻塞解析，Service Worker 只拦同源白名单
+// 资产，第三方脚本请求不受影响。
+// 注意：data-domain 是 Plausible 后台的「站点」名，此处与本站域名一致；
+// 后台必须已注册 joinstillroom.com 这个站点，否则上报事件会被丢弃。
+const ANALYTICS_SRC = String(process.env.ANALYTICS_SRC || 'https://plausible.shipsolo.io/js/script.js');
+// 不能用 `|| 默认值`：那样 ANALYTICS_DOMAIN='' 会被回退成默认站点，关不掉埋点。
+const ANALYTICS_DOMAIN = String(process.env.ANALYTICS_DOMAIN === undefined ? 'joinstillroom.com' : process.env.ANALYTICS_DOMAIN).trim();
+const ANALYTICS_TAG = (function () {
+  if (!ANALYTICS_DOMAIN) return '';
+  // 只放行 https 且排除引号/尖括号/空白即可：允许端口、query、版本号等常见 URL 形态，
+  // 又不会把部署变量写坏成可注入 HTML 的片段。
+  if (!/^[A-Za-z0-9.-]+$/.test(ANALYTICS_DOMAIN) || !/^https:\/\/[^\s"'<>]+$/.test(ANALYTICS_SRC)) return '';
+  return '<script defer data-domain="' + ANALYTICS_DOMAIN + '" src="' + ANALYTICS_SRC + '"></script>';
+})();
+function withAnalytics(html) {
+  if (!ANALYTICS_TAG || html.indexOf('data-domain=') >= 0) return html;
+  return html.replace('</head>', ANALYTICS_TAG + '\n</head>');
+}
+
+// 注意：__L_*__ 语言占位符绝不能在这里替换 —— 它们必须由 serveHtml() 按
+// 每个请求的语言（?lang= > Accept-Language > DEFAULT_LANG）注入，因为
+// Threads / IG / Google 抓 og 时不执行 JS，写死中文会让韩语主战场的卡片失效。
+function injectPage(raw) {
+  const out = raw.replace(/"__CONTACT_EMAIL__"/g, JSON.stringify(CONTACT))
+                 .replace(/"__DONATE_URL__"/g, JSON.stringify(DONATE_URL))
+                 .replace(/"__AFDIAN_URL__"/g, JSON.stringify(AFDIAN_URL));
+  return withAnalytics(out);
+}
+const indexHtml = injectPage(fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8'));
+let quietHtml = indexHtml;
+try {
+  quietHtml = injectPage(fs.readFileSync(path.join(__dirname, 'public', 'quiet.html'), 'utf8'));
+} catch (e) {
+  console.warn('quiet.html missing; / falls back to classic page');
+}
+let galleryHtml = '';
+try {
+  galleryHtml = injectPage(fs.readFileSync(path.join(__dirname, 'public', 'gallery.html'), 'utf8'));
+} catch (e) {
+  console.warn('gallery.html missing; /gallery returns 404');
+}
+let threeJs = Buffer.alloc(0);
+let threeJsBr = null, threeJsGz = null;
+try {
+  threeJs = fs.readFileSync(path.join(__dirname, 'public', 'vendor', 'three.module.js'));
+  // 预压缩：br 优先（约 210KB），gzip 兜底（约 256KB），裸传 1.27MB 只给不支持压缩的极老客户端
+  try {
+    threeJsBr = zlib.brotliCompressSync(threeJs, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } });
+    threeJsGz = zlib.gzipSync(threeJs, { level: 9 });
+    console.log('three.js precompressed: br ' + threeJsBr.length + 'B / gz ' + threeJsGz.length + 'B');
+  } catch (e) { console.warn('precompress failed, serving raw'); }
+} catch (e) {
+  console.warn('vendor/three.module.js missing');
+}
+let swJs = '';
+try {
+  swJs = fs.readFileSync(path.join(__dirname, 'public', 'sw.js'), 'utf8');
+} catch (e) {
+  console.warn('public/sw.js missing');
+}
+/* ── GLB 管线静态路由表：启动时扫描白名单目录，请求路径只做精确查表（不拼文件路径，物理消除路径穿越）── */
+var GLB_STATIC = {};
+(function scanGlbStatic() {
+  var roots = [
+    ['/vendor/loaders', path.join(__dirname, 'public', 'vendor', 'loaders')],
+    ['/assets/models', path.join(__dirname, 'public', 'assets', 'models')]
+  ];
+  roots.forEach(function (r) {
+    var walk = function (dir, prefix) {
+      var list;
+      try { list = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return; }
+      list.forEach(function (ent) {
+        var full = path.join(dir, ent.name);
+        if (ent.isDirectory()) walk(full, prefix + '/' + ent.name);
+        else GLB_STATIC[prefix + '/' + ent.name.split(path.sep).join('/')] = full;
+      });
+    };
+    walk(r[1], r[0]);
+  });
+  console.log('GLB static routes: ' + Object.keys(GLB_STATIC).length);
+})();
+const HOME_CLASSIC = process.env.HOME_PAGE === 'classic';
+
+// ── SEO helpers: canonical 固定为对外规范源站（部署期设置 PUBLIC_ORIGIN）──
+function canonBase(req) {
+  if (PUBLIC_ORIGIN) return PUBLIC_ORIGIN;
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || 'localhost').split(',')[0].trim();
+  const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim();
+  return proto + '://' + host;
+}
+
+// ── 分享卡片多语言：主战场韩语（v21），默认语言可用 DEFAULT_LANG 覆盖 ──
+const DEFAULT_LANG = String(process.env.DEFAULT_LANG || 'ko').toLowerCase().slice(0, 2);
+const OG_L10N = {
+  zh: {
+    lang: 'zh-CN', site: '方寸之间', locale: 'zh_CN', localeAlt: 'ko_KR',
+    title: '方寸之间 · 一处不说话的安静房间',
+    desc: '一处可以和不认识的人一起安静待着的线上空间。没有聊天框，不用注册。',
+    descOg: '一处可以和不认识的人一起安静待着的线上空间。'
+  },
+  en: {
+    lang: 'en', site: 'Stillroom', locale: 'en_US', localeAlt: 'ko_KR',
+    title: 'Stillroom · A quiet room where nobody talks',
+    desc: 'A quiet online space where you sit with strangers. No chat box, no sign-up.',
+    descOg: 'A quiet online space where you sit with strangers.'
+  },
+  ko: {
+    lang: 'ko', site: '고요한 방', locale: 'ko_KR', localeAlt: 'zh_CN',
+    title: '고요한 방 · 아무도 말하지 않는 조용한 공간',
+    desc: '낯선 사람들과 함께 조용히 앉아 있을 수 있는 온라인 공간. 채팅창도, 회원가입도 없습니다.',
+    descOg: '낯선 사람들과 함께 조용히 앉아 있을 수 있는 온라인 공간.'
+  }
+};
+function reqLang(req) {
+  try {
+    const q = String(new URL(req.url, 'http://x').searchParams.get('lang') || '').slice(0, 2).toLowerCase();
+    if (OG_L10N[q]) return q;
+  } catch (e) {}
+  const al = String(req.headers['accept-language'] || '').toLowerCase();
+  for (const part of al.split(',')) {
+    const c = part.trim().slice(0, 2);
+    if (OG_L10N[c]) return c;
+  }
+  return OG_L10N[DEFAULT_LANG] ? DEFAULT_LANG : 'zh';
+}
+function escHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                  .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function serveHtml(req, res, html) {
+  let out = html.replace(/__CANON__/g, canonBase(req))
+                .replace(/__VERIFY_METAS__/g, VERIFY_TAGS);
+  // 分享卡片语言：Threads / IG / Google 抓取 og 时不执行 JS，必须在服务端注入
+  if (out.indexOf('__L_TITLE__') >= 0) {
+    const t = OG_L10N[reqLang(req)];
+    out = out.replace(/__L_TITLE__/g, escHtml(t.title))
+             .replace(/__L_DESC_OG__/g, escHtml(t.descOg))
+             .replace(/__L_DESC__/g, escHtml(t.desc))
+             .replace(/__L_SITE__/g, escHtml(t.site))
+             .replace(/__L_LOCALE_ALT__/g, escHtml(t.localeAlt))
+             .replace(/__L_LOCALE__/g, escHtml(t.locale))
+             .replace(/__L_LANG__/g, escHtml(t.lang));
+  }
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+  res.end(out);
+}
+
+// ── Visitor creation (W3) ──────────────────────────────────────
+function genName(instance) {
+  const used = new Set();
+  for (const v of Object.values(instance)) used.add(v.name);
+  let name;
+  do {
+    const w1 = NAME_FIRST[Math.floor(Math.random() * NAME_FIRST.length)];
+    const w2 = NAME_SECOND[Math.floor(Math.random() * NAME_SECOND.length)];
+    const d = String(Math.floor(Math.random() * 100)).padStart(2, '0');
+    name = w1 + ' ' + w2 + ' ' + d;
+  } while (used.has(name));
+  return name;
+}
+
+function createVisitor(instance) {
+  visitorCounter++;
+  const entryCols = [0, -1, 1, -2, 2, -3, 3];
+  const entryRows = [16, 14.5, 9, 7.5, 6, 4.5, 3];
+  let start = null;
+  for (const z of entryRows) {
+    for (const col of entryCols) {
+      const x = 0.5 + col * 1.6 / 21, y = 0.5 + (z - 1) / 32;
+      if (Object.values(instance).every(v => Math.hypot((v.x - x) * 21, (v.y - y) * 32) > 1.3)) {
+        start = { x, y }; break;
+      }
+    }
+    if (start) break;
+  }
+  return {
+    id: 'v' + visitorCounter,
+    name: genName(instance),
+    color: COLORS[Math.floor(Math.random() * COLORS.length)],
+    x: start ? start.x : 0.5,
+    y: start ? start.y : 0.95,
+    pose: 'stand'
+  };
+}
+
+function stripVisitor(v) {
+  return { id: v.id, name: v.name, color: v.color, x: v.x, y: v.y, pose: v.pose };
+}
+
+// ── Instance selection (HOW step 3) ────────────────────────────
+function selectInstance(roomId, instParam) {
+  const rs = state[roomId];
+
+  // Check explicit inst param
+  if (instParam !== null && instParam !== undefined) {
+    const n = parseInt(instParam);
+    if (!isNaN(n) && n >= 0 && n < MAXI) {
+      const inst = rs.instances[n];
+      if (!inst || Object.keys(inst).length < CAP) {
+        if (!inst) rs.instances[n] = {};
+        return n;
+      }
+    }
+  }
+
+  // Find existing instance with most visitors below CAP
+  let best = -1, bestCount = -1;
+  for (let i = 0; i < MAXI; i++) {
+    const inst = rs.instances[i];
+    if (inst) {
+      const c = Object.keys(inst).length;
+      if (c < CAP && c > bestCount) { best = i; bestCount = c; }
+    }
+  }
+  if (best >= 0) return best;
+
+  // Create lowest index not in use
+  for (let i = 0; i < MAXI; i++) {
+    if (!rs.instances[i]) {
+      rs.instances[i] = {};
+      return i;
+    }
+  }
+
+  // All full
+  return -1;
+}
+
+// ── Relay helpers ──────────────────────────────────────────────
+function relay(instance, sender, msg) {
+  const s = JSON.stringify(msg);
+  for (const v of Object.values(instance)) {
+    if (v.id !== sender.id && v.ws && v.ws.readyState === 1) v.ws.send(s);
+  }
+}
+
+function broadcastMerit(roomId) {
+  const rs = state[roomId];
+  const msg = JSON.stringify({ t: 'merit', merit: rs.merit });
+  for (const inst of Object.values(rs.instances)) {
+    for (const v of Object.values(inst)) {
+      if (v.ws && v.ws.readyState === 1) v.ws.send(msg);
+    }
+  }
+}
+
+// 计数入口：滑动窗口 60s，超限则不计（动作本身照常转发，计数不涨）
+function countMerit(v, rs, roomId) {
+  const now = Date.now();
+  v.countTimes = v.countTimes.filter(t => now - t < 60000);
+  if (v.countTimes.length >= COUNT_CAP) return false;
+  v.countTimes.push(now);
+  rs.merit++;
+  broadcastMerit(roomId);
+  return true;
+}
+
+// ── HTTP server ────────────────────────────────────────────────
+const server = http.createServer((req, res) => {
+  const u = new URL(req.url, 'http://localhost');
+
+  if (u.pathname === '/' && req.method === 'GET') {
+    serveHtml(req, res, HOME_CLASSIC ? indexHtml : quietHtml);
+  } else if (u.pathname === '/classic' && req.method === 'GET') {
+    serveHtml(req, res, indexHtml);
+  } else if (u.pathname === '/quiet' && req.method === 'GET') {
+    serveHtml(req, res, quietHtml);
+  } else if (u.pathname === '/gallery' && req.method === 'GET') {
+    if (galleryHtml) serveHtml(req, res, galleryHtml);
+    else { res.writeHead(404); res.end('Not found'); }
+  } else if (u.pathname === '/robots.txt' && req.method === 'GET') {
+    // 自管爬虫策略。Cloudflare 若打开「自动程序偏好同步 / Bot Preference Sync」，
+    // 会在此文件之上前置 # BEGIN Cloudflare Managed content 注入块；爬虫只认第一个
+    // 匹配的 UA 组，本文件的 Allow 全部失效。关掉后重回面板保存策略会回流，需隔天复跑
+    // robots_audit.py 复核。另：robots 放行 Googlebot 时，CF「配置 AI 自动程序策略」
+    // 不能把训练档设为 Block（2026-09-15 起会连 Googlebot / Bingbot 一起挡）。
+    const rb = [
+      '# 方寸之间 / Stillroom — 站点自管爬虫策略',
+      '# 关闭 CDN 托管 robots 注入：安全性 → 设置 → 自动程序流量 → 配置 AI 自动程序策略 → 自动程序偏好同步',
+      '# 验收：robots_audit.py 显示「托管注入块 : 0 行」，且隔天复跑无回流',
+      'Content-Signal: search=yes, ai-input=yes, ai-train=no',
+      '',
+      '# 搜索引擎：全部放行',
+      'User-agent: Googlebot', 'Allow: /', '',
+      'User-agent: Bingbot', 'Allow: /', '',
+      'User-agent: Baiduspider', 'Allow: /', '',
+      'User-agent: YandexBot', 'Allow: /', '',
+      'User-agent: PetalBot', 'Allow: /', '',
+      'User-agent: Bytespider', 'Allow: /', '',
+      'User-agent: Sogou web spider', 'Allow: /', '',
+      'User-agent: DuckDuckBot', 'Allow: /', '',
+      '# AI 搜索：保留引用与回链入口',
+      'User-agent: OAI-SearchBot', 'Allow: /',
+      'User-agent: PerplexityBot', 'Allow: /',
+      'User-agent: Claude-SearchBot', 'Allow: /',
+      'User-agent: KimiBot', 'Allow: /', '',
+      '# 纯训练爬虫：不喂语料（须与 CF 边缘分类策略一致）',
+      'User-agent: GPTBot', 'Disallow: /',
+      'User-agent: ClaudeBot', 'Disallow: /',
+      'User-agent: CCBot', 'Disallow: /',
+      'User-agent: Google-Extended', 'Disallow: /',
+      'User-agent: Applebot-Extended', 'Disallow: /',
+      'User-agent: meta-externalagent', 'Disallow: /', '',
+      '# 通用兜底',
+      'User-agent: *', 'Allow: /', 'Disallow: /api/', 'Disallow: /ws', '',
+      'Sitemap: ' + canonBase(req) + '/sitemap.xml', ''
+    ].join('\n');
+    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end(rb);
+  } else if (u.pathname === '/sitemap.xml' && req.method === 'GET') {
+    const cb = canonBase(req);
+    res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8' });
+    res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>' + cb + '/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n<url><loc>' + cb + '/gallery</loc><changefreq>hourly</changefreq><priority>0.8</priority></url>\n</urlset>\n');
+  } else if (u.pathname === '/favicon.ico' && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' });
+    res.end(icon192);
+  } else if (u.pathname === '/vendor/three.module.js' && req.method === 'GET') {
+    const encs = String(req.headers['accept-encoding'] || '').split(',').map(s => s.trim().split(';')[0]);
+    if (encs.indexOf('br') >= 0 && threeJsBr) {
+      res.writeHead(200, {
+        'Content-Type': 'text/javascript; charset=utf-8',
+        'Cache-Control': 'public, max-age=86400',
+        'Content-Encoding': 'br',
+        'Vary': 'Accept-Encoding'
+      });
+      res.end(threeJsBr);
+    } else if (encs.indexOf('gzip') >= 0 && threeJsGz) {
+      res.writeHead(200, {
+        'Content-Type': 'text/javascript; charset=utf-8',
+        'Cache-Control': 'public, max-age=86400',
+        'Content-Encoding': 'gzip',
+        'Vary': 'Accept-Encoding'
+      });
+      res.end(threeJsGz);
+    } else {
+      res.writeHead(200, {
+        'Content-Type': 'text/javascript; charset=utf-8',
+        'Cache-Control': 'public, max-age=86400'
+      });
+      res.end(threeJs);
+    }
+  } else if (req.method === 'GET' && GLB_STATIC[u.pathname]) {
+    /* GLB 管线静态资产：精确查表（GLB_STATIC 启动时扫描建立，请求路径不参与文件路径拼接） */
+    const abs = GLB_STATIC[u.pathname];
+    try {
+      const buf = fs.readFileSync(abs);
+      const ext = path.extname(abs).toLowerCase();
+      const mime = ext === '.js' ? 'text/javascript; charset=utf-8'
+        : ext === '.glb' ? 'model/gltf-binary'
+        : ext === '.gltf' ? 'model/gltf+json'
+        : ext === '.bin' ? 'application/octet-stream'
+        : ext === '.png' ? 'image/png'
+        : (ext === '.jpg' || ext === '.jpeg') ? 'image/jpeg'
+        : ext === '.ktx2' ? 'image/ktx2'
+        : 'application/octet-stream';
+      res.writeHead(200, { 'Content-Type': mime, 'Cache-Control': 'public, max-age=86400' });
+      res.end(buf);
+    } catch (e) {
+      res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('not found');
+    }
+  } else if (u.pathname === '/sw.js' && req.method === 'GET') {
+    res.writeHead(200, {
+      'Content-Type': 'text/javascript; charset=utf-8',
+      'Cache-Control': 'no-cache'
+    });
+    res.end(swJs);
+  } else if (u.pathname === '/og.png' && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'image/png' });
+    res.end(ogPng);
+  } else if (u.pathname === '/manifest.webmanifest' && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'application/manifest+json; charset=utf-8' });
+    res.end(manifestJson);
+  } else if (u.pathname === '/icon-192.png' && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=604800' });
+    res.end(icon192);
+  } else if (u.pathname === '/icon-512.png' && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=604800' });
+    res.end(icon512);
+  } else if (u.pathname === '/api/lamps' && req.method === 'GET') {
+    pruneLamps();
+    res.writeHead(200, {
+      'Content-Type': 'application/json',
+      'Cache-Control': 'public, max-age=30'
+    });
+    res.end(JSON.stringify({ count: lampLog.length, recent: lampLog.slice(-24).map(l => l.c) }));
+  } else if (u.pathname === '/api/wall' && req.method === 'GET') {
+    res.writeHead(200, {
+      'Content-Type': 'application/json',
+      'Cache-Control': 'public, max-age=10'
+    });
+    res.end(JSON.stringify({ w: WALL_W, h: WALL_H, cells: Array.from(wall) }));
+  } else if (u.pathname === '/api/rooms' && req.method === 'GET') {
+    const result = ROOMS.map(r => {
+      const rs = state[r.id];
+      const instances = [];
+      for (const [n, visitors] of Object.entries(rs.instances)) {
+        const c = Object.keys(visitors).length;
+        if (c > 0) instances.push({ inst: parseInt(n), count: c, cap: CAP });
+      }
+      instances.sort((a, b) => a.inst - b.inst);
+      return { id: r.id, name: r.name, cap: CAP, instances };
+    });
+    res.writeHead(200, {
+      'Content-Type': 'application/json',
+      'Cache-Control': 'public, max-age=5'
+    });
+    res.end(JSON.stringify(result));
+  } else if (/^\/[A-Za-z0-9._-]+\.(txt|html)$/.test(u.pathname) && req.method === 'GET') {
+    // 站长验证物 / IndexNow key：根目录 200 直出，绝不 307 规范化。
+    // 百度文件验证（baidu_verify_codeva-XXX.html，32 位哈希、无行尾换行）与
+    // IndexNow {key}.txt 都靠这条；文件不存在仍 404，不影响 /missing 断言。
+    let vfBuf = null;
+    try { vfBuf = fs.readFileSync(path.join(__dirname, 'public', path.basename(u.pathname))); } catch (e) {}
+    if (!vfBuf) { res.writeHead(404); res.end('Not found'); return; }
+    res.writeHead(200, {
+      'Content-Type': /\.html$/i.test(u.pathname) ? 'text/html; charset=utf-8' : 'text/plain; charset=utf-8',
+      'Cache-Control': 'no-cache'
+    });
+    res.end(vfBuf);
+  } else {
+    res.writeHead(404);
+    res.end('Not found');
+  }
+});
+
+// ── WebSocket server (path /ws, maxPayload 512) ────────────────
+const wss = new WebSocket.Server({ noServer: true, maxPayload: 512 });
+
+server.on('upgrade', (req, socket, head) => {
+  const u = new URL(req.url, 'http://localhost');
+  if (u.pathname !== '/ws') {
+    socket.destroy();
+    return;
+  }
+  wss.handleUpgrade(req, socket, head, (ws) => {
+    wss.emit('connection', ws, req);
+  });
+});
+
+wss.on('connection', (ws, req) => {
+  const u = new URL(req.url, 'http://localhost');
+  const roomId = u.searchParams.get('room') || ROOMS[0].id;
+
+  if (!ROOM_MAP[roomId]) {
+    ws.close(4004);
+    return;
+  }
+
+  const instParam = u.searchParams.get('inst');
+  const instNum = selectInstance(roomId, instParam);
+
+  if (instNum < 0) {
+    ws.send(JSON.stringify({ t: 'full' }));
+    ws.close(4009);
+    return;
+  }
+
+  const rs = state[roomId];
+  const instance = rs.instances[instNum];
+  const visitor = createVisitor(instance);
+  visitor.ws = ws;
+  visitor.lastMove = 0;
+  visitor.frames = [];
+  visitor.countTimes = [];
+  visitor.painted = false;
+  visitor.premium = false;
+  instance[visitor.id] = visitor;
+
+  ws._room = roomId;
+  ws._inst = instNum;
+  ws._visitor = visitor;
+  ws._alive = true;
+
+  // Welcome (W4)
+  const peers = [];
+  for (const v of Object.values(instance)) {
+    if (v.id !== visitor.id) peers.push(stripVisitor(v));
+  }
+  ws.send(JSON.stringify({
+    t: 'welcome',
+    self: stripVisitor(visitor),
+    peers,
+    room: roomId,
+    inst: instNum,
+    cap: CAP,
+    merit: rs.merit
+  }));
+
+  // Join to others in this instance
+  const joinMsg = JSON.stringify({ t: 'join', peer: stripVisitor(visitor) });
+  for (const v of Object.values(instance)) {
+    if (v.id !== visitor.id && v.ws.readyState === 1) v.ws.send(joinMsg);
+  }
+
+  ws.on('error', () => {});
+
+  ws.on('message', (data, isBinary) => {
+    const v = ws._visitor;
+    if (!v) return;
+    const rs2 = state[ws._room];
+    const inst = rs2.instances[ws._inst];
+    if (!inst) return;
+
+    // Rate limit: 20 frames per 1s sliding window
+    const now = Date.now();
+    v.frames = v.frames.filter(t => now - t < 1000);
+    if (v.frames.length >= 20) return;
+    v.frames.push(now);
+
+    // Drop binary
+    if (isBinary) return;
+
+    // Parse JSON
+    let msg;
+    try { msg = JSON.parse(data.toString()); } catch { return; }
+    if (!msg || typeof msg.t !== 'string') return;
+
+    switch (msg.t) {
+      case 'move':
+        if (typeof msg.x !== 'number' || typeof msg.y !== 'number' ||
+            !isFinite(msg.x) || !isFinite(msg.y)) return;
+        if (now - v.lastMove < 100) return;
+        v.x = Math.max(0, Math.min(1, msg.x));
+        v.y = Math.max(0, Math.min(1, msg.y));
+        v.pose = 'stand';
+        v.lastMove = now;
+        relay(inst, v, { t: 'move', id: v.id, x: v.x, y: v.y });
+        break;
+
+      case 'act': {
+        const valid = ['greet','bow','stand','beads','incense','bell','release','wish'];
+        if (!valid.includes(msg.a)) return;
+        if (msg.a === 'bow') v.pose = 'bow';
+        else if (msg.a === 'stand') v.pose = 'stand';
+        else if (msg.a === 'beads') v.pose = 'beads';
+
+        let to = undefined;
+        if (msg.a === 'incense' && msg.to && inst[msg.to] && inst[msg.to].id !== v.id) {
+          to = msg.to;
+        }
+
+        const actMsg = { t: 'act', id: v.id, a: msg.a };
+        if (to !== undefined) actMsg.to = to;
+
+        // wish: 预设短句索引 0..15，越界/非整数整条丢弃
+        if (msg.a === 'wish') {
+          if (!Number.isInteger(msg.n) || msg.n < 0 || msg.n > 15) return;
+          actMsg.n = msg.n;
+        }
+        // incense: 可选灯色索引 0..11（6-11 为解锁扩展色），非法值不透传（动作本身仍有效）
+        if (msg.a === 'incense' && Number.isInteger(msg.c) && msg.c >= 0 && msg.c <= 11) {
+          actMsg.c = msg.c;
+        }
+
+        relay(inst, v, actMsg);
+
+        if (msg.a === 'incense') {
+          lampLog.push({ t: Date.now(), c: actMsg.c || 0 });
+          pruneLamps();
+        }
+        if (msg.a === 'incense' || msg.a === 'bell') {
+          countMerit(v, rs2, ws._room);
+        }
+        break;
+      }
+
+      case 'bead':
+        countMerit(v, rs2, ws._room);
+        break;
+
+      // 共创作画：每次连接限 1 笔，坐标与颜色越界整条丢弃，全房间广播
+      case 'paint': {
+        if (v.painted) return;
+        if (!Number.isInteger(msg.x) || !Number.isInteger(msg.y) || !Number.isInteger(msg.c)) return;
+        if (msg.x < 0 || msg.x >= WALL_W || msg.y < 0 || msg.y >= WALL_H || msg.c < 1 || msg.c >= WALL_COLORS) return;
+        v.painted = true;
+        wall[msg.y * WALL_W + msg.x] = msg.c;
+        const pmsg = JSON.stringify({ t: 'paint', x: msg.x, y: msg.y, c: msg.c });
+        wss.clients.forEach(cws => { if (cws.readyState === 1) cws.send(pmsg); });
+        let painted = 0;
+        for (let i = 0; i < wall.length; i++) if (wall[i] > 0) painted++;
+        if (WALL_MILES.indexOf(painted) >= 0) {
+          const mmsg = JSON.stringify({ t: 'wallmile', n: painted });
+          wss.clients.forEach(cws => { if (cws.readyState === 1) cws.send(mmsg); });
+        }
+        break;
+      }
+
+      // 兑换码：验证通过后本连接解锁装扮（改名/扩展灯色）
+      case 'code': {
+        if (typeof msg.c !== 'string') return;
+        const code = msg.c.trim();
+        if (!code || code.length > 40) return;
+        if (PREMIUM_CODES.indexOf(code) >= 0) {
+          v.premium = true;
+          ws.send(JSON.stringify({ t: 'unlocked' }));
+        } else {
+          ws.send(JSON.stringify({ t: 'unlockFail' }));
+        }
+        break;
+      }
+
+      // 改名（解锁后可用）：1-12 字符，禁控制符与尖括号引号
+      case 'rename': {
+        if (!v.premium || typeof msg.n !== 'string') return;
+        const name = msg.n.trim().slice(0, 12);
+        if (name.length < 1) return;
+        if (/[<>&"'\\\u0000-\u001f]/.test(name)) return;
+        v.name = name;
+        relay(inst, v, { t: 'rename', id: v.id, n: name });
+        ws.send(JSON.stringify({ t: 'renamed', n: name }));
+        break;
+      }
+
+      case 'ping':
+        ws.send(JSON.stringify({ t: 'pong' }));
+        break;
+    }
+  });
+
+  ws.on('close', () => {
+    const v = ws._visitor;
+    const roomId2 = ws._room;
+    const instNum2 = ws._inst;
+    if (!v || !roomId2) return;
+
+    const rs3 = state[roomId2];
+    const inst2 = rs3.instances[instNum2];
+    if (!inst2) return;
+
+    delete inst2[v.id];
+
+    const leaveMsg = JSON.stringify({ t: 'leave', id: v.id });
+    for (const other of Object.values(inst2)) {
+      if (other.ws && other.ws.readyState === 1) other.ws.send(leaveMsg);
+    }
+
+    if (Object.keys(inst2).length === 0) {
+      delete rs3.instances[instNum2];
+    }
+  });
+
+  ws.on('pong', () => { ws._alive = true; });
+});
+
+// ── Protocol ping every 30s, terminate missed pong ─────────────
+setInterval(() => {
+  wss.clients.forEach((ws) => {
+    if (ws._alive === false) {
+      ws.terminate();
+      return;
+    }
+    ws._alive = false;
+    ws.ping();
+  });
+}, 30000);
+
+// ── Room-wide chime at CHIME_TIMES (server clock, fire once per key) ──
+const chimeFired = {};
+setInterval(() => {
+  const d = new Date();
+  const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  if (CHIME_TIMES_SRV.indexOf(hm) < 0) return;
+  const key = d.toDateString() + ' ' + hm;
+  if (chimeFired[key]) return;
+  chimeFired[key] = true;
+  const msg = JSON.stringify({ t: 'chime' });
+  wss.clients.forEach((ws) => { if (ws.readyState === 1) ws.send(msg); });
+}, 10000).unref();
+
+// ── Start ──────────────────────────────────────────────────────
+server.listen(PORT, () => {
+  console.log('listening on ' + PORT);
+});

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>方寸之间 · 一起画的那幅画</title>
+<meta name="description" content="方寸之间的共创作画墙：每位来访者添一笔，慢慢画成一幅大家的画。还有过去一天的留灯与各处人数。">
+<meta property="og:title" content="方寸之间 · 一起画的那幅画">
+<meta property="og:description" content="每位来访者添一笔，慢慢画成一幅大家的画。">
+<meta property="og:image" content="__CANON__/og.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="方寸之间">
+<meta property="og:url" content="__CANON__/gallery">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="__CANON__/gallery">
+<link rel="icon" href="/icon-192.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebPage","name":"方寸之间 · 一起画的那幅画","description":"方寸之间的共创作画墙实况。","isPartOf":{"@type":"WebApplication","name":"方寸之间"},"inLanguage":"zh"}
+</script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#10181d;color:#d7eaec;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:32px 16px 48px}
+h1{color:#e8c88a;font-weight:500;font-size:22px;margin-bottom:6px;letter-spacing:.08em}
+.sub{color:#8ba9ac;font-size:13px;margin-bottom:24px}
+#wall{image-rendering:pixelated;border:10px solid #5d4736;border-radius:4px;box-shadow:0 6px 30px rgba(0,0,0,.5);width:min(92vw,560px);height:auto}
+.stats{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:22px 0 8px}
+.card{background:rgba(127,216,220,.06);border:1px solid rgba(127,216,220,.18);border-radius:10px;padding:10px 18px;text-align:center;min-width:110px}
+.card b{display:block;color:#e8c88a;font-size:20px;font-weight:500;margin-bottom:2px}
+.card span{font-size:12px;color:#8ba9ac}
+#lamps{display:flex;gap:6px;justify-content:center;margin:8px 0 18px;min-height:14px}
+#lamps i{width:12px;height:12px;border-radius:50%;display:inline-block;box-shadow:0 0 8px currentColor}
+.enter{display:inline-block;margin-top:10px;padding:9px 26px;border:1px solid rgba(232,200,138,.45);border-radius:999px;color:#f0dcae;text-decoration:none;font-size:14px}
+.enter:hover{background:rgba(232,200,138,.12)}
+.foot{margin-top:22px;font-size:12px;color:#5f7d80;line-height:1.8;text-align:center}
+.note{font-size:12px;color:#8ba9ac;margin-top:4px}
+</style>
+</head>
+<body>
+<h1>一起画的那幅画</h1>
+<p class="sub">每位来到方寸之间的人，都可以往茶棚的墙上添一笔。</p>
+<noscript><p class="note">开启 JavaScript 可以看到这幅画现在的样子。</p></noscript>
+<canvas id="wall" width="24" height="16"></canvas>
+<div class="stats">
+  <div class="card"><b id="strokes">0</b><span>已落笔数</span></div>
+  <div class="card"><b id="lamps24">0</b><span>过去一天留灯</span></div>
+  <div class="card"><b id="online">0</b><span>此刻同在</span></div>
+</div>
+<div id="lamps"></div>
+<a class="enter" href="/">进去坐一会儿</a>
+<p class="foot">空间取意自南宁青秀山风景名胜旅游区公开资料，与景区无关。典故取自《西游记》文学意象，非宗教内容。</p>
+<script>
+/* 与 3D 端 WALL_PALETTE 保持一致 */
+var PALETTE=[null,'#e8c88a','#e27d60','#f6c85f','#85dcb0','#7fb3d5','#c38d9e','#d8cdb8','#465b5e','#8a5a3c','#b8523a','#f2ecda','#77877c','#2f3a36','#9fd3c7','#5d4736'];
+/* 页面自记录：首调现场（排障用，无敏感信息） */
+window.__gl=[];
+function gllog(x){try{window.__gl.push(x);}catch(e){}}
+function setCount(id,v){
+  var el=document.getElementById(id);
+  if(!el){gllog({err:'no-el',id:id});return;}
+  el.textContent=String(v);
+}
+function drawWall(cells){
+  var cv=document.getElementById('wall'),g=cv.getContext('2d');
+  g.fillStyle='#1a1410';g.fillRect(0,0,24,16);
+  var n=0;
+  for(var i=0;i<cells.length;i++){
+    if(cells[i]>0){g.fillStyle=PALETTE[cells[i]]||'#e8c88a';g.fillRect(i%24,(i/24)|0,1,1);n++;}
+  }
+  gllog({fn:'drawWall',nz:n,ts:Date.now()%100000});
+  setCount('strokes',n);
+}
+function renderLamps(j){
+  setCount('lamps24',j.count||0);
+  var el=document.getElementById('lamps');el.innerHTML='';
+  (j.recent||[]).slice(-14).forEach(function(c){
+    var i=document.createElement('i');
+    var col=['#ffd9a0','#e27d60','#f6c85f','#85dcb0','#7fb3d5','#c38d9e','#f4a4b8','#8ad8c8','#d8a4e8','#a4c8f4','#e8d4a0','#9ab8a0'][c]||'#ffd9a0';
+    i.style.background=col;i.style.color=col;el.appendChild(i);
+  });
+}
+function renderRooms(rows){
+  var n=0;rows.forEach(function(r){(r.instances||[]).forEach(function(i){n+=i.count;});});
+  setCount('online',n);
+}
+function refresh(){
+  fetch('/api/wall',{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){drawWall(j.cells);}).catch(function(e){gllog({err:'wall',m:String(e&&e.message)});});
+  fetch('/api/lamps',{cache:'no-store'}).then(function(r){return r.json();}).then(renderLamps).catch(function(e){gllog({err:'lamps',m:String(e&&e.message)});});
+  fetch('/api/rooms',{cache:'no-store'}).then(function(r){return r.json();}).then(renderRooms).catch(function(e){gllog({err:'rooms',m:String(e&&e.message)});});
+}
+gllog({fn:'boot',ts:Date.now()%100000});
+refresh();
+setInterval(refresh,60000);
+</script>
+</body>
+</html>

@@ -1,0 +1,316 @@
+'use strict';
+// 方寸之间 · Durable Object 房间引擎（自 server.js 移植，wire 协议逐条一致）
+//
+// 休眠安全 v2（2026-11-11 线上断线修复）：
+// v1 把 ws.meta / live Map / insts Set 全放在 DO 内存里，DO 休眠或被运行体逐出后
+// 这些状态全部丢失——唤醒后消息因 meta 为空被静默丢弃（连接变僵尸）、实例成员表
+// 清空（同房互不可见）、客户端 25s app 层 ping 每次唤醒 DO 使其永远睡不着，反而
+// 更频繁地被逐出、整房断线（2026-11-11 线上实测：单用户 5 分钟两次「连接断开了」）。
+// v2 的全部状态都在 edge 一侧：
+//   - 每个连接的 meta 经 serializeAttachment 挂在 socket 上（唤醒后 deserialize 重建）
+//   - 实例成员按需 getWebSockets('r:房间:实例') 派生，不再维护内存 Set
+//   - 客户端 {"t":"ping"} 由 setWebSocketAutoResponse 在 edge 代答，DO 可真正休眠
+// DO 内存只剩 merit/wall/lamps 缓存（storage 兜底）与限速滑动窗口（瞬态，丢了无害）。
+
+const CAP = 50, MAXI = 8, COUNT_CAP = 30;
+const ROOMS = [
+  { id: 'lotus', name: 'Lotus Hall' },
+  { id: 'pine', name: 'Pine Hall' },
+  { id: 'cloud', name: 'Cloud Hall' }
+];
+const ROOM_MAP = { lotus: 1, pine: 1, cloud: 1 };
+const NAME_FIRST = ['Quiet','Calm','Gentle','Warm','Still','Soft','Slow','Clear','Bright','Deep'];
+const NAME_SECOND = ['Wind','Wave','Pine','Bird','River','Cloud','Moon','Stone','Leaf','Rain'];
+const COLORS = ['#e8a87c','#c38d9e','#85dcb0','#41b3a3','#e27d60','#f6c85f','#9fd3c7','#b8a9c9'];
+const LAMP_TTL = 24 * 3600 * 1000, LAMP_MAX = 500;
+const WALL_W = 24, WALL_H = 16, WALL_COLORS = 16;
+let PREMIUM_CODES = 'XIYOU-2026'.split(',');
+let CHIME_TIMES = '05:00,18:00'.split(',');
+let WALL_MILES = '100,500,1000'.split(',').map(Number);
+
+// 隔离体唤醒后从 1 重新计数会撞 id，掺入唤醒时刻保证跨唤醒唯一
+const WAKE = Date.now().toString(36);
+let vid = 0;
+
+export class Engine {
+  constructor(state, env) {
+    this.ctx = state;
+    this.env = env;
+    if (env) {
+      if (env.PREMIUM_CODES) PREMIUM_CODES = String(env.PREMIUM_CODES).split(',').map(s => s.trim());
+      if (env.CHIME_TIMES) CHIME_TIMES = String(env.CHIME_TIMES).split(',');
+      if (env.WALL_MILES) WALL_MILES = String(env.WALL_MILES).split(',').map(Number);
+    }
+    // edge 代答客户端 app 层 ping（请求串必须与 quiet.html 的 send({t:'ping'})
+    // 序列化结果逐字节一致）：消息不再进 DO，休眠期间也保活。
+    try {
+      this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}'));
+    } catch (e) {}
+    this.rooms = {}; ROOMS.forEach(r => this.rooms[r.id] = { merit: 0 });
+    this.wall = new Uint8Array(WALL_W * WALL_H);
+    this.lamps = [];
+    this.loaded = false;
+    this.meta = new Map(); // 仅缓存，唤醒后按 attachment 逐个重建
+    this.saveT = 0;
+  }
+
+  async load() {
+    if (this.loaded) return;
+    this.loaded = true;
+    try {
+      const d = await this.ctx.storage.get(['persist']);
+      if (d && d.persist) {
+        const p = d.persist;
+        p.merit && ROOMS.forEach(r => { if (typeof p.merit[r.id] === 'number') this.rooms[r.id].merit = p.merit[r.id]; });
+        if (Array.isArray(p.wall)) for (let i = 0; i < p.wall.length && i < this.wall.length; i++) this.wall[i] = p.wall[i] | 0;
+        if (Array.isArray(p.lamps)) this.lamps = p.lamps.filter(l => l && l.t > Date.now() - LAMP_TTL).slice(-LAMP_MAX);
+      }
+    } catch (e) {}
+    this.scheduleChime();
+  }
+
+  saveSoon() {
+    if (this.saveT) return;
+    this.saveT = setTimeout(() => { this.saveT = 0; this.flushNow(); }, 5000);
+  }
+  // 休眠会丢 setTimeout——alarm 每分钟兜底 flush，落盘窗口 ≤60s
+  async flushNow() {
+    try {
+      const merit = {}; ROOMS.forEach(r => merit[r.id] = this.rooms[r.id].merit);
+      await this.ctx.storage.put('persist', { merit, wall: Array.from(this.wall), lamps: this.lamps });
+    } catch (e) {}
+  }
+
+  async scheduleChime() {
+    try {
+      const next = await this.ctx.storage.getAlarm();
+      if (next) return;
+      await this.ctx.storage.setAlarm(Date.now() + 60000);
+    } catch (e) {}
+  }
+
+  async alarm() {
+    const d = new Date();
+    const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    if (CHIME_TIMES.indexOf(hm) >= 0) {
+      let k = 'chime-' + d.toDateString() + '-' + hm;
+      const sent = await this.ctx.storage.get(k);
+      if (!sent) {
+        await this.ctx.storage.set(k, 1);
+        this.broadcastAll(JSON.stringify({ t: 'chime' }));
+      }
+    }
+    if (this.saveT) { clearTimeout(this.saveT); this.saveT = 0; }
+    await this.flushNow();
+    await this.ctx.storage.setAlarm(Date.now() + 60000);
+  }
+
+  fetch(req) {
+    const u = new URL(req.url);
+    if (u.pathname === '/ws') return this.handleWs(req, u);
+    const p = u.pathname;
+    // /api/* 与 /rpc/* 双别名：worker.js 转发的是原始 /api/* 请求
+    if (p === '/rpc/rooms' || p === '/api/rooms') return this.rpc(this.apiRooms());
+    if (p === '/rpc/lamps' || p === '/api/lamps') return this.rpc(this.apiLamps());
+    if (p === '/rpc/wall' || p === '/api/wall') return this.rpc(this.apiWall());
+    return new Response('Not found', { status: 404 });
+  }
+  rpc(obj) { return new Response(JSON.stringify(obj), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=5' } }); }
+  apiRooms() {
+    return ROOMS.map(r => {
+      const instances = [];
+      for (let i = 0; i < MAXI; i++) {
+        const c = this.socksOf(r.id, i, false).length;
+        if (c > 0) instances.push({ inst: i, count: c, cap: CAP });
+      }
+      instances.sort((a, b) => a.inst - b.inst);
+      return { id: r.id, name: r.name, cap: CAP, instances };
+    });
+  }
+  apiLamps() {
+    this.prune();
+    return { count: this.lamps.length, recent: this.lamps.slice(-24).map(l => l.c) };
+  }
+  apiWall() { return { w: WALL_W, h: WALL_H, cells: Array.from(this.wall) }; }
+  prune() {
+    const cut = Date.now() - LAMP_TTL;
+    this.lamps = this.lamps.filter(l => l.t > cut).slice(-LAMP_MAX);
+  }
+
+  // ── 休眠安全的成员派生 ──
+  // 某房间某实例的在场 socket。withMeta=true 时只保留能重建 meta 的连接
+  // （attachment 丢失的僵尸被自然排除）。
+  socksOf(roomId, instN, withMeta) {
+    const out = [];
+    try {
+      for (const s of this.ctx.getWebSockets('r:' + roomId + ':' + instN)) {
+        if (!withMeta || this.metaOf(s)) out.push(s);
+      }
+    } catch (e) {}
+    return out;
+  }
+  // meta：缓存 → attachment 重建（休眠唤醒路径）
+  metaOf(ws) {
+    let m = this.meta.get(ws);
+    if (m) return m;
+    try {
+      const a = ws.deserializeAttachment();
+      if (!a || !this.rooms[a.room]) return null;
+      m = { room: a.room, inst: a.inst, v: a.v, frames: [], lastMove: 0, countTimes: [], painted: !!a.painted, premium: !!a.premium };
+      this.meta.set(ws, m);
+      return m;
+    } catch (e) { return null; }
+  }
+  // attachment 与缓存同步（位置/姿态/painted/premium/改名后调用）
+  sync(ws, m) {
+    try { ws.serializeAttachment({ room: m.room, inst: m.inst, v: m.v, painted: m.painted, premium: m.premium }); } catch (e) {}
+    this.meta.set(ws, m);
+  }
+  safeAtt(ws) { try { return ws.deserializeAttachment(); } catch (e) { return null; } }
+
+  // ── WebSocket（休眠 API）──
+  async handleWs(req, u) {
+    if (req.headers.get('upgrade') !== 'websocket') return new Response('expected ws', { status: 400 });
+    const roomId = u.searchParams.get('room') || ROOMS[0].id;
+    if (!ROOM_MAP[roomId]) return new Response('no room', { status: 404 });
+    await this.load();
+    // 先选实例：tag 携带 room:inst，唤醒后才能零状态重建成员关系
+    const rs = this.rooms[roomId];
+    let inst = -1;
+    const qp = u.searchParams.get('inst');
+    if (qp !== null) { const n = parseInt(qp); if (n >= 0 && n < MAXI) { if (this.socksOf(roomId, n, false).length < CAP) inst = n; } }
+    if (inst < 0) { let best = -1, bc = -1; for (let i = 0; i < MAXI; i++) { const c = this.socksOf(roomId, i, false).length; if (c < CAP && c > bc) { best = i; bc = c; } } if (best >= 0) inst = best; }
+    if (inst < 0) {
+      // 满员：accept 后才能发消息与 close
+      const pair0 = new WebSocketPair();
+      this.ctx.acceptWebSocket(pair0[1], ['r:' + roomId + ':full']);
+      try { pair0[1].send(JSON.stringify({ t: 'full' })); pair0[1].close(4009, 'full'); } catch (e) {}
+      return new Response(null, { status: 101, webSocket: pair0[0] });
+    }
+    const pair = new WebSocketPair();
+    const ws = pair[1];
+    const ip = req.headers.get('cf-connecting-ip') || 'x';
+    this.ctx.acceptWebSocket(ws, ['r:' + roomId + ':' + inst]);
+    const v = this.createVisitor(roomId, ip);
+    const m = { room: roomId, v, inst, frames: [], lastMove: 0, countTimes: [], painted: false, premium: false };
+    this.sync(ws, m);
+    // welcome + join
+    const peers = [];
+    for (const o of this.socksOf(roomId, inst, true)) {
+      if (o !== ws) { const om = this.metaOf(o); if (om) peers.push(this.strip(om.v)); }
+    }
+    ws.send(JSON.stringify({ t: 'welcome', self: this.strip(v), peers, room: roomId, inst, cap: CAP, merit: rs.merit }));
+    this.relay(roomId, inst, ws, JSON.stringify({ t: 'join', peer: this.strip(v) }));
+    return new Response(null, { status: 101, webSocket: pair[0] });
+  }
+
+  createVisitor(roomId, ip) {
+    vid++;
+    const used = new Set();
+    for (let i = 0; i < MAXI; i++) for (const o of this.ctx.getWebSockets('r:' + roomId + ':' + i)) { const a = this.safeAtt(o); if (a && a.v) used.add(a.v.name); }
+    let name;
+    do {
+      name = NAME_FIRST[(Math.random() * 10) | 0] + ' ' + NAME_SECOND[(Math.random() * 10) | 0] + ' ' + String((Math.random() * 100) | 0).padStart(2, '0');
+    } while (used.has(name));
+    return { id: 'v' + WAKE + '-' + vid + '-' + ip.length, name, color: COLORS[(Math.random() * COLORS.length) | 0], x: 0.15 + Math.random() * 0.70, y: 0.45 + Math.random() * 0.45, pose: 'stand' };
+  }
+  strip(v) { return { id: v.id, name: v.name, color: v.color, x: v.x, y: v.y, pose: v.pose }; }
+  relay(roomId, instN, sender, s) { for (const o of this.socksOf(roomId, instN, true)) { if (o !== sender) { try { o.send(s); } catch (e) {} } } }
+  broadcastAll(s) { for (const o of this.ctx.getWebSockets()) { try { o.send(s); } catch (e) {} } }
+
+  async webSocketMessage(ws, data) {
+    await this.load();
+    const m = this.metaOf(ws);
+    if (!m) return;
+    const rs = this.rooms[m.room];
+    if (!rs) return;
+    const now = Date.now();
+    m.frames = m.frames.filter(t => now - t < 1000);
+    if (m.frames.length >= 20) return;
+    m.frames.push(now);
+    let msg;
+    try { msg = JSON.parse(data); } catch { return; }
+    if (!msg || typeof msg.t !== 'string') return;
+    const v = m.v;
+
+    switch (msg.t) {
+      case 'move':
+        if (typeof msg.x !== 'number' || typeof msg.y !== 'number' || !isFinite(msg.x) || !isFinite(msg.y)) return;
+        if (now - m.lastMove < 100) return;
+        v.x = Math.max(0, Math.min(1, msg.x)); v.y = Math.max(0, Math.min(1, msg.y)); v.pose = 'stand'; m.lastMove = now;
+        this.relay(m.room, m.inst, ws, JSON.stringify({ t: 'move', id: v.id, x: v.x, y: v.y }));
+        this.sync(ws, m);
+        break;
+      case 'act': {
+        const valid = ['greet','bow','stand','beads','incense','bell','release','wish'];
+        if (!valid.includes(msg.a)) return;
+        if (msg.a === 'bow') v.pose = 'bow'; else if (msg.a === 'stand') v.pose = 'stand'; else if (msg.a === 'beads') v.pose = 'beads';
+        const actMsg = { t: 'act', id: v.id, a: msg.a };
+        if (msg.a === 'incense' && msg.to && this.byId(m.room, m.inst, msg.to) && msg.to !== v.id) actMsg.to = msg.to;
+        if (msg.a === 'wish') { if (!Number.isInteger(msg.n) || msg.n < 0 || msg.n > 15) return; actMsg.n = msg.n; }
+        if (msg.a === 'incense' && Number.isInteger(msg.c) && msg.c >= 0 && msg.c <= 11) actMsg.c = msg.c;
+        this.relay(m.room, m.inst, ws, JSON.stringify(actMsg));
+        if (msg.a === 'incense') { this.lamps.push({ t: Date.now(), c: actMsg.c || 0 }); this.prune(); this.saveSoon(); }
+        if (msg.a === 'incense' || msg.a === 'bell') this.bumpCount(m, rs);
+        this.sync(ws, m);
+        break;
+      }
+      case 'bead': this.bumpCount(m, rs); break;
+      case 'paint': {
+        if (m.painted) return;
+        if (!Number.isInteger(msg.x) || !Number.isInteger(msg.y) || !Number.isInteger(msg.c)) return;
+        if (msg.x < 0 || msg.x >= WALL_W || msg.y < 0 || msg.y >= WALL_H || msg.c < 1 || msg.c >= WALL_COLORS) return;
+        m.painted = true;
+        this.wall[msg.y * WALL_W + msg.x] = msg.c;
+        this.broadcastAll(JSON.stringify({ t: 'paint', x: msg.x, y: msg.y, c: msg.c }));
+        let n = 0; for (let i = 0; i < this.wall.length; i++) if (this.wall[i] > 0) n++;
+        if (WALL_MILES.indexOf(n) >= 0) this.broadcastAll(JSON.stringify({ t: 'wallmile', n }));
+        this.saveSoon();
+        this.sync(ws, m);
+        break;
+      }
+      case 'code': {
+        if (typeof msg.c !== 'string') return;
+        const code = msg.c.trim().slice(0, 40);
+        if (PREMIUM_CODES.map(s => s.trim()).indexOf(code) >= 0) { m.premium = true; this.sync(ws, m); try { ws.send(JSON.stringify({ t: 'unlocked' })); } catch (e) {} }
+        else { try { ws.send(JSON.stringify({ t: 'unlockFail' })); } catch (e) {} }
+        break;
+      }
+      case 'rename': {
+        if (!m.premium || typeof msg.n !== 'string') return;
+        const name = msg.n.trim().slice(0, 12);
+        if (name.length < 1 || /[<>&"'\\\u0000-\u001f]/.test(name)) return;
+        v.name = name;
+        this.relay(m.room, m.inst, ws, JSON.stringify({ t: 'rename', id: v.id, n: name }));
+        this.sync(ws, m);
+        try { ws.send(JSON.stringify({ t: 'renamed', n: name })); } catch (e) {}
+        break;
+      }
+      // auto-response 生效时 ping 不会到达这里；保留兜底（本地 dev / 无代答环境）
+      case 'ping': try { ws.send(JSON.stringify({ t: 'pong' })); } catch (e) {} break;
+    }
+  }
+  byId(roomId, instN, id) {
+    for (const o of this.socksOf(roomId, instN, true)) { const om = this.metaOf(o); if (om && om.v.id === id) return o; }
+    return null;
+  }
+  bumpCount(m, rs) {
+    const now = Date.now();
+    m.countTimes = m.countTimes.filter(t => now - t < 60000);
+    if (m.countTimes.length >= COUNT_CAP) return;
+    m.countTimes.push(now);
+    rs.merit++;
+    const s = JSON.stringify({ t: 'merit', merit: rs.merit });
+    for (let i = 0; i < MAXI; i++) for (const o of this.socksOf(m.room, i, false)) { try { o.send(s); } catch (e) {} }
+    this.saveSoon();
+  }
+
+  async webSocketClose(ws) {
+    const m = this.metaOf(ws);
+    if (m) {
+      this.relay(m.room, m.inst, ws, JSON.stringify({ t: 'leave', id: m.v.id }));
+      this.meta.delete(ws);
+    }
+    this.saveSoon();
+  }
+}

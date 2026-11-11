@@ -1,0 +1,13 @@
+{
+  "name": "temple",
+  "version": "1.0.0",
+  "description": "A calm live multiplayer temple site",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test.js"
+  },
+  "dependencies": {
+    "ws": "^8.16.0"
+  }
+}

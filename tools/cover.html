@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>方寸之间 · 封面与配图</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:#000}
+  .card{position:relative;width:1280px;height:720px;overflow:hidden;background:#0b1114;color:#f4efe6;
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+  .frame{position:absolute;inset:16px;border:1px solid rgba(232,200,138,.20);pointer-events:none;z-index:5}
+
+  /* ── 封面 ─────────────────────────────── */
+  #cover .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 52%}
+  #cover .shade{position:absolute;inset:0;
+    background:linear-gradient(180deg,rgba(8,12,14,.42) 0%,rgba(8,12,14,.06) 26%,rgba(8,12,14,.52) 66%,rgba(7,10,12,.93) 100%)}
+  #cover .copy{position:absolute;left:78px;right:78px;bottom:68px;z-index:3}
+  .kicker{font-size:13px;letter-spacing:.36em;color:#e8c88a}
+  h1{font-family:"Songti SC","STSong","Kaiti SC",serif;font-size:98px;line-height:1.02;letter-spacing:.07em;
+     font-weight:600;margin-top:20px;text-shadow:0 6px 34px rgba(0,0,0,.5)}
+  .latin{margin-top:16px;font-size:14px;letter-spacing:.54em;color:rgba(232,200,138,.85)}
+  .desc{margin-top:28px;font-size:23px;line-height:1.75;color:rgba(244,239,230,.92);max-width:720px}
+  .chips{display:flex;gap:12px;margin-top:28px;flex-wrap:wrap}
+  .chip{font-size:13px;padding:7px 15px;border:1px solid rgba(244,239,230,.26);border-radius:999px;color:rgba(244,239,230,.88)}
+  .url{position:absolute;right:78px;bottom:26px;font-size:12px;letter-spacing:.2em;color:rgba(232,200,138,.62);z-index:3}
+
+  /* ── 配图（左文右图） ───────────────────── */
+  .split{display:flex;width:1280px;height:720px}
+  .left{width:726px;padding:80px 66px;display:flex;flex-direction:column;justify-content:center;background:#0d1418;z-index:2}
+  .right{position:relative;flex:1;overflow:hidden}
+  .right img{width:100%;height:100%;object-fit:cover}
+  .right:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(13,20,24,.9) 0%,rgba(13,20,24,0) 26%)}
+  .no{font-size:12px;letter-spacing:.32em;color:#e8c88a}
+  h2{font-family:"Songti SC","STSong","Kaiti SC",serif;font-size:47px;line-height:1.4;letter-spacing:.04em;
+     font-weight:600;margin-top:24px}
+  .body{margin-top:26px;font-size:18.5px;line-height:2.05;color:rgba(244,239,230,.84)}
+  .note{margin-top:30px;padding-top:16px;border-top:1px solid rgba(232,200,138,.22);
+        font-size:13px;line-height:1.9;color:rgba(185,198,201,.72)}
+  .brand{position:absolute;left:66px;bottom:40px;font-size:12px;letter-spacing:.24em;color:rgba(232,200,138,.55)}
+</style>
+</head>
+<body>
+
+<!-- 00 封面 -->
+<div class="card" id="cover">
+  <img class="bg" src="../public/cover-1280x720.png" alt="">
+  <div class="shade"></div>
+  <div class="frame"></div>
+  <div class="copy">
+    <div class="kicker">多人在线 · 安静空间</div>
+    <h1>方寸之间</h1>
+    <div class="latin">STILLROOM</div>
+    <div class="desc">一处不说话的安静房间。打开就坐下，走的时候关掉。</div>
+    <div class="chips">
+      <span class="chip">不用注册</span>
+      <span class="chip">没有聊天框</span>
+      <span class="chip">中文 · English · 한국어</span>
+    </div>
+  </div>
+  <div class="url">joinstillroom.com</div>
+</div>
+
+<!-- 01 六个地方 -->
+<div class="card split" id="p1">
+  <div class="left">
+    <div class="no">01 / 空间</div>
+    <h2>六个地方，<br>可以慢慢逛</h2>
+    <p class="body">塔影坪、兰园、竹园、天池、望江台、茶棚。点地面走过去，点坐垫坐下，也可以盘腿坐。石拱桥、竹篱、锦鲤、茶棚的炭火与蒸汽，都在那儿。</p>
+    <div class="note">空间取意自南宁青秀山，与景区无关。</div>
+    <div class="brand">方寸之间 STILLROOM</div>
+  </div>
+  <div class="right"><img src="../public/cover-1280x720.png" style="object-position:50% 26%" alt=""></div>
+</div>
+
+<!-- 02 同在 -->
+<div class="card split" id="p2">
+  <div class="left">
+    <div class="no">02 / 同在</div>
+    <h2>没有聊天框，<br>也知道有人在</h2>
+    <p class="body">留一盏灯、敲一声风铃、挂一句预设短句、在茶棚的画墙上点一格。想写长一点也可以，那句话只在你自己的屏幕上浮现、消散，不上传。</p>
+    <div class="note">看不到别人打字，也没有私信和好友列表。</div>
+    <div class="brand">方寸之间 STILLROOM</div>
+  </div>
+  <div class="right"><img src="../public/cover-1280x720.png" style="object-position:64% 82%" alt=""></div>
+</div>
+
+<!-- 03 时间 -->
+<div class="card split" id="p3">
+  <div class="left">
+    <div class="no">03 / 时间</div>
+    <h2>时间在这里，<br>是看得见的</h2>
+    <p class="body">天空和光随时段渐变，四季有落叶或飞雪，二十四节气会换一组短语。清晨与傍晚，全房间会一起响三声很轻的音。</p>
+    <div class="note">声音可以在设置里关掉。</div>
+    <div class="brand">方寸之间 STILLROOM</div>
+  </div>
+  <div class="right"><img src="../public/cover-1280x720.png" style="object-position:22% 42%" alt=""></div>
+</div>
+
+<!-- 04 谁都能来 -->
+<div class="card split" id="p4">
+  <div class="left">
+    <div class="no">04 / 进入</div>
+    <h2>谁都能来，<br>什么都不用准备</h2>
+    <p class="body">不用注册、不用下载、没有好友列表和任务清单。手机和电脑都能打开，也可以加到主屏幕。中文 / English / 한국어 随时切换。</p>
+    <div class="note">加载不了 3D 的设备，可以改用 2D 版。</div>
+    <div class="brand">方寸之间 STILLROOM</div>
+  </div>
+  <div class="right"><img src="../public/cover-1280x720.png" style="object-position:84% 30%" alt=""></div>
+</div>
+
+<!-- 05 它不是什么 -->
+<div class="card split" id="p5">
+  <div class="left">
+    <div class="no">05 / 边界</div>
+    <h2>它不是什么</h2>
+    <p class="body">不是课程，不是心理服务，不是社交软件，也不是游戏。没有打卡、没有排名、没有广告和付费墙，全部功能免费。</p>
+    <div class="note">只有一个可选的「支持」入口，用来分担服务器费用。</div>
+    <div class="brand">方寸之间 STILLROOM</div>
+  </div>
+  <div class="right"><img src="../public/cover-1280x720.png" style="object-position:50% 92%" alt=""></div>
+</div>
+
+<script>
+  // 用 ?card=cover|p1..p5 只保留一张，方便逐张截图
+  const want = new URLSearchParams(location.search).get('card') || 'cover';
+  document.querySelectorAll('.card').forEach(c => { if (c.id !== want) c.remove(); });
+</script>
+</body>
+</html>

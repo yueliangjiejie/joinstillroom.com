@@ -1,0 +1,32 @@
+{
+  "name": "stillroom",
+  "compatibility_date": "2026-01-15",
+  "main": "src/worker.js",
+  "assets": {
+    "directory": "../public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/", "/classic", "/quiet", "/gallery", "/robots.txt", "/sitemap.xml", "/api/*", "/ws"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "ENGINE", "class_name": "Engine" }]
+  },
+  "ai": { "binding": "AI" },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Engine"] }],
+  "vars": {
+    "CONTACT": "report@example.com",
+    "DONATE_URL": "",
+    "AFDIAN_URL": "",
+    "PREMIUM_CODES": "XIYOU-2026",
+    "CHIME_TIMES": "05:00,18:00",
+    "WALL_MILES": "100,500,1000",
+    "PUBLIC_ORIGIN": "https://joinstillroom.com",
+    "DEFAULT_LANG": "ko",
+    "VERIFY_METAS": "",
+    "ANALYTICS_DOMAIN": "joinstillroom.com",
+    "ANALYTICS_SRC": "https://plausible.shipsolo.io/js/script.js"
+  },
+  "routes": [
+    { "pattern": "joinstillroom.com", "custom_domain": true },
+    { "pattern": "www.joinstillroom.com", "custom_domain": true }
+  ]
+}
