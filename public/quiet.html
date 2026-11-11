@@ -783,8 +783,10 @@ function tower9(cx,cz){
 /* ── 观音禅寺基准样板区构件（Phase 2 一期，依据 temple/design-refs/视觉规范-青秀山观音禅寺基准-v1.md） ── */
 /* 正面可进入的圆形三重檐大殿；低台基与庭院地面衔接 */
 var palaceEntry=null;
+var HALL_PAD_X=[-2.75,-1.95,-1.15,1.15,1.95,2.75];
+var HALL_PAD_Z=[-.375,.625,1.625,2.625];
 function roundPalace(cx,cz){
-  var R=5.9,i,a,L=0,firstChild=scene.children.length;
+  var R=5.9,i,a,L=0,firstChild=scene.children.length,windowBays=[],columnFallback=[];
   cyl(6.5,6.8,.08,0xd8d4cc,cx,.02,cz,scene,20);
   var floor=new THREE.Mesh(new THREE.CylinderGeometry(4.55,4.55,.025,32),new THREE.MeshStandardMaterial({map:woodTex,color:0xf1d3ac,roughness:.9}));
   floor.position.set(cx,.065,cz);floor.receiveShadow=true;scene.add(floor);
@@ -802,31 +804,39 @@ function roundPalace(cx,cz){
     a=(i+.5)*Math.PI/8;
     if(Math.sin(a)>.9)continue;
     var bay=new THREE.Group();bay.position.set(cx+Math.cos(a)*4.55,0,cz+Math.sin(a)*4.55);bay.rotation.y=-a-Math.PI/2;scene.add(bay);
-    box(1.72,2.25,.22,0xd9c4a2,0,4.12,0,bay);
-    if(Math.sin(a)<-.9){box(1.72,2.9,.22,0xd9c4a2,0,1.52,0,bay);continue;}
-    box(1.72,.85,.22,0x79523b,0,.5,0,bay);
-    box(1.72,.55,.22,0xd9c4a2,0,2.72,0,bay);
-    box(.13,1.45,.24,0x5a3728,-.79,1.65,0,bay);
-    box(.13,1.45,.24,0x5a3728,.79,1.65,0,bay);
-    box(.08,1.4,.24,0x5a3728,0,1.65,0,bay);
-    box(1.55,.055,.24,0x5a3728,0,1.8,0,bay);
+    box(1.79,2.36,.26,0xd9c4a2,0,4.09,0,bay);
+    if(Math.sin(a)<-.9){box(1.79,3,.26,0xd9c4a2,0,1.5,0,bay);continue;}
+    var fallback=new THREE.Group();bay.add(fallback);windowBays.push({bay:bay,fallback:fallback});
+    box(1.79,.85,.22,0x79523b,0,.5,0,fallback);
+    box(1.79,.55,.22,0xd9c4a2,0,2.72,0,fallback);
+    box(.13,1.45,.24,0x5a3728,-.79,1.65,0,fallback);
+    box(.13,1.45,.24,0x5a3728,.79,1.65,0,fallback);
+    box(.08,1.4,.24,0x5a3728,0,1.65,0,fallback);
+    box(1.55,.055,.24,0x5a3728,0,1.8,0,fallback);
+  }
+  /* 柱间拼缝落地，正门中央保持通透。 */
+  for(i=0;i<16;i++){
+    a=i*Math.PI/8;
+    if(Math.sin(a)>.98)continue;
+    var seam=box(.16,5.25,.3,0x6d3429,cx+Math.cos(a)*4.55,2.625,cz+Math.sin(a)*4.55,scene);
+    seam.rotation.y=-a-Math.PI/2;
   }
   for(i=0;i<10;i++){
     a=i/10*Math.PI*2;
-    cyl(.24,.3,5.55,0x9e2f28,cx+Math.cos(a)*5.05,2.775+L,cz+Math.sin(a)*5.05,scene,8);
+    columnFallback.push(cyl(.24,.3,5.55,0x9e2f28,cx+Math.cos(a)*5.05,2.775+L,cz+Math.sin(a)*5.05,scene,8));
   }
   for(var row=0;row<4;row++)for(var col=0;col<6;col++){
-    box(.75,.11,.75,0x383a38,cx+(col-2.5)*1.18,.11,cz-1+row*1.25,scene);
+    box(.75,.11,.75,0x383a38,cx+HALL_PAD_X[col],.11,cz+HALL_PAD_Z[row],scene);
   }
   var mural=new THREE.Mesh(new THREE.PlaneGeometry(3.5,2.55),new THREE.MeshStandardMaterial({map:templeMural(),roughness:1,side:THREE.DoubleSide}));
   mural.position.set(cx,1.72,cz-4.36);scene.add(mural);
-  seatedBuddha(cx,cz-2.8,1);
-  seatedBuddha(cx-2.1,cz-2.8,.62);
-  seatedBuddha(cx+2.1,cz-2.8,.62);
+  seatedBuddha(cx,cz-3.1,1);
+  seatedBuddha(cx-1.85,cz-3.05,.62);
+  seatedBuddha(cx+1.85,cz-3.05,.62);
   for(i=-1;i<=1;i+=2){
-    box(.55,.56,.55,0x6b4934,cx+i*3.3,.35,cz-2.1,scene);
-    cyl(.2,.16,.38,0x9aa092,cx+i*3.3,.82,cz-2.1,scene,12);
-    ball(.23,0x597451,cx+i*3.3,1.07,cz-2.1,scene);
+    box(.55,.56,.55,0x6b4934,cx+i*3.1,.35,cz-1.8,scene);
+    cyl(.2,.16,.38,0x9aa092,cx+i*3.1,.82,cz-1.8,scene,12);
+    ball(.23,0x597451,cx+i*3.1,1.07,cz-1.8,scene);
   }
   for(i=-1;i<=1;i+=2){
     cyl(.018,.018,.6,0x5a3728,cx+i*2.3,4.2,cz+.6,scene,6);
@@ -847,8 +857,8 @@ function roundPalace(cx,cz){
     var rafter=box(.12,.14,6.3,0x8a5b3a,cx+Math.cos(a)*3.15,5.17,cz+Math.sin(a)*3.15,scene);
     rafter.rotation.y=Math.PI/2-a;
   }
-  palaceEntry=new THREE.Mesh(new THREE.PlaneGeometry(3.8,3.8),new THREE.MeshBasicMaterial({transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));
-  palaceEntry.position.set(cx,2.0,cz+5.45);
+  palaceEntry=new THREE.Mesh(new THREE.PlaneGeometry(3.2,3.8),new THREE.MeshBasicMaterial({transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));
+  palaceEntry.position.set(cx,2.0,cz+4.95);
   palaceEntry.userData.onClick=moveToHallInterior;
   scene.add(palaceEntry);
   box(3.55,.78,.24,0xd9c4a2,cx,4.86,cz+4.45,scene);
@@ -875,6 +885,34 @@ function roundPalace(cx,cz){
   var hall=new THREE.Group(),parts=scene.children.slice(firstChild);
   parts.forEach(function(o){scene.remove(o);o.position.x-=cx;o.position.z-=cz;hall.add(o);});
   hall.position.set(cx,0,cz);hall.scale.set(1.6,1,1.6);scene.add(hall);
+  loadPalaceParts(hall,windowBays,columnFallback);
+}
+function loadPalaceParts(hall,windowBays,columnFallback){
+  import('./vendor/loaders/GLTFLoader.js').then(function(mod){
+    var loader=new mod.GLTFLoader(),dummy=new THREE.Object3D();
+    loader.load('/assets/models/gj6-column.glb',function(gltf){
+      var source=gltf.scene.children[0],columns=new THREE.InstancedMesh(source.geometry,source.material,10);
+      columns.name='palace-columns';columns.castShadow=true;columns.receiveShadow=true;
+      for(var i=0;i<10;i++){
+        var a=i/10*Math.PI*2;
+        dummy.position.set(Math.cos(a)*5.05,0,Math.sin(a)*5.05);
+        dummy.rotation.set(0,0,0);dummy.scale.set(1,5.55/4.46253,1);dummy.updateMatrix();columns.setMatrixAt(i,dummy.matrix);
+      }
+      hall.add(columns);
+      columnFallback.forEach(function(m){hall.remove(m);m.geometry.dispose();m.material.dispose();});
+    },undefined,function(err){console.warn('Hall column model unavailable:',err);});
+    loader.load('/assets/models/gj6-panel.glb',function(gltf){
+      var source=gltf.scene.children[0],panels=new THREE.InstancedMesh(source.geometry,source.material,windowBays.length);
+      panels.name='palace-windows';panels.castShadow=true;panels.receiveShadow=true;
+      windowBays.forEach(function(w,i){
+        dummy.position.copy(w.bay.position);dummy.rotation.copy(w.bay.rotation);
+        dummy.scale.set(1.79/2.89476,2.95/2.81416,.22/.10638);dummy.updateMatrix();panels.setMatrixAt(i,dummy.matrix);
+        w.bay.remove(w.fallback);
+        w.fallback.traverse(function(o){if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
+      });
+      hall.add(panels);
+    },undefined,function(err){console.warn('Hall window model unavailable:',err);});
+  }).catch(function(err){console.warn('Hall model loader unavailable:',err);});
 }
 function templeMural(){
   return tex(function(g,w,h){
@@ -2002,13 +2040,17 @@ function refreshLabel(g){
    算法确定式，所有客户端对同一归一化坐标解出同一落点 */
 var AV_R=.55;
 var AREA_BLOCK={
-  courtyard:{circles:[[-3.4,-3,.55],[3.4,-3,.55],[-4.3,13,.6],[4.3,13,.6],[-7,5,1.1],[0,-14.98,1.9],[-3.36,-14.98,.85],[3.36,-14.98,.85],[-5.28,-13.86,.5],[5.28,-13.86,.5]]},
+  courtyard:{circles:[[-3.4,-3,.55],[3.4,-3,.55],[-4.3,13,.6],[4.3,13,.6],[-7,5,1.1],[0,-15.46,1.35],[-2.96,-15.38,1.2],[2.96,-15.38,1.2],[-4.96,-13.38,.5],[4.96,-13.38,.5]]},
   hall:{circles:[[-9,-9,.7],[-9,-3,.7],[-9,3,.7],[-9,9,.7],[9,-9,.7],[9,-3,.7],[9,3,.7],[9,9,.7]]},
   bamboo:{circles:[[-2,-6,.55],[3,-5.2,.65]]},
   stream:{rects:[[-9.7,-13.2,-0.3,13.2]],circles:[[7,-8,.9],[8,7,.9],[3,11,.9],[2,-3,.55],[.4,-4,.65]]},
   terrace:{rects:[[-7.2,-5.7,7.2,-4.3],[-7.2,4.3,7.2,5.7]],circles:[[-8,0,.55],[8,0,.55],[6,3,.55]]},
   tea:{rects:[[-5.2,-1.4,5.2,1.4],[-9,-12,9,-3.3],[7.0,-1.5,7.9,1.5],[-7.9,-1.5,-7.0,1.5]],circles:[[-6.5,-3.5,.7],[6.5,-3.5,.7],[-6.5,3.5,.7],[6.5,3.5,.7],[-6.8,3.2,.55],[6.8,3.2,.55],[4.2,2.2,.5],[5.5,4.2,.6],[-5.5,4.2,.6]]}
 };
+for(var pillar=0;pillar<10;pillar++){
+  var pillarAngle=pillar/10*Math.PI*2;
+  AREA_BLOCK.courtyard.circles.push([Math.cos(pillarAngle)*8.08,-10.5+Math.sin(pillarAngle)*8.08,.48]);
+}
 function resolveSpot(lx,lz,areaId){
   var z=AREA_BLOCK[areaId];
   /* 先钳回行走椭圆内（略收边），再做禁行推出 */
@@ -2173,6 +2215,7 @@ function walkTo(px,py){
   if(!ray.ray.intersectPlane(plane,hit))return;
   var nx=Math.max(0,Math.min(1,(hit.x-area.x)/21+.5));
   var ny=Math.max(0,Math.min(1,area.id==='courtyard'?(hit.z-area.z-1)/32+.5:(hit.z-area.z+1)/12+.5));
+  if(area.id==='courtyard'&&selfV){moveInCourtyard(hit.z-area.z,hit.x-area.x);return;}
   if(selfV){selfV.x=nx;selfV.y=ny;placeAvatar(avatars[selfV.id],selfV);}
   updateAreaButtons();
   sendMove(nx,ny,true);
@@ -2180,7 +2223,7 @@ function walkTo(px,py){
 function moveToHallInterior(){
   if(area.id!=='courtyard'||!selfV)return;
   var pads=[],used={},visitors=Object.keys(peers).map(function(id){return peers[id]});
-  for(var row=0;row<4;row++)for(var col=0;col<6;col++)pads.push({x:(col-2.5)*1.18*1.6,z:-10.5+(-1+row*1.25)*1.6});
+  for(var row=0;row<4;row++)for(var col=0;col<6;col++)pads.push({x:HALL_PAD_X[col]*1.6,z:-10.5+HALL_PAD_Z[row]*1.6});
   visitors.forEach(function(v){
     var x=(v.x-.5)*21,z=(v.y-.5)*32+1,best=-1,dist=1.1;
     pads.forEach(function(p,i){var d=Math.hypot(p.x-x,p.z-z);if(d<dist){dist=d;best=i;}});
@@ -2192,9 +2235,32 @@ function moveToHallInterior(){
 }
 function moveInCourtyard(z,x){
   if(area.id!=='courtyard'||!selfV)return;
-  var nx=(x||0)/21+.5,ny=(z-1)/32+.5;
+  var g=avatars[selfV.id],start={x:g.position.x-area.x,z:g.position.z-area.z};
+  var end=resolveSpot(x||0,z,'courtyard'),sr=Math.hypot(start.x,start.z+10.5),er=Math.hypot(end.x,end.z+10.5);
+  courtyardRoute=[];
+  function outerArc(from,to){
+    var a=Math.atan2(from.z+10.5,from.x),b=Math.atan2(to.z+10.5,to.x),d=b-a;
+    while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;
+    courtyardRoute.push({x:Math.cos(a)*9.5,z:-10.5+Math.sin(a)*9.5});
+    var steps=Math.ceil(Math.abs(d)/(Math.PI/8));
+    for(var k=1;k<=steps;k++){var angle=a+d*k/steps;courtyardRoute.push({x:Math.cos(angle)*9.5,z:-10.5+Math.sin(angle)*9.5});}
+  }
+  var outsideDoor={x:0,z:-1},insideDoor={x:0,z:-4.7};
+  if(sr>=7.3&&er<7.3){outerArc(start,outsideDoor);courtyardRoute.push(insideDoor);}
+  else if(sr<7.3&&er>=7.3){courtyardRoute.push(insideDoor,outsideDoor);outerArc(outsideDoor,end);}
+  else if(sr>=7.3&&er>=7.3){
+    var dx=end.x-start.x,dz=end.z-start.z,len=dx*dx+dz*dz;
+    var t=len?Math.max(0,Math.min(1,(-start.x*dx-(start.z+10.5)*dz)/len)):0;
+    if(Math.hypot(start.x+dx*t,start.z+10.5+dz*t)<8.3)outerArc(start,end);
+  }
+  courtyardRoute.push(end);courtyardWalking=true;advanceCourtyardRoute();
+}
+var courtyardRoute=[],courtyardWalking=false;
+function advanceCourtyardRoute(){
+  if(!courtyardRoute.length){courtyardWalking=false;updateAreaButtons();return;}
+  var p=courtyardRoute.shift(),nx=p.x/21+.5,ny=(p.z-1)/32+.5;
   selfV.x=nx;selfV.y=ny;placeAvatar(avatars[selfV.id],selfV);
-  updateAreaButtons();sendMove(nx,ny,true);
+  sendMove(nx,ny,true);
 }
 document.getElementById('btn-enter-hall').onclick=function(){if(selfV&&selfV.y<.3)moveInCourtyard(1,0);else moveToHallInterior();};
 window.addEventListener('resize',function(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
@@ -2675,6 +2741,7 @@ function switchArea(a){
   var veil=document.getElementById('fade-veil');
   veil.classList.add('on');
   setTimeout(function(){
+    courtyardRoute=[];courtyardWalking=false;
     area=a;closeAll();syncAvatars();positionWishTiles();updateSun();applyAreaAudio();updateAreaButtons();fetchLamps();
     showNotice(L().notice,1800);
     veil.classList.remove('on');
@@ -2923,7 +2990,12 @@ function frame(now){
   for(var id in avatars){
     var g=avatars[id],t=g.userData;
     var wasX=g.position.x,wasZ=g.position.z;
-    if(t.tx!==undefined){g.position.x+=(t.tx-g.position.x)*Math.min(1,dt*3.4);g.position.z+=(t.tz-g.position.z)*Math.min(1,dt*3.4);}
+    if(t.tx!==undefined){
+      var dx=t.tx-g.position.x,dz=t.tz-g.position.z,dist=Math.hypot(dx,dz);
+      var step=g===avatars[selfV&&selfV.id]&&courtyardWalking?Math.min(1,dt*3/Math.max(dist,.001)):Math.min(1,dt*3.4);
+      g.position.x+=dx*step;g.position.z+=dz*step;
+      if(g===avatars[selfV&&selfV.id]&&courtyardWalking&&dist<.13)advanceCourtyardRoute();
+    }
     var mvTgt=(Math.abs(g.position.x-wasX)+Math.abs(g.position.z-wasZ)>dt*.35)?1:0;
     t.mv=(t.mv||0)+(mvTgt-(t.mv||0))*Math.min(1,dt*7);
     var targetSit=(t.pose==='bow'||t.pose==='beads')?1:0;

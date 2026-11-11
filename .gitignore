@@ -10,3 +10,5 @@ data/
 source-assets/
 public/assets/models/*
 !public/assets/models/paifang-10-compact.glb
+!public/assets/models/gj6-column.glb
+!public/assets/models/gj6-panel.glb
