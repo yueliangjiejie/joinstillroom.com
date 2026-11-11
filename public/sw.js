@@ -1,7 +1,7 @@
 'use strict';
 /* 静间 Stillroom Service Worker：仅缓存大体积不变资产（three.js/图标/og），
    HTML 与 WS 永不经缓存，避免页面更新时的版本错配。升级资产时改 CACHE 名。 */
-var CACHE = 'stillroom-v4a'; /* v4a：+vendor/loaders 预缓存，GLB 走按需缓存 */
+var CACHE = 'stillroom-v4b'; /* v4b：清理牌坊修补前缓存的 GLB */
 
 self.addEventListener('install', function (e) {
   e.waitUntil(

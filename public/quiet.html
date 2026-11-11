@@ -795,9 +795,9 @@ function roundPalace(cx,cz){
   for(i=0;i<12;i++){
     a=i/12*Math.PI*2;
     if(Math.sin(a)>.5)continue;
-    var rl=box(2.75,.52,.13,0xd8d4cc,cx+Math.cos(a)*R,1.5+L,cz+Math.sin(a)*R,scene);
+    var rl=box(2.75,.52,.13,0xd8d4cc,cx+Math.cos(a)*R,.32+L,cz+Math.sin(a)*R,scene);
     rl.rotation.y=-a+Math.PI/2;
-    if(i%2===0)ball(.09,0xc4c0b6,cx+Math.cos(a)*R,1.82+L,cz+Math.sin(a)*R,scene);
+    if(i%2===0)ball(.09,0xc4c0b6,cx+Math.cos(a)*R,.64+L,cz+Math.sin(a)*R,scene);
   }
   /* 一层围合：正面留门，侧面开窗；后壁给佛像留安静的背景 */
   for(i=0;i<16;i++){
@@ -967,7 +967,7 @@ function entranceGate(cx,cz){
 }
 function loadEntranceGate(){
   import('./vendor/loaders/GLTFLoader.js').then(function(mod){
-    new mod.GLTFLoader().load('/assets/models/paifang-10-compact.glb',function(gltf){
+    new mod.GLTFLoader().load('/assets/models/paifang-10-compact.glb?v=20261112',function(gltf){
       var model=gltf.scene,bounds=new THREE.Box3().setFromObject(model),size=new THREE.Vector3(),center=new THREE.Vector3();
       bounds.getSize(size);bounds.getCenter(center);
       model.scale.set(1.7/size.x,6.2/size.y,10/size.z);
