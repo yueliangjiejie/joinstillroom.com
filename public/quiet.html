@@ -339,7 +339,7 @@ var LANGS = {
     stayedFor:function(n){return '刚才安静了 '+n+' 分钟'},
     shareLine:function(n){return '此刻 '+n+' 人安静待着'},
     paintTitle:'给这幅画添一笔', paintDone:'画上了一笔', paintUsed:'这次已经画过了，下次再来添',
-    sourceNote:'空间取意自南宁青秀山风景名胜旅游区公开资料，与景区无关。典故取自《西游记》文学意象，非宗教内容。',
+    sourceNote:'空间取意自南宁景区公开资料，与景区无关。典故取自《西游记》文学意象，非宗教内容。',
     disciples:{wukong:'孙悟空',bajie:'猪八戒',shaseng:'沙僧'}, horse:'白龙马',
     supportTitle:'支持方寸之间', supportFree:'所有功能永久免费，不设付费墙。',
     supportText:'方寸之间对所有人免费开放。如果它给过你一刻安静，可以请我们喝杯热茶，帮我们分担一点服务器费用。',
@@ -390,7 +390,7 @@ var LANGS = {
     stayedFor:function(n){return 'Quiet for '+n+' minutes just now'},
     shareLine:function(n){return n+' people sitting quietly right now'},
     paintTitle:'Add a stroke to this painting', paintDone:'A stroke added', paintUsed:'Already painted this time. Come back for the next one',
-    sourceNote:'Inspired by public materials of Qingxiu Mountain, Nanning (not affiliated). Stele allusions are literary imagery from Journey to the West, not religious content.',
+    sourceNote:'Inspired by public materials about scenic areas in Nanning (not affiliated). Stele allusions are literary imagery from Journey to the West, not religious content.',
     disciples:{wukong:'Sun Wukong',bajie:'Zhu Bajie',shaseng:'Sha Wujing'}, horse:'White Dragon Horse',
     supportTitle:'Support Stillroom', supportFree:'Every feature stays free. No paywalls, ever.',
     supportText:'Stillroom is free for everyone. If it gave you a moment of quiet, you can buy us a warm tea and help cover the servers.',
@@ -441,7 +441,7 @@ var LANGS = {
     stayedFor:function(n){return '방금 '+n+'분 동안 조용히 있었어요'},
     shareLine:function(n){return '지금 '+n+'명이 조용히 함께 있어요'},
     paintTitle:'그림에 한 획 더하기', paintDone:'한 획 그렸어요', paintUsed:'이번에는 이미 그렸어요. 다음에 또 와요',
-    sourceNote:'난닝 칭슈산(靑秀山) 공개 자료에서 영감을 받았습니다(해당 공원과 무관). 비문 인용은 《서유기》의 문학적 표현이며 종교 콘텐츠가 아닙니다.',
+    sourceNote:'난닝 관광지의 공개 자료에서 영감을 받았습니다(해당 관광지와 무관). 비문 인용은 《서유기》의 문학적 표현이며 종교 콘텐츠가 아닙니다.',
     disciples:{wukong:'손오공',bajie:'저팔계',shaseng:'사오정'}, horse:'백룡마',
     supportTitle:'고요한 방 후원', supportFree:'모든 기능은 영원히 무료입니다.',
     supportText:'고요한 방은 모두에게 무료입니다. 잠시의 고요를 얻었다면, 따뜻한 차 한 잔으로 서버 비용을 도와주실 수 있어요.',
@@ -1289,7 +1289,8 @@ function buildArea(a){
     cyl(.3,.34,3.6,0x4a3b2e,x+6.5,1.8,z-3.5,scene,10);
     cyl(.3,.34,3.6,0x4a3b2e,x-6.5,1.8,z+3.5,scene,10);
     cyl(.3,.34,3.6,0x4a3b2e,x+6.5,1.8,z+3.5,scene,10);
-    roofTier(x,4.15,z,15,9.5,1.05,0x3b4750);
+    /* roofTier 的四角锥檐口是传入宽深的一半，双倍参数覆盖四柱。 */
+    roofTier(x,4.15,z,30,19,1.05,0x3b4750);
     hangLantern(x,3.85,z-3.0);
     box(9,.18,1.6,0x6b5843,x,.95,z,scene);
     cyl(.09,.11,.75,0x4a3b2e,x-4,.55,z,scene,8);
