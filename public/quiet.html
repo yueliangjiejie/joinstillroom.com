@@ -1289,8 +1289,25 @@ function buildArea(a){
     cyl(.3,.34,3.6,0x4a3b2e,x+6.5,1.8,z-3.5,scene,10);
     cyl(.3,.34,3.6,0x4a3b2e,x-6.5,1.8,z+3.5,scene,10);
     cyl(.3,.34,3.6,0x4a3b2e,x+6.5,1.8,z+3.5,scene,10);
-    /* roofTier 的四角锥檐口是传入宽深的一半，双倍参数覆盖四柱。 */
-    roofTier(x,4.15,z,30,19,1.05,0x3b4750);
+    /* 茶棚四坡屋面：檐口包住四柱，屋面与檐下天花连成一体。 */
+    var teaRoofGeo=new THREE.BufferGeometry();
+    teaRoofGeo.setAttribute('position',new THREE.Float32BufferAttribute([
+      -7.7,3.7,-4.7, 7.7,3.7,-4.7, 7.7,3.7,4.7, -7.7,3.7,4.7,
+      -2.8,4.9,0, 2.8,4.9,0
+    ],3));
+    teaRoofGeo.setIndex([0,1,5,0,5,4, 3,2,5,3,5,4, 0,4,3, 1,2,5]);
+    teaRoofGeo.computeVertexNormals();
+    var teaRoof=new THREE.Mesh(teaRoofGeo,M(0x3b4750,{side:THREE.DoubleSide,flatShading:true}));
+    teaRoof.position.set(x,0,z);teaRoof.castShadow=true;teaRoof.receiveShadow=true;scene.add(teaRoof);
+    box(15.4,.12,9.4,0x4a3b2e,x,3.64,z,scene);
+    import('./vendor/loaders/GLTFLoader.js').then(function(mod){
+      new mod.GLTFLoader().load('/assets/models/gj7-roof-ridge.glb',function(gltf){
+        var ridge=gltf.scene,s=5.6/12.588;
+        ridge.scale.set(s,s,s);ridge.position.set(x,4.87,z);
+        ridge.traverse(function(o){if(o.isMesh){o.material=M(0x626568,{roughness:.86});o.castShadow=true;}});
+        scene.add(ridge);
+      },undefined,function(err){console.warn('Tea roof ridge unavailable:',err);});
+    }).catch(function(err){console.warn('Tea roof loader unavailable:',err);});
     hangLantern(x,3.85,z-3.0);
     box(9,.18,1.6,0x6b5843,x,.95,z,scene);
     cyl(.09,.11,.75,0x4a3b2e,x-4,.55,z,scene,8);
@@ -1397,6 +1414,7 @@ storyFlag(-60.2,-7.5,'定海神针','原为定心');
 storyFlag(2.0,56.5,'不必远行','此心安处');
 storyFlag(-62.0,-57.2,'八十一难','难难皆心关');
 for(var mtn=0;mtn<12;mtn++){
+  if(mtn===7)continue; /* 茶棚正后方的远山会被看成悬空的第二层屋顶。 */
   var ang=mtn/12*Math.PI*2;
   lowHill(Math.sin(ang)*140,Math.cos(ang)*140,20+Math.random()*8,16+Math.random()*8,0x465b5e);
 }
