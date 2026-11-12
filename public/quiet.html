@@ -3332,7 +3332,22 @@ window.__stillroom={
   get shadowEnabled(){return renderer.shadowMap.enabled},
   get particleCount(){return particleCount}
 };
-renderSeason();applyLang();syncAvatars();requestAnimationFrame(frame);boot();
+/* 本地场景预览：固定人物与镜头位置，复核屋顶、配景和入口，线上访问不启用。 */
+function localScenePreview(){
+  if(location.hostname!=='localhost'&&location.hostname!=='127.0.0.1')return false;
+  var q=new URLSearchParams(location.search),id=q.get('preview');
+  var target=AREAS.find(function(a){return a.id===id;});if(!target)return false;
+  area=target;var p=AREA_ENTRY[id];
+  selfV={id:'preview',name:'Quiet Wind 01',color:'#41b3a3',x:(p[0]-area.x)/21+.5,y:id==='courtyard'?(p[1]-area.z-1)/32+.5:(p[1]-area.z+1)/12+.5,wx:p[0],wz:p[1],pose:'stand'};
+  syncAvatars();
+  var spot=HORSE_SPOT[id];if(horse&&spot)horse.position.set(area.x+spot[0],0,area.z+spot[1]);
+  selfPos.set(p[0],0,p[1]);camTarget.set(p[0],1.25,p[1]);
+  var angle=Number(q.get('angle')),distance=Number(q.get('distance'));
+  if(Number.isFinite(angle))camYaw=Math.max(-Math.PI,Math.min(Math.PI,angle));
+  if(distance>=5&&distance<=24)camDist=distance;
+  document.getElementById('intro').classList.add('off');document.getElementById('notice').style.display='none';updateCamera();return true;
+}
+renderSeason();applyLang();if(!localScenePreview()){syncAvatars();boot();}requestAnimationFrame(frame);
 setTimeout(loadEntranceGate,1500);
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('/sw.js').catch(function(){});}catch(e){}}
 if(visitN>=2)setTimeout(function(){

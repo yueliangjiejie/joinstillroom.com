@@ -10,6 +10,8 @@ npm start            # http://localhost:8080
 npm test             # 集成测试
 ```
 
+本机检查 3D 场景可直达指定入口，例如 `http://localhost:8080/quiet?lang=zh&time=day&preview=tea&angle=-0.8&distance=14`。`preview` 可填 `courtyard`、`hall`、`bamboo`、`stream`、`terrace`、`tea`；只在本机生效。修改 `public/quiet.html` 后需重启服务器再截图，详见[试用与验收记录](design-refs/guizang-game-skill-试用-2026-11-12.md)。
+
 ## 环境变量（部署/支付都在这里配置）
 
 | 变量 | 默认 | 说明 |
