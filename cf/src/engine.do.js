@@ -90,14 +90,17 @@ export class Engine {
     const d = new Date();
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
-  recordVisit() {
+  recordVisit(country) {
     const tk = this.todayKey();
-    if (!this.visits || this.visits.date !== tk) this.visits = { date: tk, h: Array(24).fill(0), total: 0, o: Array(24).fill(0), n: Array(24).fill(0), p: Array(24).fill(0) };
+    if (!this.visits || this.visits.date !== tk) this.visits = { date: tk, h: Array(24).fill(0), total: 0, o: Array(24).fill(0), n: Array(24).fill(0), p: Array(24).fill(0), c: {} };
     if (!this.visits.o) this.visits.o = Array(24).fill(0);
     if (!this.visits.n) this.visits.n = Array(24).fill(0);
     if (!this.visits.p) this.visits.p = Array(24).fill(0);
+    if (!this.visits.c) this.visits.c = {};
     this.visits.h[new Date().getHours()]++;
     this.visits.total++;
+    const cc = (country && /^[A-Z]{2}$/.test(country)) ? country : 'ZZ';
+    this.visits.c[cc] = (this.visits.c[cc] || 0) + 1;
     this.saveSoon();
   }
   // 同时在线采样：alarm 每分钟触发，每 5 分钟记一次全房间连接数（休眠唤醒也执行，无人时记 0）
@@ -138,7 +141,7 @@ export class Engine {
       const list = await this.ctx.storage.list({ prefix: 'v:' });
       for (const k of list.keys()) if (k < cutKey) await this.ctx.storage.delete(k);
     } catch (e) {}
-    this.visits = { date: tk, h: Array(24).fill(0), total: 0, o: Array(24).fill(0), n: Array(24).fill(0), p: Array(24).fill(0) };
+    this.visits = { date: tk, h: Array(24).fill(0), total: 0, o: Array(24).fill(0), n: Array(24).fill(0), p: Array(24).fill(0), c: {} };
   }
 
   async scheduleChime() {
@@ -263,7 +266,7 @@ export class Engine {
       if (o !== ws) { const om = this.metaOf(o); if (om) peers.push(this.strip(om.v)); }
     }
     ws.send(JSON.stringify({ t: 'welcome', self: this.strip(v), peers, room: roomId, inst, cap: CAP, merit: rs.merit }));
-    this.recordVisit();
+    this.recordVisit(req.cf && req.cf.country);
     this.relay(roomId, inst, ws, JSON.stringify({ t: 'join', peer: this.strip(v) }));
     return new Response(null, { status: 101, webSocket: pair[0] });
   }

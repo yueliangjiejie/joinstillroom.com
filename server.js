@@ -87,16 +87,19 @@ function visitDateKey(d) {
 }
 visitsToday.date = visitDateKey();
 sampleOnline();
-function recordVisit() {
+function recordVisit(country) {
   const tk = visitDateKey();
   if (visitsToday.date !== tk) {
     visitsArchive.push(visitsToday);
     visitsArchive = visitsArchive.filter(d => d && d.date && d.date >= visitDateKey(new Date(Date.now() - 90 * 86400000)));
     if (visitsArchive.length > 90) visitsArchive = visitsArchive.slice(-90);
-    visitsToday = { date: tk, h: Array(24).fill(0), total: 0, o: Array(24).fill(0), n: Array(24).fill(0), p: Array(24).fill(0) };
+    visitsToday = { date: tk, h: Array(24).fill(0), total: 0, o: Array(24).fill(0), n: Array(24).fill(0), p: Array(24).fill(0), c: {} };
   }
+  if (!visitsToday.c) visitsToday.c = {};
   visitsToday.h[new Date().getHours()]++;
   visitsToday.total++;
+  const cc = (country && /^[A-Z]{2}$/.test(country)) ? country : 'ZZ';
+  visitsToday.c[cc] = (visitsToday.c[cc] || 0) + 1;
 }
 // 同时在线采样（v39.1）：每 5 分钟记一次全房间连接数（与 DO 版同构，含 0 样本）
 function countOnline() {
@@ -805,7 +808,7 @@ wss.on('connection', (ws, req) => {
     cap: CAP,
     merit: rs.merit
   }));
-  recordVisit();
+  recordVisit(req.headers['cf-ipcountry']);
 
   // Join to others in this instance
   const joinMsg = JSON.stringify({ t: 'join', peer: stripVisitor(visitor) });

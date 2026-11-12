@@ -35,6 +35,12 @@ h2{font-size:13px;font-weight:500;letter-spacing:.1em;color:var(--dim);margin:30
 .tabs{display:flex;gap:8px;margin-bottom:12px}
 .tabs button{padding:6px 14px;font-size:12px;border-radius:999px;border:1px solid rgba(127,216,220,.26);background:rgba(127,216,220,.07);color:var(--ink);cursor:pointer;font-family:inherit}
 .tabs button.on{background:rgba(232,200,138,.18);border-color:rgba(232,200,138,.5);color:var(--gold)}
+.crow{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:13px;color:var(--ink)}
+.crow .cf{font-size:18px;width:26px}
+.crow .cc{width:34px;color:var(--dim);letter-spacing:.05em}
+.crow .bar{flex:1;height:10px;background:rgba(127,216,220,.06);border-radius:5px;overflow:hidden}
+.crow .bar i{display:block;height:100%;background:rgba(232,200,138,.65);border-radius:5px}
+.crow .cv{width:44px;text-align:right;color:var(--gold)}
 .foot{margin-top:36px;font-size:12px;color:var(--dim);line-height:1.8}
 .back{display:inline-block;margin-top:14px;color:var(--gold);text-decoration:none;font-size:13px}
 @media(max-width:600px){body{padding:20px 14px 50px}.cal{gap:3px}.cal .day{font-size:10px}}
@@ -57,6 +63,9 @@ h2{font-size:13px;font-weight:500;letter-spacing:.1em;color:var(--dim);margin:30
 <div class="heat" id="heat"></div>
 <div class="hlabels" id="hlabels"></div>
 <div class="legend" id="legend-today"><span id="t-total"></span></div>
+
+<h2 id="t-country">到访国家 / 地区</h2>
+<div id="countries"></div>
 
 <h2 id="t-cal">近 60 天</h2>
 <div class="cal" id="cal"></div>
@@ -93,6 +102,7 @@ document.getElementById('sub').textContent=T.sub;
 document.getElementById('t-live').textContent=T.live;
 document.getElementById('t-today').textContent=T.today;
 document.getElementById('t-cal').textContent=T.cal;
+document.getElementById('t-country').textContent=Q==='zh'?'到访国家 / 地区':Q==='ko'?'방문 국가 / 지역':'Visitors by country';
 document.getElementById('t-less').textContent=T.less;
 document.getElementById('t-more').textContent=T.more;
 document.getElementById('foot').innerHTML=T.foot;
@@ -146,6 +156,26 @@ function renderToday(v){
   var label=heatMode==='avg'?(Q==='zh'?'平均同时在线':Q==='ko'?'평균 동시 접속':'Avg. concurrent'):heatMode==='peak'?(Q==='zh'?'峰值同时在线':Q==='ko'?'최대 동시 접속':'Peak concurrent'):(Q==='zh'?'到访人次':Q==='ko'?'방문 수':'Visits');
   document.getElementById('t-total').textContent=label+' · '+(h.reduce(function(a,b){return a+b;},0).toFixed(heatMode==='avg'?1:0));
 }
+function flagOf(cc){
+  if(!/^[A-Z]{2}$/.test(cc)||cc==='ZZ')return '🌐';
+  return String.fromCodePoint.apply(null,cc.split('').map(c=>0x1F1E6+c.charCodeAt(0)-65));
+}
+function renderCountries(v){
+  var days=(v&&v.days)||[];
+  var agg={};
+  days.forEach(function(d){var c=d.c||{};for(var k in c)agg[k]=(agg[k]||0)+c[k];});
+  if(v&&v.c)for(var k in v.c)agg[k]=(agg[k]||0)+v.c[k];
+  var rows=Object.keys(agg).sort(function(a,b){return agg[b]-agg[a];});
+  var box=document.getElementById('countries');box.innerHTML='';
+  if(!rows.length){box.appendChild(el('div','sub',Q==='zh'?'尚无数据（从本功能上线起累计）。':Q==='ko'?'아직 데이터가 없습니다(기능 배포 후 집계 시작).':'No data yet (counts since feature deploy).'));return;}
+  var mx=agg[rows[0]];
+  rows.slice(0,12).forEach(function(cc){
+    var pct=Math.round(agg[cc]/mx*100);
+    var row=el('div','crow');
+    row.innerHTML='<span class="cf">'+flagOf(cc)+'</span><span class="cc">'+cc+'</span><span class="bar"><i style="width:'+pct+'%"></i></span><span class="cv">'+agg[cc]+'</span>';
+    box.appendChild(row);
+  });
+}
 function renderCal(days,today){
   var cal=document.getElementById('cal');cal.innerHTML='';
   for(var i=0;i<7;i++)cal.appendChild(el('div','wd',T.wdays[i]));
@@ -174,6 +204,7 @@ function load(){
   fetch('/api/rooms',{cache:'no-store'}).then(function(r){return r.json()}).then(function(rooms){renderLive(rooms)}).catch(function(){});
   fetch('/api/visits',{cache:'no-store'}).then(function(r){return r.json()}).then(function(v){
     renderToday(v.today);
+    renderCountries(v);
     renderCal(v.days||[],v.today);
   }).catch(function(){});
 }
