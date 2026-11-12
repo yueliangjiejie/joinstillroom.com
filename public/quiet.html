@@ -54,18 +54,18 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0d1519;font-family:
 .panel{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:12px;padding:16px;z-index:20;max-width:92vw;max-height:78vh;overflow-y:auto;min-width:290px;color:#d7eaec;font-size:14px}
 .panel h3{font-size:16px;font-weight:500;color:#e8c88a;margin-bottom:10px}
 .hidden{display:none!important}
-.row{display:flex;justify-content:space-between;align-items:center;padding:9px 11px;border-radius:7px;cursor:pointer;color:#cfe3e5}
+.row{display:flex;justify-content:space-between;align-items:center;padding:9px 11px;border-radius:8px;cursor:pointer;color:#cfe3e5}
 .row:hover{background:rgba(127,216,220,.10)}
 .row .meta{color:#8ba9ac;font-size:12px;margin-left:8px}
 .note{font-size:12px;color:#8ba9ac;line-height:1.7;margin-top:10px}
 .slider-row{display:flex;align-items:center;gap:8px;margin:9px 0;color:#cfe3e5}
 .slider-row input[type=range]{flex:1;accent-color:#7fd8dc}
 .slider-row label{min-width:76px}
-.slider-row input[type=text]{background:rgba(127,216,220,.08);color:#e6f2f3;border:1px solid rgba(127,216,220,.26);border-radius:6px;padding:5px 9px;font-size:14px;font-family:inherit;outline:none;min-width:0}
+.slider-row input[type=text]{background:rgba(127,216,220,.08);color:#e6f2f3;border:1px solid rgba(127,216,220,.26);border-radius:8px;padding:5px 9px;font-size:14px;font-family:inherit;outline:none;min-width:0}
 .slider-row input[type=text]:focus{border-color:rgba(232,200,138,.5)}
-select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,216,220,.26);border-radius:6px;padding:4px 8px;font-size:14px;font-family:inherit}
+select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,216,220,.26);border-radius:8px;padding:4px 8px;font-size:14px;font-family:inherit}
 #breath-overlay{position:fixed;inset:0;background:rgba(8,16,20,.95);z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow-y:auto;padding:16px 0}
-#ai-bubble{position:fixed;top:74px;left:50%;transform:translateX(-50%);z-index:15;padding:10px 22px;border:1px solid rgba(232,200,138,.5);border-radius:999px;color:#e8dcc0;font-size:13px;background:rgba(10,20,26,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);white-space:nowrap;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.35);animation:aibob 3s ease-in-out infinite}
+#ai-bubble{position:fixed;top:74px;left:50%;transform:translateX(-50%);z-index:15;padding:10px 22px;border:1px solid rgba(232,200,138,.5);border-radius:999px;color:#e8dcc0;font-size:13px;background:rgba(10,20,26,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);white-space:nowrap;cursor:pointer;box-shadow:0 4px 18px rgba(3,12,16,.45);animation:aibob 3s ease-in-out infinite}
 @keyframes aibob{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-6px)}}
 @media(max-width:600px){#ai-bubble{font-size:12px;top:64px;max-width:86vw;white-space:normal;text-align:center}}
 #breath-canvas{touch-action:manipulation;margin:8px 0}
@@ -87,7 +87,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 @media(max-width:600px){#topbar{font-size:13px;padding:4px 8px}.btn{font-size:13px;padding:6px 8px}#together-count{font-size:13px}#area-name{display:none}#release-text{width:260px}#hint{bottom:72px;font-size:11px}#season-tag{display:none}}
 #lamp-swatches{display:flex;gap:10px;flex-wrap:wrap;padding:6px 2px}
 #paint-swatches{display:flex;gap:8px;flex-wrap:wrap;max-width:280px;padding:6px 2px}
-.swatch{width:36px;height:36px;border-radius:50%;border:2px solid rgba(255,255,255,.28);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35);padding:0}
+.swatch{width:36px;height:36px;border-radius:50%;border:2px solid rgba(255,255,255,.28);cursor:pointer;box-shadow:0 2px 8px rgba(3,12,16,.45);padding:0}
 .swatch.sel{border-color:#f0dcae;transform:scale(1.12)}
 #wish-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .chip{padding:6px 12px;font-size:13px;border-radius:999px;border:1px solid rgba(232,200,138,.4);background:rgba(232,200,138,.08);color:#e8dcc0;cursor:pointer;font-family:inherit}
@@ -195,6 +195,11 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <div id="intro"><h1 id="intro-title">方寸之间</h1><p id="intro-desc"></p><p id="intro-sub" style="margin-bottom:22px;font-size:13px;color:#8ba9ac"></p><button class="btn" id="btn-enter">进来坐坐</button></div>
 <script type="module">
 import * as THREE from './vendor/three.module.js';
+import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
+/* GLB 加载统一走静态 import 的 GLTFLoader；importGLTF() 为兼容 shim——
+   根因 2026-11-13：本页动态 import('./vendor/loaders/GLTFLoader.js') 在浏览器中静默不 resolve
+   （柱/窗/桥四处全部卡死，程序 fallback 一直兜底），静态模块图加载无此问题 */
+function importGLTF(){ return Promise.resolve({ GLTFLoader: GLTFLoader }); }
 
 /* ─────────────── CONFIG ─────────────── */
 var IDLE_MIN = 5, RESIDENTS = 3;
@@ -349,7 +354,7 @@ var LANGS = {
     stayedFor:function(n){return '刚才安静了 '+n+' 分钟'},
     shareLine:function(n){return '此刻 '+n+' 人安静待着'},
     paintTitle:'给这幅画添一笔', paintDone:'画上了一笔', paintUsed:'这次已经画过了，下次再来添',
-    sourceNote:'空间取意自南宁景区公开资料，与景区无关。典故取自《西游记》文学意象，非宗教内容。',
+    sourceNote:'本作品为虚拟文化空间，场景取材自南宁青秀山风景区与山中寺院（观音禅寺）公开资料，与景区及寺院官方无关。',
     disciples:{wukong:'孙悟空',bajie:'猪八戒',shaseng:'沙僧'}, horse:'白龙马',
     supportTitle:'支持方寸之间', supportFree:'所有功能永久免费，不设付费墙。',
     supportText:'方寸之间对所有人免费开放。如果它给过你一刻安静，可以请我们喝杯热茶，帮我们分担一点服务器费用。',
@@ -400,7 +405,7 @@ var LANGS = {
     stayedFor:function(n){return 'Quiet for '+n+' minutes just now'},
     shareLine:function(n){return n+' people sitting quietly right now'},
     paintTitle:'Add a stroke to this painting', paintDone:'A stroke added', paintUsed:'Already painted this time. Come back for the next one',
-    sourceNote:'Inspired by public materials about scenic areas in Nanning (not affiliated). Stele allusions are literary imagery from Journey to the West, not religious content.',
+    sourceNote:'A virtual cultural space inspired by public materials about Qingxiu Mountain in Nanning and the Guanyin Temple on its grounds. Not affiliated with the scenic area or the temple.',
     disciples:{wukong:'Sun Wukong',bajie:'Zhu Bajie',shaseng:'Sha Wujing'}, horse:'White Dragon Horse',
     supportTitle:'Support Stillroom', supportFree:'Every feature stays free. No paywalls, ever.',
     supportText:'Stillroom is free for everyone. If it gave you a moment of quiet, you can buy us a warm tea and help cover the servers.',
@@ -451,7 +456,7 @@ var LANGS = {
     stayedFor:function(n){return '방금 '+n+'분 동안 조용히 있었어요'},
     shareLine:function(n){return '지금 '+n+'명이 조용히 함께 있어요'},
     paintTitle:'그림에 한 획 더하기', paintDone:'한 획 그렸어요', paintUsed:'이번에는 이미 그렸어요. 다음에 또 와요',
-    sourceNote:'난닝 관광지의 공개 자료에서 영감을 받았습니다(해당 관광지와 무관). 비문 인용은 《서유기》의 문학적 표현이며 종교 콘텐츠가 아닙니다.',
+    sourceNote:'본 작품은 난닝 칭슈산과 그 산중 관음선사(观音禅寺)의 공개 자료에서 영감을 얻은 가상 문화 공간입니다. 관광지 및 사찰 공식과는 무관합니다.',
     disciples:{wukong:'손오공',bajie:'저팔계',shaseng:'사오정'}, horse:'백룡마',
     supportTitle:'고요한 방 후원', supportFree:'모든 기능은 영원히 무료입니다.',
     supportText:'고요한 방은 모두에게 무료입니다. 잠시의 고요를 얻었다면, 따뜻한 차 한 잔으로 서버 비용을 도와주실 수 있어요.',
@@ -645,7 +650,24 @@ renderer.shadowMap.enabled=!MOBILE;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 var scene=new THREE.Scene();
 scene.background=new THREE.Color(0x24333a);
-scene.fog=new THREE.Fog(0x24333a,40,175);
+scene.fog=new THREE.Fog(0x24333a,30,175);
+/* ── 传统色板（P2 配色升级 2026-11-13）：色值依《中国传统色：故宫里的色彩美学》──────
+   朱草 0xa64036（春分·雷乃发声，瑞草朱红，柱/门）
+   皦玉 0xebeee8（春分，珠玉白，殿身白墙）
+   韶粉 0xe0e0d0 / 霜地 0xc7c6b6（春分，石台基/台阶明暗两档）
+   库金 0xe18a3b（明清建筑彩画用金，金宝顶/金鸱吻）
+   栗壳 0x775039（深栗色木构，梁枋）
+   苍葭 0xa8bf8f / 翠虬 0x446a37（谷雨，春/夏树冠基色） ── */
+var TRAD={
+  zhu:0xa64036,      /* 朱草：柱/门红 */
+  jadeWhite:0xebeee8,/* 皦玉：白墙 */
+  stoneLight:0xe0e0d0,/* 韶粉：台基亮档 */
+  stoneDark:0xc7c6b6, /* 霜地：台基暗档/冬季树冠 */
+  gold:0xe18a3b,     /* 库金：金饰 */
+  chestnut:0x775039, /* 栗壳：深栗木构 */
+  springGreen:0xa8bf8f,/* 苍葭：春树冠 */
+  summerGreen:0x446a37 /* 翠虬：夏树冠 */
+};
 var camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,0.1,500);
 var hemi=new THREE.HemisphereLight(0xcfe3e5,0x4a4038,1.1); scene.add(hemi);
 var sun=new THREE.DirectionalLight(0xffe6bd,1.0); sun.position.set(18,32,14); scene.add(sun);
@@ -760,7 +782,7 @@ function lampGlow(x,y,z,color){
   var s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
   s.position.set(x,y,z); s.scale.set(2.6,2.6,1); scene.add(s);
   var pl=new THREE.PointLight(color||0xffd28a,1.3,18,2); pl.position.set(x,y,z); scene.add(pl);
-  lights.push({sprite:s,light:pl});
+  lights.push({sprite:s,light:pl,ph:Math.random()*6.28,baseInt:1.3}); /* ph：烛火呼吸的随机相位；baseInt：时段基准 */
 }
 function warmLamp(cx,cz,h){
   cyl(.10,.14,h||1.5,0x4a4740,cx,(h||1.5)/2,cz,scene,10);
@@ -797,15 +819,15 @@ var HALL_PAD_X=[-2.75,-1.95,-1.15,1.15,1.95,2.75];
 var HALL_PAD_Z=[-.375,.625,1.625,2.625];
 function roundPalace(cx,cz){
   var R=5.9,i,a,L=0,firstChild=scene.children.length,windowBays=[],columnFallback=[];
-  cyl(6.5,6.8,.08,0xd8d4cc,cx,.02,cz,scene,20);
+  cyl(6.5,6.8,.08,0xe0e0d0,cx,.02,cz,scene,20);
   var floor=new THREE.Mesh(new THREE.CylinderGeometry(4.55,4.55,.025,32),new THREE.MeshStandardMaterial({map:woodTex,color:0xf1d3ac,roughness:.9}));
   floor.position.set(cx,.065,cz);floor.receiveShadow=true;scene.add(floor);
-  box(3.6,.08,1.2,0xd8d4cc,cx,.04,cz+6.2,scene);
+  box(3.6,.08,1.2,0xe0e0d0,cx,.04,cz+6.2,scene);
   /* 栏板避开正面入口，台阶直接通向殿内 */
   for(i=0;i<12;i++){
     a=i/12*Math.PI*2;
     if(Math.sin(a)>.5)continue;
-    var rl=box(2.75,.52,.13,0xd8d4cc,cx+Math.cos(a)*R,.32+L,cz+Math.sin(a)*R,scene);
+    var rl=box(2.75,.52,.13,0xe0e0d0,cx+Math.cos(a)*R,.32+L,cz+Math.sin(a)*R,scene);
     rl.rotation.y=-a+Math.PI/2;
     if(i%2===0)ball(.09,0xc4c0b6,cx+Math.cos(a)*R,.64+L,cz+Math.sin(a)*R,scene);
   }
@@ -833,7 +855,7 @@ function roundPalace(cx,cz){
   }
   for(i=0;i<10;i++){
     a=i/10*Math.PI*2;
-    columnFallback.push(cyl(.24,.3,5.55,0x9e2f28,cx+Math.cos(a)*5.05,2.775+L,cz+Math.sin(a)*5.05,scene,8));
+    columnFallback.push(cyl(.24,.3,5.55,0xa64036,cx+Math.cos(a)*5.05,2.775+L,cz+Math.sin(a)*5.05,scene,8));
   }
   for(var row=0;row<4;row++)for(var col=0;col<6;col++){
     box(.75,.11,.75,0x383a38,cx+HALL_PAD_X[col],.11,cz+HALL_PAD_Z[row],scene);
@@ -876,19 +898,19 @@ function roundPalace(cx,cz){
   /* 三重檐（锥台屋面）与檐下深色斗拱层带 */
   cyl(2.4,7.0,1.6,0x464b52,cx,6.35+L,cz,scene,20);
   cyl(7.15,7.15,.3,0x4d3833,cx,5.68+L,cz,scene,20);
-  cyl(3.45,3.75,2.3,0xf2efe9,cx,7.5+L,cz,scene,20);
+  cyl(3.45,3.75,2.3,0xebeee8,cx,7.5+L,cz,scene,20);
   for(i=0;i<10;i++){
     a=i/10*Math.PI*2;
-    cyl(.17,.2,2.2,0x9e2f28,cx+Math.cos(a)*3.85,7.5+L,cz+Math.sin(a)*3.85,scene,8);
+    cyl(.17,.2,2.2,0xa64036,cx+Math.cos(a)*3.85,7.5+L,cz+Math.sin(a)*3.85,scene,8);
   }
   cyl(1.75,5.0,1.4,0x464b52,cx,9.3+L,cz,scene,20);
   cyl(5.15,5.15,.28,0x4d3833,cx,8.7+L,cz,scene,20);
-  cyl(2.35,2.55,1.9,0x9e2f28,cx,10.75+L,cz,scene,20);
+  cyl(2.35,2.55,1.9,0xa64036,cx,10.75+L,cz,scene,20);
   cyl(.95,3.7,1.25,0x464b52,cx,12.2+L,cz,scene,20);
   cyl(3.85,3.85,.26,0x4d3833,cx,11.63+L,cz,scene,20);
   /* 金宝顶（全场最大金饰，规范 §三 金色使用规则） */
-  cyl(.16,.24,1.05,0xc9a227,cx,13.35+L,cz,scene,10);
-  ball(.34,0xc9a227,cx,14.05+L,cz,scene,{metalness:.4,roughness:.3});
+  cyl(.16,.24,1.05,0xe18a3b,cx,13.35+L,cz,scene,10);
+  ball(.34,0xe18a3b,cx,14.05+L,cz,scene,{metalness:.4,roughness:.3});
   /* 常态灯笼：正门檐角各一盏（节庆灯墙留待开关二期） */
   hangLantern(cx-3.3,5.6+L,cz+6.2);
   hangLantern(cx+3.3,5.6+L,cz+6.2);
@@ -966,8 +988,8 @@ var gateFallback=null;
 function entranceGate(cx,cz){
   var firstChild=scene.children.length;
   for(var side=-1;side<=1;side+=2){
-    box(.8,.26,1.0,0xd8d4cc,cx+side*4.3,.13,cz,scene);
-    cyl(.25,.3,4.6,0x9e2f28,cx+side*4.3,2.43,cz,scene,8);
+    box(.8,.26,1.0,0xe0e0d0,cx+side*4.3,.13,cz,scene);
+    cyl(.25,.3,4.6,0xa64036,cx+side*4.3,2.43,cz,scene,8);
   }
   box(9.4,.42,.65,0x6d3429,cx,4.55,cz,scene);
   roofTier(cx,5.15,cz,10.4,2.7,.55,0x464b52);
@@ -997,15 +1019,15 @@ function loadEntranceGate(){
 }
 /* 院墙段：白墙 + 灰瓦帽（院落围合） */
 function courtWall(cx,cz,w){
-  box(w,1.5,.35,0xf2efe9,cx,.75,cz,scene);
+  box(w,1.5,.35,0xebeee8,cx,.75,cz,scene);
   box(w+.35,.16,.6,0x464b52,cx,1.58,cz,scene);
 }
 /* 宝鼎石雕（广场中轴焦点，参考图 1/2 互证；石色+多层基座） */
 function tripodCauldron(cx,cz){
-  cyl(2.75,2.95,.1,0xcdc9c0,cx,.05,cz,scene,20);
-  cyl(1.55,1.75,.32,0xd8d4cc,cx,.26,cz,scene,14);
-  cyl(1.2,1.35,.28,0xcdc9c0,cx,.56,cz,scene,14);
-  cyl(.9,1.0,.24,0xd8d4cc,cx,.82,cz,scene,14);
+  cyl(2.75,2.95,.1,0xc7c6b6,cx,.05,cz,scene,20);
+  cyl(1.55,1.75,.32,0xe0e0d0,cx,.26,cz,scene,14);
+  cyl(1.2,1.35,.28,0xc7c6b6,cx,.56,cz,scene,14);
+  cyl(.9,1.0,.24,0xe0e0d0,cx,.82,cz,scene,14);
   cyl(.62,.5,.9,0xbdb8ae,cx,1.4,cz,scene,14);
   cyl(.68,.68,.12,0xa9a49a,cx,1.9,cz,scene,14);
   for(var i=0;i<3;i++){
@@ -1087,7 +1109,7 @@ function areaSign(cx,cz,name){
   board.position.y=1.18;board.castShadow=true;g.add(board);
   scene.add(g);areaSigns.push(name);
 }
-/* 修心典故旗幌：木杆横梁 + 杏黄布面竖排文（取意《西游记》文学意象，非宗教内容） */
+/* 修心典故旗幌：木杆横梁 + 杏黄布面竖排文（取意《西游记》文学意象） */
 var storySteleTexts=[],storyFlags=[];
 function flagTexture(c1,c2){
   var c=document.createElement('canvas');c.width=224;c.height=448;var g=c.getContext('2d');
@@ -1189,14 +1211,29 @@ function maple(cx,cz,sc){
     scene.add(m);mapleLeaves.push(m);
   }
 }
-/* 四角攒尖屋顶层：width 为沿 x 的全宽，depth/width 决定进深比 */
+/* 四角攒尖屋顶层：width 为沿 x 的全宽，depth/width 决定进深比；宽檐自动加四角起翘戗脊（东方飞檐剪影） */
 function roofTier(cx,y,cz,width,depth,h,color){
   var r=width*.3536;
   var tier=new THREE.Mesh(new THREE.CylinderGeometry(r*.06,r,h,4,1),M(color,{flatShading:true,roughness:.78}));
   tier.rotation.y=Math.PI/4;
   tier.scale.z=depth/width;
   tier.position.set(cx,y,cz);
-  tier.castShadow=true;tier.receiveShadow=true;scene.add(tier);return tier;
+  tier.castShadow=true;tier.receiveShadow=true;scene.add(tier);
+  /* 檐角起翘：四角戗脊短杆，从檐口外缘向外上方挑出（仅宽檐 >1.2，免小檐出怪刺） */
+  if(width>1.2){
+    var wx=width*.5+width*.05,wz=depth*.5+depth*.05;
+    var L=Math.max(width,depth)*.17;
+    for(var s4=0;s4<4;s4++){
+      var ang=s4*Math.PI/2+Math.PI/4;
+      var p1x=cx+Math.cos(ang)*wx*.86,y1=y-h*.5,p1z=cz+Math.sin(ang)*wz*.86;
+      var p2x=cx+Math.cos(ang)*(wx+Math.cos(ang)*L),y2=y-h*.5+L*.42,p2z=cz+Math.sin(ang)*(wz+Math.sin(ang)*L);
+      var ridge=new THREE.Mesh(new THREE.BoxGeometry(.06,.06,L),M(color));
+      ridge.position.set((p1x+p2x)/2,(y1+y2)/2,(p1z+p2z)/2);
+      ridge.lookAt(p2x,y2,p2z);
+      ridge.castShadow=true;scene.add(ridge);
+    }
+  }
+  return tier;
 }
 /* 檐下挂灯：细绳 + 暖光灯笼 + 光晕（自动跟随时段明暗） */
 function hangLantern(x,y,z){
@@ -1209,7 +1246,8 @@ function hangLantern(x,y,z){
   return body;
 }
 function applyMapleSeason(sea){
-  var base={spring:0x8fae72,summer:0x4c7a45,autumn:0xb8523a,winter:0x9aa6a2}[sea]||0xb8523a;
+  /* 季节基色换传统色：春=苍葭 0xa8bf8f / 夏=翠虬 0x446a37（谷雨候，故宫色彩美学）/ 秋=枫红保留 / 冬=霜地系 */
+  var base={spring:0xa8bf8f,summer:0x4c7a45,autumn:0xb8523a,winter:0xaab4a6}[sea]||0xb8523a;
   /* 秋季加一档暖橙错色，树冠呈红橙黄三色层次（对齐 Sansa 的秋枫观感） */
   var hi={spring:0xa5bd85,summer:0x5d8a52,autumn:0xd8763c,winter:0xaab4b8}[sea]||0xd8763c;
   mapleLeaves.forEach(function(m){
@@ -1230,7 +1268,7 @@ function buildArea(a){
     /* 主路由牌坊直达可进入的圆殿，前院保持畅通 */
     roundPalace(x,z-10.5);
     entranceGate(x,z+13);
-    box(3.6,.08,5.4,0xcdc9c0,x,.04,z-3.4,scene);
+    box(3.6,.08,5.4,0xc7c6b6,x,.04,z-3.4,scene);
     /* 九层塔：东南侧地标（龙象塔取意，素色） */
     tower9(x+25,z-19);
     maple(x+17,z-2,1.3);
@@ -1320,7 +1358,7 @@ function buildArea(a){
     box(15.4,.14,.16,0x28363a,x,4.14,z+4.7,scene);
     box(.16,.14,9.4,0x28363a,x-7.7,4.14,z,scene);
     box(.16,.14,9.4,0x28363a,x+7.7,4.14,z,scene);
-    import('./vendor/loaders/GLTFLoader.js').then(function(mod){
+    importGLTF().then(function(mod){
       new mod.GLTFLoader().load('/assets/models/gj7-roof-ridge.glb',function(gltf){
         var ridge=gltf.scene,s=5.6/12.588;
         ridge.scale.set(s,s,s);ridge.position.set(x,5.52,z);
@@ -1374,10 +1412,10 @@ function steamTex(){
 }
 function buildSteam(x,y,z){
   var t=steamTex();
-  for(var i=0;i<3;i++){
+  for(var i=0;i<5;i++){
     var s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,opacity:0,depthWrite:false}));
     s.position.set(x,y,z);scene.add(s);
-    steams.push({s:s,x:x,y:y,z:z,ph:Math.random()});
+    steams.push({s:s,x:x,y:y,z:z,ph:Math.random(),drift:(Math.random()-.5)*.3});
   }
 }
 var rippleTex=(function(){
@@ -1386,6 +1424,27 @@ var rippleTex=(function(){
   g.globalAlpha=.4;g.lineWidth=2;g.beginPath();g.arc(64,64,36,0,Math.PI*2);g.stroke();
   var t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
 })();
+/* 水面焦散近似纹理：随机弯曲亮线网（P4，一次生成，动画靠 offset/rotation 漂移） */
+var causticsTex=(function(){
+  var c=document.createElement('canvas');c.width=c.height=256;var g=c.getContext('2d');
+  g.clearRect(0,0,256,256);
+  for(var i=0;i<52;i++){
+    var x=Math.random()*256,y=Math.random()*256,len=18+Math.random()*46,ang=Math.random()*Math.PI*2;
+    var bend=(Math.random()-.5)*.9;
+    g.strokeStyle='rgba(214,240,238,'+(0.10+Math.random()*0.16)+')';
+    g.lineWidth=1.2+Math.random()*2.2;
+    g.beginPath();
+    g.moveTo(x,y);
+    g.quadraticCurveTo(
+      x+Math.cos(ang+bend)*len*.5,y+Math.sin(ang+bend)*len*.5,
+      x+Math.cos(ang)*len,y+Math.sin(ang)*len);
+    g.stroke();
+  }
+  var t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2.2,4.5);t.center.set(.5,.5);
+  return t;
+})();
+var caustics=[];
 function buildWater(x,z){
   var wgeo=new THREE.PlaneGeometry(9,26,10,24);
   var water=new THREE.Mesh(wgeo,new THREE.MeshStandardMaterial({color:0x4f8f96,transparent:true,opacity:.74,roughness:.22,metalness:.25}));
@@ -1393,6 +1452,14 @@ function buildWater(x,z){
   water.receiveShadow=true;water.castShadow=false;
   scene.add(water);
   waterWaves.push({mesh:water,geo:wgeo,base:wgeo.attributes.position.array.slice()});
+  /* 两层焦散贴花：反向缓漂+微转，加色混合叠在水面上（焦散近似的低成本解法） */
+  for(var ck=0;ck<2;ck++){
+    var ct2=causticsTex.clone();ct2.needsUpdate=true;
+    var cm=new THREE.Mesh(new THREE.PlaneGeometry(9.2,26.2),new THREE.MeshBasicMaterial({map:ct2,transparent:true,opacity:ck?0.10:0.14,depthWrite:false,blending:THREE.AdditiveBlending}));
+    cm.rotation.x=-Math.PI/2;cm.position.set(x-5,.09+ck*.012,z);
+    cm.renderOrder=1;scene.add(cm);
+    caustics.push({tex:ct2,mesh:cm,dir:ck?-1:1});
+  }
   for(var li=0;li<7;li++){
     var padR=.3+Math.random()*.32;
     var pad=new THREE.Mesh(new THREE.CylinderGeometry(padR,padR,.022,10),M(0x3f6b3a,{roughness:.9}));
@@ -1518,20 +1585,23 @@ function stoneLantern(x,z,s){
   cyl(.05*s,.07*s,.15*s,0x8d908a,x,1.13*s,z,scene,6);
   lampGlow(x,.81*s,z,0xffe2b0);
 }
-/* 溪畔石拱桥（远端装饰位，不在行走范围内） */
+/* 溪畔石拱桥（远端装饰位，不在行走范围内）：v38 起改用用户挑选的 GLB 资产 qiao-31（台阶石拱桥），程序 Torus 拱退役 */
 (function(){
-  var x=-69,z= -64+73.5;
-  var deck=new THREE.Mesh(new THREE.TorusGeometry(3.4,.55,8,22,Math.PI),M(0x8d908a,{flatShading:true}));
-  deck.position.set(x,-.35,z);deck.castShadow=true;deck.receiveShadow=true;scene.add(deck);
-  for(var i=0;i<9;i++){
-    var a=Math.PI*(.08+.84*i/8);
-    var st=box(.6,.09,.5,0x9b9e97,x-Math.cos(a)*3.4,-.35+Math.sin(a)*3.4+.42,z);
-    st.rotation.z=-(Math.PI/2-a)*.5;
-  }
-  for(var side=-1;side<=1;side+=2){
-    var rail=new THREE.Mesh(new THREE.TorusGeometry(3.4,.05,6,18,Math.PI),M(0x7e827c));
-    rail.position.set(x,-.35,z+side*.62);rail.castShadow=true;scene.add(rail);
-  }
+  var x=-69,z=-64+73.5;
+  /* 延迟到页面加载后执行：模块求值期间的动态 import 在部分环境不 resolve（qiao-31 排障教训 2026-11-13） */
+  setTimeout(function(){
+    importGLTF().then(function(m){
+      new m.GLTFLoader().load('/assets/models/qiao-31.glb',function(gltf){
+        var root=gltf.scene||(gltf.scenes&&gltf.scenes[0]);
+        if(!root)return;
+        root.traverse(function(o){if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+        root.position.set(x,1.0,z);
+        root.scale.setScalar(3.2);
+        root.rotation.y=Math.PI/2; /* 桥长轴转向 z，跨水面 */
+        scene.add(root);
+      },undefined,function(err){console.warn('[glb] qiao-31 load fail',err&&(err.message||err));});
+    }).catch(function(err){console.warn('[glb] loader unavailable for qiao-31',err&&(err.message||err));});
+  },2500);
 })();
 /* 竹林篱笆（东侧一线） */
 (function(){
@@ -2277,7 +2347,7 @@ function renderSeason(){
   hemi.groundColor=C({dawn:0x6b5a48,day:0x5a5442,dusk:0x5a4640,night:0x30363c}[part]);
   sun.intensity={dawn:.85,day:1.45,dusk:.8,night:.22}[part];
   sun.color=C({dawn:0xffc89a,day:0xfff0d4,dusk:0xffb27a,night:0x9fb6d8}[part]);
-  lights.forEach(function(o){o.light.intensity={dawn:1.6,day:1.15,dusk:2.2,night:2.9}[part];});
+  lights.forEach(function(o){o.baseInt={dawn:1.6,day:1.15,dusk:2.2,night:2.9}[part];});
   starTgtOpacity=part==='night'?.9:(part==='dusk'?.25:0);
   moonTgtOpacity=part==='night'?.95:(part==='dusk'?.3:0);
   cloudTgtOpacity={dawn:.5,day:.8,dusk:.65,night:.1}[part];
@@ -2477,6 +2547,7 @@ function applyAreaAudio(){
     audioRefs.ag.gain.setTargetAtTime(aa.g,t,.8);
     audioRefs.d1.frequency.setTargetAtTime(aa.d[0],t,.8);
     audioRefs.d2.frequency.setTargetAtTime(aa.d[1],t,.8);
+    if(audioRefs.wet)audioRefs.wet.gain.setTargetAtTime(area.id==='courtyard'?.42:.3,t,.8); /* 殿内湿量大 */
   }catch(e){}
 }
 function initAudio(){
@@ -2499,16 +2570,60 @@ function initAudio(){
     var lfo=audio.createOscillator();lfo.type='sine';lfo.frequency.value=.07;
     var lfoG=audio.createGain();lfoG.gain.value=.015;
     lfo.connect(lfoG);lfoG.connect(audioRefs.ag.gain);lfo.start();
+    /* 程序混响：指数衰减噪声 IR（2.2s stereo），声景空间感的来源（殿内湿量更大，applyAreaAudio 内调整） */
+    try{
+      var irLen=Math.floor(audio.sampleRate*2.2),ir=audio.createBuffer(2,irLen,audio.sampleRate);
+      for(var chI=0;chI<2;chI++){var chD=ir.getChannelData(chI);
+        for(var sI=0;sI<irLen;sI++)chD[sI]=(Math.random()*2-1)*Math.pow(1-sI/irLen,2.6);}
+      var conv=audio.createConvolver();conv.buffer=ir;
+      var wet=audio.createGain();wet.gain.value=.3;
+      audioGains.ambient.disconnect();audioGains.ambient.connect(conv);conv.connect(wet);wet.connect(audio.destination);
+      var dry=audio.createGain();dry.gain.value=.75;
+      audioGains.ambient.connect(dry);dry.connect(audio.destination);
+      audioRefs.wet=wet;
+    }catch(e){}
     var notes=[220,261.63,293.66,329.63,392,329.63,293.66,261.63],noteIndex=0;
     function softNote(){
       if(!audio||!settings.ambient||audio.state!=='running')return;
+      if(Math.random()<.16)return; /* 偶发休止：去掉机械的固定节拍感 */
       var t=audio.currentTime,n=audio.createOscillator(),env=audio.createGain();
       n.type='sine';n.frequency.value=notes[noteIndex++%notes.length];
-      env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(.025,t+.35);
-      env.gain.setValueAtTime(.025,t+1.3);env.gain.linearRampToValueAtTime(0,t+2.9);
-      n.connect(env);env.connect(audioGains.ambient);n.start(t);n.stop(t+3);
+      var vol=.018+Math.random()*.012;
+      env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(vol,t+.35+Math.random()*.3);
+      env.gain.setValueAtTime(vol,t+1.1+Math.random()*.5);env.gain.linearRampToValueAtTime(0,t+2.6+Math.random()*.8);
+      n.connect(env);env.connect(audioGains.ambient);n.start(t);n.stop(t+3.6);
+      setTimeout(softNote,4200+Math.random()*6800); /* 4.2~11s 随机间隔 */
     }
-    softNote();setInterval(softNote,3400);
+    setTimeout(softNote,2200);
+    /* 偶发鸟鸣：双音滑啁啾，6~14s 随机触发，音量很低（远处树梢感） */
+    function birdChirp(){
+      if(!audio||!settings.ambient||audio.state!=='running')return;
+      var t=audio.currentTime,base=1900+Math.random()*700;
+      for(var ci=0;ci<2;ci++){
+        var ct=t+ci*(.14+Math.random()*.06);
+        var c=audio.createOscillator(),cg=audio.createGain();
+        c.type='sine';
+        c.frequency.setValueAtTime(base,ct);c.frequency.exponentialRampToValueAtTime(base*1.45,ct+.09);
+        cg.gain.setValueAtTime(0,ct);cg.gain.linearRampToValueAtTime(.009,ct+.03);cg.gain.exponentialRampToValueAtTime(.0001,ct+.16);
+        c.connect(cg);cg.connect(audioGains.ambient);c.start(ct);c.stop(ct+.2);
+      }
+      setTimeout(birdChirp,6000+Math.random()*8000);
+    }
+    setTimeout(birdChirp,9000);
+    /* 偶发远钟：泛音列缓慢衰减，40~90s 一次，几乎不可闻但让安静「活」 */
+    function farBell(){
+      if(!audio||!settings.ambient||audio.state!=='running')return;
+      var t=audio.currentTime,partials=[[196,.016],[542,.008],[1058,.004]];
+      partials.forEach(function(pp,pi){
+        var b=audio.createOscillator(),bg=audio.createGain();
+        b.type='sine';b.frequency.value=pp[0];
+        bg.gain.setValueAtTime(0,t);bg.gain.linearRampToValueAtTime(pp[1],t+.02);
+        bg.gain.exponentialRampToValueAtTime(.0001,t+5.5-pi*1.4);
+        b.connect(bg);bg.connect(audioGains.ambient);b.start(t);b.stop(t+6);
+      });
+      setTimeout(farBell,40000+Math.random()*50000);
+    }
+    setTimeout(farBell,30000);
     applyAudio();applyAreaAudio();
   }catch(e){audio=null;}
 }
@@ -3160,13 +3275,26 @@ function frame(now){
     F.geo.attributes.position.needsUpdate=true;
     F.geo.computeVertexNormals();
   }
-  /* 茶棚蒸汽：缓升淡入淡出循环 */
+  /* 水面焦散漂移：两层反向缓移+微转 */
+  for(var ca=0;ca<caustics.length;ca++){
+    var cc=caustics[ca];
+    cc.tex.offset.x+=dt*.008*cc.dir;cc.tex.offset.y+=dt*.013*cc.dir;
+    cc.tex.rotation+=dt*.004*cc.dir;
+  }
+  /* 灯笼烛火呼吸：PointLight 与光晕同步微脉动（随机相位避免同步闪烁） */
+  for(var lb=0;lb<lights.length;lb++){
+    var lo=lights[lb],br=0.9+Math.sin(now*.0009+lo.ph)*.1;
+    lo.light.intensity=lo.baseInt*(br);
+    lo.sprite.material.opacity=.86+Math.sin(now*.0009+lo.ph)*.14;
+  }
+  /* 茶棚蒸汽：缓升淡入淡出循环；高处摆幅增大、烟团散开（P4 细腻化） */
   for(var sm=0;sm<steams.length;sm++){
     var sd=steams[sm];
     sd.ph=(sd.ph+dt*.13)%1;
-    sd.s.position.set(sd.x+Math.sin(sd.ph*9+sm)*.12,sd.y+sd.ph*1.15,sd.z);
-    sd.s.material.opacity=Math.sin(sd.ph*Math.PI)*.5;
-    sd.s.scale.setScalar(.3+sd.ph*.6);
+    var sw=0.06+sd.ph*0.26;
+    sd.s.position.set(sd.x+Math.sin(sd.ph*9+sm)*sw+sd.ph*sd.drift,sd.y+sd.ph*1.35,sd.z+Math.cos(sd.ph*7+sm)*sw*.6);
+    sd.s.material.opacity=Math.sin(sd.ph*Math.PI)*.42;
+    sd.s.scale.setScalar(.22+sd.ph*.85);
   }
   breathTick(dt);
   var pp=pgeo.attributes.position.array;

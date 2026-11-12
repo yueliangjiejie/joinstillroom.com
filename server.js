@@ -52,6 +52,9 @@ const wall = new Uint8Array(WALL_W * WALL_H);
 const PERSIST = process.env.PERSIST === '1';
 const DATA_DIR = path.join(__dirname, 'data');
 const MERIT_FILE = path.join(DATA_DIR, 'merit.json');
+// Visit calendar state must be declared before the PERSIST restore block reads it (TDZ)
+let visitsToday = { date: '', h: Array(24).fill(0), total: 0 };
+let visitsArchive = [];
 if (PERSIST) {
   try {
     const d = JSON.parse(fs.readFileSync(MERIT_FILE, 'utf8'));
@@ -70,6 +73,32 @@ if (PERSIST) {
       }
     }
   } catch (e) { }
+  try {
+    const vv = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'visits.json'), 'utf8'));
+    if (vv && vv.date === visitsToday.date) visitsToday = vv;
+    if (Array.isArray(vv && vv.archive)) visitsArchive = vv.archive;
+  } catch (e) { }
+}
+
+// ── Visit calendar (v39): join = one visit; hourly buckets, archived per day (90 days) ──
+function visitDateKey(d) {
+  d = d || new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+visitsToday.date = visitDateKey();
+function recordVisit() {
+  const tk = visitDateKey();
+  if (visitsToday.date !== tk) {
+    visitsArchive.push(visitsToday);
+    visitsArchive = visitsArchive.filter(d => d && d.date && d.date >= visitDateKey(new Date(Date.now() - 90 * 86400000)));
+    if (visitsArchive.length > 90) visitsArchive = visitsArchive.slice(-90);
+    visitsToday = { date: tk, h: Array(24).fill(0), total: 0 };
+  }
+  visitsToday.h[new Date().getHours()]++;
+  visitsToday.total++;
+}
+function apiVisits() {
+  return { today: visitsToday, days: visitsArchive.slice(-60) };
 }
 function writeJson(file, data) {
   const tmp = file + '.tmp';
@@ -86,6 +115,7 @@ function saveMerit() {
     pruneLamps();
     writeJson(path.join(DATA_DIR, 'lamps.json'), lampLog);
     writeJson(path.join(DATA_DIR, 'wall.json'), { cells: Array.from(wall) });
+    writeJson(path.join(DATA_DIR, 'visits.json'), { date: visitsToday.date, h: visitsToday.h, total: visitsToday.total, archive: visitsArchive });
   } catch (e) { /* best effort */ }
 }
 setInterval(saveMerit, 60000).unref();
@@ -293,6 +323,12 @@ try {
   console.warn('quiet.html missing; / falls back to classic page');
 }
 let galleryHtml = '';
+let statsHtml = '';
+try {
+  statsHtml = injectPage(fs.readFileSync(path.join(__dirname, 'public', 'stats.html'), 'utf8'));
+} catch (e) {
+  console.warn('stats.html missing; /stats returns 404');
+}
 try {
   galleryHtml = injectPage(fs.readFileSync(path.join(__dirname, 'public', 'gallery.html'), 'utf8'));
 } catch (e) {
@@ -526,6 +562,8 @@ const server = http.createServer((req, res) => {
     serveHtml(req, res, quietHtml);
   } else if (u.pathname === '/gallery' && req.method === 'GET') {
     if (galleryHtml) serveHtml(req, res, galleryHtml);
+  } else if (u.pathname === '/stats' && req.method === 'GET') {
+    if (statsHtml) serveHtml(req, res, statsHtml);
     else { res.writeHead(404); res.end('Not found'); }
   } else if (u.pathname === '/robots.txt' && req.method === 'GET') {
     // 自管爬虫策略。Cloudflare 若打开「自动程序偏好同步 / Bot Preference Sync」，
@@ -642,6 +680,12 @@ const server = http.createServer((req, res) => {
       'Cache-Control': 'public, max-age=30'
     });
     res.end(JSON.stringify({ count: lampLog.length, recent: lampLog.slice(-24).map(l => l.c) }));
+  } else if (u.pathname === '/api/visits' && req.method === 'GET') {
+    res.writeHead(200, {
+      'Content-Type': 'application/json',
+      'Cache-Control': 'public, max-age=30'
+    });
+    res.end(JSON.stringify(apiVisits()));
   } else if (u.pathname === '/api/wall' && req.method === 'GET') {
     res.writeHead(200, {
       'Content-Type': 'application/json',
@@ -744,6 +788,7 @@ wss.on('connection', (ws, req) => {
     cap: CAP,
     merit: rs.merit
   }));
+  recordVisit();
 
   // Join to others in this instance
   const joinMsg = JSON.stringify({ t: 'join', peer: stripVisitor(visitor) });

@@ -9,9 +9,10 @@ const HTML_PAGES = {
   '/': 'quiet.html',
   '/quiet': 'quiet.html',
   '/classic': 'index.html',
-  '/gallery': 'gallery.html'
+  '/gallery': 'gallery.html',
+  '/stats': 'stats.html'
 };
-const DO_API = { '/api/rooms': '/rpc/rooms', '/api/lamps': '/rpc/lamps', '/api/wall': '/rpc/wall' };
+const DO_API = { '/api/rooms': '/rpc/rooms', '/api/lamps': '/rpc/lamps', '/api/wall': '/rpc/wall', '/api/visits': '/rpc/visits' };
 
 // 分享卡片三语字典，与 Node 版 server.js 保持一致。
 // Threads / IG / Google 抓 og 时不执行 JS，必须由 Worker 按每次请求注入；

@@ -496,6 +496,34 @@ async function main() {
     const favResp = await httpGet(port2, '/favicon.ico');
     check('favicon.ico 200 png', favResp.status === 200 && favResp.headers['content-type'] === 'image/png' && favResp.body[0] === 0x89);
 
+    // ── 到访日历内页（v39）：join 计数 + /api/visits + /stats ──
+    console.log('\n--- visit calendar ---');
+    const statsResp = await httpGet(port2, '/stats');
+    const statsBody = statsResp.body.toString();
+    check('/stats 200 noindex', statsResp.status === 200 && statsBody.indexOf('noindex,follow') >= 0 && statsBody.indexOf('id="cal"') >= 0);
+    check('/stats tagged', statsBody.indexOf('<script defer data-domain="joinstillroom.com"') >= 0);
+    const visitsResp1 = await httpGet(port2, '/api/visits');
+    let visitsOk1 = false, visitsTotal0 = -1;
+    try {
+      const v = JSON.parse(visitsResp1.body.toString());
+      visitsTotal0 = v.today && typeof v.today.total === 'number' ? v.today.total : -1;
+      visitsOk1 = visitsResp1.status === 200 && Array.isArray(v.today && v.today.h) && v.today.h.length === 24 && Array.isArray(v.days);
+    } catch (e) { visitsOk1 = false; }
+    check('/api/visits shape {today.h[24], days[]}', visitsOk1);
+    // join 一次 → total 递增（v39 join 计数；lotus inst0 被 CAP=1 的前段连接占用，用空房间 pine）
+    const wsA2 = new WebSocket('ws://localhost:' + port2 + '/ws?room=pine&inst=0');
+    let joined = false;
+    wsA2.on('message', d => { const m = JSON.parse(d.toString()); if (m.t === 'welcome') { joined = true; wsA2.close(); } });
+    await new Promise(res => { wsA2.on('open', res); });
+    await sleep(250);
+    const visitsResp2 = await httpGet(port2, '/api/visits');
+    let visitsDelta = false;
+    try {
+      const v2 = JSON.parse(visitsResp2.body.toString());
+      visitsDelta = v2.today && typeof v2.today.total === 'number' && v2.today.total > visitsTotal0;
+    } catch (e) { visitsDelta = false; }
+    check('join increments /api/visits total', joined && visitsDelta);
+
     // ── 隐私友好访问统计：部署期注入，不写死在 HTML 模板 ──
     console.log('\n--- analytics ---');
     check('home has plausible tag', homeBody.indexOf('<script defer data-domain="joinstillroom.com"') >= 0 && homeBody.indexOf('https://plausible.shipsolo.io/js/script.js') >= 0);

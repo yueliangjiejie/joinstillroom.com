@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,follow">
+<title>方寸之间 · 到访日历</title>
+<meta property="og:title" content="方寸之间 · 到访日历">
+<meta property="og:description" content="一座不说话的安静房间的到访记录：按天与时段。">
+<link rel="canonical" href="__CANON__/stats">
+<style>
+:root{--ink:#d7eaec;--dim:#8fa8ac;--gold:#e8c88a;--bg:#141a1d;--card:#1c2429;--line:rgba(127,216,220,.16)}
+body{margin:0;padding:28px 20px 60px;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Apple SD Gothic Neo',sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:760px;margin:0 auto}
+h1{font-size:19px;font-weight:500;letter-spacing:.14em;color:var(--gold);margin:0 0 4px}
+.sub{font-size:13px;color:var(--dim);margin:0 0 26px;line-height:1.8}
+h2{font-size:13px;font-weight:500;letter-spacing:.1em;color:var(--dim);margin:30px 0 12px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card .n{font-size:26px;font-weight:300;color:var(--gold)}
+.card .t{font-size:12px;color:var(--dim);margin-top:4px}
+.heat{display:flex;gap:3px;align-items:flex-end;height:120px;margin-top:10px}
+.heat div{flex:1;background:rgba(232,200,138,.16);border-radius:3px 3px 0 0;min-height:3px;position:relative}
+.heat div.max{background:rgba(232,200,138,.75)}
+.hlabels{display:flex;gap:3px;margin-top:6px}
+.hlabels span{flex:1;text-align:center;font-size:9px;color:var(--dim)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal .wd{font-size:11px;color:var(--dim);text-align:center;padding:4px 0}
+.cal .day{aspect-ratio:1;background:rgba(127,216,220,.05);border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--dim);position:relative}
+.cal .day.has{color:var(--ink)}
+.cal .day.today{border:1px solid rgba(232,200,138,.55)}
+.cal .day .v{font-size:10px;color:var(--gold);margin-top:2px}
+.legend{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--dim);margin-top:10px}
+.legend i{width:14px;height:14px;border-radius:3px;display:inline-block}
+.foot{margin-top:36px;font-size:12px;color:var(--dim);line-height:1.8}
+.back{display:inline-block;margin-top:14px;color:var(--gold);text-decoration:none;font-size:13px}
+@media(max-width:600px){body{padding:20px 14px 50px}.cal{gap:3px}.cal .day{font-size:10px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>到访日历</h1>
+<p class="sub" id="sub">一座不说话的安静房间的到访记录。按天与时段，仅计数、不含任何身份信息。</p>
+
+<h2 id="t-live">此刻同在</h2>
+<div class="cards" id="live"></div>
+
+<h2 id="t-today">今日 24 时段（到访人次）</h2>
+<div class="heat" id="heat"></div>
+<div class="hlabels" id="hlabels"></div>
+<div class="legend" id="legend-today"><span id="t-total"></span></div>
+
+<h2 id="t-cal">近 60 天</h2>
+<div class="cal" id="cal"></div>
+<div class="legend">
+<span id="t-less">少</span>
+<i style="background:rgba(127,216,220,.05)"></i>
+<i style="background:rgba(232,200,138,.25)"></i>
+<i style="background:rgba(232,200,138,.5)"></i>
+<i style="background:rgba(232,200,138,.85)"></i>
+<span id="t-more">多</span>
+</div>
+
+<div class="foot" id="foot">本作品为虚拟文化空间，场景取材自南宁青秀山风景区与山中寺院（观音禅寺）公开资料，与景区及寺院官方无关。<br>计数为连接人次：同一访客刷新或多开会重复计入，可能略高于实际人数。</div>
+<a class="back" href="/" id="back">← 回到房间</a>
+</div>
+<script>
+(function(){
+var Q=new URLSearchParams(location.search).get('lang')||'';
+if(!Q){var al=(navigator.language||'').toLowerCase();Q=al.indexOf('zh')===0?'zh':al.indexOf('ko')===0?'ko':'en';}
+var T={
+ zh:{sub:'一座不说话的安静房间的到访记录。按天与时段，仅计数、不含任何身份信息。',live:'此刻同在',today:'今日 24 时段（到访人次）',cal:'近 60 天',less:'少',more:'多',
+   rooms:{lotus:'晨光间',pine:'林间',cloud:'水畔'},total:'合计',visits:'人次',todayV:'今日人次',
+   wdays:['日','一','二','三','四','五','六'],foot:'本作品为虚拟文化空间，场景取材自南宁青秀山风景区与山中寺院（观音禅寺）公开资料，与景区及寺院官方无关。计数为连接人次：同一访客刷新或多开会重复计入，可能略高于实际人数。',back:'← 回到房间'},
+ en:{sub:'Visit records of a quiet room where nobody talks. By day and hour, counts only, no identity data.',live:'Right now',today:'Today by hour (visits)',cal:'Last 60 days',less:'Less',more:'More',
+   rooms:{lotus:'Lotus Hall',pine:'Pine Hall',cloud:'Cloud Hall'},total:'Total',visits:'visits',todayV:'Visits today',
+   wdays:['Su','Mo','Tu','We','Th','Fr','Sa'],foot:'A virtual cultural space inspired by public materials about Qingxiu Mountain in Nanning and the Guanyin Temple on its grounds. Counts are connections: refreshes and extra tabs count again, so numbers may exceed actual visitors.',back:'← Back to the room'},
+ ko:{sub:'말이 없는 조용한 방의 방문 기록. 날짜와 시간대별, 계수만 포함되며 신원 정보는 없습니다.',live:'지금 함께',today:'오늘 24시간 (방문 수)',cal:'최근 60일',less:'적음',more:'많음',
+   rooms:{lotus:'아침빛 방',pine:'숲 방',cloud:'물가 방'},total:'합계',visits:'명',todayV:'오늘 방문',
+   wdays:['일','월','화','수','목','금','토'],foot:'본 작품은 난닝 칭슈산과 그 산중 관음선사의 공개 자료에서 영감을 얻은 가상 문화 공간입니다. 계수는 연결 기준: 새로고침과 추가 탭도 재계산되어 실제 인원보다 많을 수 있습니다.',back:'← 방으로 돌아가기'}
+}[Q]||T_EN_FALLBACK||{};
+var T_EN={sub:'Visit records of a quiet room where nobody talks. By day and hour, counts only, no identity data.',live:'Right now',today:'Today by hour (visits)',cal:'Last 60 days',less:'Less',more:'More',rooms:{lotus:'Lotus Hall',pine:'Pine Hall',cloud:'Cloud Hall'},total:'Total',visits:'visits',todayV:'Visits today',wdays:['Su','Mo','Tu','We','Th','Fr','Sa'],foot:'',back:'← Back to the room'};
+if(!T.sub)T=T_EN;
+document.getElementById('sub').textContent=T.sub;
+document.getElementById('t-live').textContent=T.live;
+document.getElementById('t-today').textContent=T.today;
+document.getElementById('t-cal').textContent=T.cal;
+document.getElementById('t-less').textContent=T.less;
+document.getElementById('t-more').textContent=T.more;
+document.getElementById('foot').innerHTML=T.foot;
+document.getElementById('back').textContent=T.back;
+document.documentElement.lang=Q==='zh'?'zh-CN':Q==='ko'?'ko':'en';
+
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;}
+
+function renderLive(rooms){
+  var box=document.getElementById('live');box.innerHTML='';
+  var sum=0;
+  rooms.forEach(function(r){r.instances.forEach(function(i){sum+=i.count;});});
+  rooms.forEach(function(r){
+    var c=0;r.instances.forEach(function(i){c+=i.count;});
+    var cd=el('div','card');cd.appendChild(el('div','n',String(c)));cd.appendChild(el('div','t',T.rooms[r.id]||r.name));box.appendChild(cd);
+  });
+  var cd=el('div','card');cd.appendChild(el('div','n',String(sum)));cd.appendChild(el('div','t',T.total));box.appendChild(cd);
+}
+function renderToday(v){
+  var h=v&&Array.isArray(v.h)?v.h:Array(24).fill(0);
+  var mx=Math.max.apply(null,h.concat([1]));
+  var heat=document.getElementById('heat');heat.innerHTML='';
+  var hl=document.getElementById('hlabels');hl.innerHTML='';
+  for(var i=0;i<24;i++){
+    var b=el('div');var r=Math.max(3,Math.round(h[i]/mx*110));
+    b.style.height=r+'px';
+    if(h[i]===mx&&mx>1)b.className='max';
+    b.title=(i+':00 · '+h[i]);
+    heat.appendChild(b);
+    var s=el('span','',i%3===0?String(i):'');hl.appendChild(s);
+  }
+  document.getElementById('t-total').textContent=T.todayV+' · '+((v&&v.total)||0)+' '+T.visits;
+}
+function renderCal(days,today){
+  var cal=document.getElementById('cal');cal.innerHTML='';
+  for(var i=0;i<7;i++)cal.appendChild(el('div','wd',T.wdays[i]));
+  var map={};
+  days.forEach(function(d){map[d.date]=d.total;});
+  if(today&&today.date)map[today.date]=today.total;
+  var now=new Date();
+  var start=new Date(now.getFullYear(),now.getMonth(),1);
+  var lead=start.getDay();
+  for(var p=0;p<lead;p++)cal.appendChild(el('div','day'));
+  var dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+  for(var d=1;d<=dim;d++){
+    var ds=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    var v=map[ds]||0;
+    var cell=el('div','day'+(v?' has':'')+(d===now.getDate()?' today':''));
+    if(v){
+      var lv=v<=2?1:v<=6?2:v<=15?3:4;
+      cell.style.background=['','rgba(127,216,220,.10)','rgba(232,200,138,.25)','rgba(232,200,138,.5)','rgba(232,200,138,.85)'][lv];
+    }
+    cell.appendChild(el('span','',String(d)));
+    if(v)cell.appendChild(el('span','v',String(v)));
+    cal.appendChild(cell);
+  }
+}
+function load(){
+  fetch('/api/rooms',{cache:'no-store'}).then(function(r){return r.json()}).then(function(rooms){renderLive(rooms)}).catch(function(){});
+  fetch('/api/visits',{cache:'no-store'}).then(function(r){return r.json()}).then(function(v){
+    renderToday(v.today);
+    renderCal(v.days||[],v.today);
+  }).catch(function(){});
+}
+load();
+setInterval(load,30000);
+})();
+</script>
+</body>
+</html>

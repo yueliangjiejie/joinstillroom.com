@@ -49,6 +49,7 @@ export class Engine {
     this.rooms = {}; ROOMS.forEach(r => this.rooms[r.id] = { merit: 0 });
     this.wall = new Uint8Array(WALL_W * WALL_H);
     this.lamps = [];
+    this.visits = null; // 当天到访计数 {date,h:[24],total}，join 时累加、跨天归档（v39）
     this.loaded = false;
     this.meta = new Map(); // 仅缓存，唤醒后按 attachment 逐个重建
     this.saveT = 0;
@@ -64,7 +65,9 @@ export class Engine {
         p.merit && ROOMS.forEach(r => { if (typeof p.merit[r.id] === 'number') this.rooms[r.id].merit = p.merit[r.id]; });
         if (Array.isArray(p.wall)) for (let i = 0; i < p.wall.length && i < this.wall.length; i++) this.wall[i] = p.wall[i] | 0;
         if (Array.isArray(p.lamps)) this.lamps = p.lamps.filter(l => l && l.t > Date.now() - LAMP_TTL).slice(-LAMP_MAX);
+        if (p.visits && p.visits.date === this.todayKey()) this.visits = p.visits;
       }
+      if (!this.visits) this.visits = { date: this.todayKey(), h: Array(24).fill(0), total: 0 };
     } catch (e) {}
     this.scheduleChime();
   }
@@ -77,8 +80,45 @@ export class Engine {
   async flushNow() {
     try {
       const merit = {}; ROOMS.forEach(r => merit[r.id] = this.rooms[r.id].merit);
-      await this.ctx.storage.put('persist', { merit, wall: Array.from(this.wall), lamps: this.lamps });
+      await this.ctx.storage.put('persist', { merit, wall: Array.from(this.wall), lamps: this.lamps, visits: this.visits });
     } catch (e) {}
+  }
+
+  // ── 到访计数（v39）：join=一次到访（WS 唤醒必执行，休眠安全）；按天存档 90 天 ──
+  todayKey() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  recordVisit() {
+    const tk = this.todayKey();
+    if (!this.visits || this.visits.date !== tk) this.visits = { date: tk, h: Array(24).fill(0), total: 0 };
+    this.visits.h[new Date().getHours()]++;
+    this.visits.total++;
+    this.saveSoon();
+  }
+  async apiVisits() {
+    const days = [];
+    try {
+      const list = await this.ctx.storage.list({ prefix: 'v:' });
+      for (const [k, v] of list) {
+        if (k !== 'v:' + this.todayKey() && v && v.date) days.push(v);
+      }
+    } catch (e) {}
+    days.sort((a, b) => a.date < b.date ? -1 : 1);
+    return { today: this.visits, days: days.slice(-60) };
+  }
+  async rollVisitsArchive() {
+    // 跨天归档：前一天的计数写入 storage（v:date），并清理 90 天前的旧档
+    const tk = this.todayKey();
+    if (!this.visits || this.visits.date === tk) return;
+    try {
+      await this.ctx.storage.put('v:' + this.visits.date, this.visits);
+      const cutoff = new Date(Date.now() - 90 * 86400000);
+      const cutKey = 'v:' + cutoff.getFullYear() + '-' + String(cutoff.getMonth() + 1).padStart(2, '0') + '-' + String(cutoff.getDate()).padStart(2, '0');
+      const list = await this.ctx.storage.list({ prefix: 'v:' });
+      for (const k of list.keys()) if (k < cutKey) await this.ctx.storage.delete(k);
+    } catch (e) {}
+    this.visits = { date: tk, h: Array(24).fill(0), total: 0 };
   }
 
   async scheduleChime() {
@@ -101,6 +141,7 @@ export class Engine {
       }
     }
     if (this.saveT) { clearTimeout(this.saveT); this.saveT = 0; }
+    await this.rollVisitsArchive();
     await this.flushNow();
     await this.ctx.storage.setAlarm(Date.now() + 60000);
   }
@@ -113,6 +154,7 @@ export class Engine {
     if (p === '/rpc/rooms' || p === '/api/rooms') return this.rpc(this.apiRooms());
     if (p === '/rpc/lamps' || p === '/api/lamps') return this.rpc(this.apiLamps());
     if (p === '/rpc/wall' || p === '/api/wall') return this.rpc(this.apiWall());
+    if (p === '/rpc/visits' || p === '/api/visits') return this.rpc(await this.apiVisits());
     return new Response('Not found', { status: 404 });
   }
   rpc(obj) { return new Response(JSON.stringify(obj), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=5' } }); }
@@ -200,6 +242,7 @@ export class Engine {
       if (o !== ws) { const om = this.metaOf(o); if (om) peers.push(this.strip(om.v)); }
     }
     ws.send(JSON.stringify({ t: 'welcome', self: this.strip(v), peers, room: roomId, inst, cap: CAP, merit: rs.merit }));
+    this.recordVisit();
     this.relay(roomId, inst, ws, JSON.stringify({ t: 'join', peer: this.strip(v) }));
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
