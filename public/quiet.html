@@ -156,6 +156,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <div class="slider-row"><label id="label-chime">定时轻音</label><input type="checkbox" id="switch-chime"></div>
 <div class="slider-row"><label id="label-language">界面语言</label><select id="lang-select"><option value="zh">中文</option><option value="en">English</option><option value="ko">한국어</option></select></div>
 <div class="slider-row"><label id="label-outfit">装扮</label><button class="btn" id="btn-outfit" style="flex:1">装扮与改名</button></div>
+<div class="slider-row"><label id="label-stats">到访日历</label><a class="btn" id="link-stats" href="/stats?lang=zh" style="flex:1;text-align:center;text-decoration:none;display:inline-block" target="_blank" rel="noopener">查看到访日历</a></div>
 <div class="note" id="classic-note"></div>
 <div class="note" id="sound-note"></div><div class="note" id="source-note"></div>
 <button class="btn" style="margin-top:12px" id="btn-settings-close">关闭</button></div>
@@ -361,6 +362,7 @@ var LANGS = {
     viaAfdian:'通过爱发电支持', viaPaypal:'通过 PayPal 支持',
     viaWatcha:'通过观猹 · 爱猹收支持', viaOther:'打开支持渠道',
     outfitTitle:'装扮与改名', codePh:'输入兑换码', unlockBtn:'解锁', unlockedTxt:'已解锁，谢谢你的支持',
+    statsLink:'查看到访日历',
     codeBad:'兑换码不对', renamePh:'我的名字（1-12 字）', renameBtn:'改名', renameOk:'名字已更新',
     premNote:'已解锁六种新灯色，在「留灯」里换着用。', outfitFree:'解锁码随爱发电档位发放；不解锁也永久免费使用其他功能。',
     hint:'点地面走过去 · 拖动转视角 · 滚轮远近',
@@ -412,6 +414,7 @@ var LANGS = {
     viaAfdian:'Support via Afdian', viaPaypal:'Support via PayPal',
     viaWatcha:'Support via Guancha', viaOther:'Open support page',
     outfitTitle:'Outfit & Name', codePh:'Enter code', unlockBtn:'Unlock', unlockedTxt:'Unlocked. Thank you!',
+    statsLink:'Visit calendar',
     codeBad:'Invalid code', renamePh:'Your name (1-12 chars)', renameBtn:'Rename', renameOk:'Name updated',
     premNote:'Six new lamp colors unlocked in Leave a light.', outfitFree:'Codes ship with Afdian tiers. Everything else stays free without one.',
     hint:'Tap the ground to walk · drag to look around · scroll to zoom',
@@ -463,6 +466,7 @@ var LANGS = {
     viaAfdian:'爱发电로 후원하기', viaPaypal:'PayPal로 후원하기',
     viaWatcha:'관찰(观猹)로 후원하기', viaOther:'후원 페이지 열기',
     outfitTitle:'꾸미기와 이름', codePh:'코드 입력', unlockBtn:'해제', unlockedTxt:'해제되었어요. 감사해요!',
+    statsLink:'방문 달력 보기',
     codeBad:'코드가 맞지 않아요', renamePh:'내 이름 (1-12자)', renameBtn:'이름 바꾸기', renameOk:'이름을 바꿨어요',
     premNote:'등불 색 여섯 가지가 추가되었어요.', outfitFree:'코드는 爱发电 후원 특전입니다. 없어도 다른 기능은 모두 무료예요.',
     hint:'바닥을 눌러 걷기 · 드래그로 둘러보기 · 스크롤로 확대',
@@ -588,6 +592,9 @@ function applyLang(){
   document.getElementById('btn-outfit-close').textContent=d.close;
   document.getElementById('label-outfit').textContent=d.outfitTitle.split('与')[0].split(' &')[0]||d.outfitTitle;
   document.getElementById('btn-outfit').textContent=d.outfitTitle;
+  document.getElementById('label-stats').textContent=d.statsLink.split('查看')[0].split('View')[0]||d.statsLink;
+  document.getElementById('link-stats').textContent=d.statsLink;
+  document.getElementById('link-stats').href='/stats?lang='+lang;
   refreshOutfitUI();
   document.getElementById('support-title').textContent=d.supportTitle;
   document.getElementById('support-text').textContent=d.supportText;
