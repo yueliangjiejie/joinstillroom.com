@@ -2241,6 +2241,8 @@ function syncAvatars(){
   }
   if(walkWaypoint&&selfV&&avatars[selfV.id]){
     avatars[selfV.id].userData.tx=walkWaypoint[0];avatars[selfV.id].userData.tz=walkWaypoint[1];
+  }else if(courtyardWalking&&courtyardWaypoint&&selfV&&avatars[selfV.id]){
+    avatars[selfV.id].userData.tx=area.x+courtyardWaypoint.x;avatars[selfV.id].userData.tz=area.z+courtyardWaypoint.z;
   }
   var need=RESIDENTS-residents.length;
   for(var i=0;i<need;i++){
@@ -2358,7 +2360,7 @@ function walkTo(px,py){
 var walkRoute=[],walkWaypoint=null,walkDestArea=null;
 function startWalking(points,dest){
   if(!selfV||!avatars[selfV.id])return;
-  courtyardRoute=[];courtyardWalking=false;
+  courtyardRoute=[];courtyardWalking=false;courtyardWaypoint=null;
   walkRoute=points.slice();walkDestArea=dest;advanceWalkRoute();
 }
 function advanceWalkRoute(){
@@ -2426,7 +2428,7 @@ function moveInCourtyard(z,x){
   walkRoute=[];walkWaypoint=null;walkDestArea=null;
   var g=avatars[selfV.id],start={x:g.position.x-area.x,z:g.position.z-area.z};
   var end=resolveSpot(x||0,z,'courtyard'),sr=Math.hypot(start.x,start.z+10.5),er=Math.hypot(end.x,end.z+10.5);
-  courtyardRoute=[];
+  courtyardRoute=[];courtyardWaypoint=null;
   function outerArc(from,to){
     var a=Math.atan2(from.z+10.5,from.x),b=Math.atan2(to.z+10.5,to.x),d=b-a;
     while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;
@@ -2444,11 +2446,13 @@ function moveInCourtyard(z,x){
   }
   courtyardRoute.push(end);courtyardWalking=true;advanceCourtyardRoute();
 }
-var courtyardRoute=[],courtyardWalking=false;
+var courtyardRoute=[],courtyardWalking=false,courtyardWaypoint=null;
 function advanceCourtyardRoute(){
-  if(!courtyardRoute.length){courtyardWalking=false;updateAreaButtons();return;}
+  if(!courtyardRoute.length){courtyardWalking=false;courtyardWaypoint=null;updateAreaButtons();return;}
   var p=courtyardRoute.shift(),nx=p.x/21+.5,ny=(p.z-1)/32+.5;
-  selfV.x=nx;selfV.y=ny;placeAvatar(avatars[selfV.id],selfV);
+  courtyardWaypoint=p;
+  selfV.x=nx;selfV.y=ny;selfV.wx=area.x+p.x;selfV.wz=area.z+p.z;
+  placeAvatar(avatars[selfV.id],selfV);
   sendMove(nx,ny,true);
 }
 document.getElementById('btn-enter-hall').onclick=function(){if(selfV&&selfV.y<.3)moveInCourtyard(1,0);else moveToHallInterior();};
@@ -3194,6 +3198,7 @@ function frame(now){
     var targetSit=(t.pose==='bow'||t.pose==='beads')?1:0;
     t.sit+=(targetSit-t.sit)*Math.min(1,dt*6);
     setAvatarPose(g,t.sit);
+    g.rotation.y=targetSit&&Math.hypot(g.position.x,g.position.z+10.5)<6.7?Math.PI:0;
     g.position.y=Math.sin(now*(.002+.009*t.mv)+id.length)*(.016+.02*t.mv)*(1-t.sit*.85);
     g.rotation.x=t.mv*.07*(1-t.sit);
     var sw=Math.sin(now*.008+id.length)*.55*t.mv*(1-t.sit*.9);

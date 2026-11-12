@@ -2,6 +2,7 @@
 
 const fs = require('fs');
 const assert = require('assert');
+const vm = require('vm');
 const html = fs.readFileSync(require('path').join(__dirname, 'public/quiet.html'), 'utf8');
 const numbers = s => (s.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
 const match = (pattern, label) => {
@@ -41,3 +42,19 @@ console.log('PASS: horse and sign clear the user at tea entrance');
 
 assert(/if\(mtn>=5&&mtn<=8\)continue/.test(html), 'south hills can look like a second floating roof');
 console.log('PASS: tea skyline has no overlapping polygon hills');
+
+// A courtyard waypoint must update the world position used by placeAvatar.
+const routeStep = html.match(/function advanceCourtyardRoute\(\)\{[\s\S]*?\n\}/);
+assert(routeStep, 'courtyard route step missing');
+const avatar = { userData: {} };
+const routeState = {
+  courtyardRoute: [{ x: 0, z: -4.7 }], courtyardWalking: true, courtyardWaypoint: null,
+  area: { x: 0, z: 0 }, selfV: { id: 'visitor', wx: 0, wz: 15.5 },
+  avatars: { visitor: avatar },
+  placeAvatar: (g, v) => { g.userData.tx = v.wx; g.userData.tz = v.wz; },
+  sendMove: () => {}, updateAreaButtons: () => {}
+};
+vm.runInNewContext(routeStep[0] + '\nadvanceCourtyardRoute();', routeState);
+assert.strictEqual(routeState.selfV.wz, -4.7, 'courtyard route kept a stale world position');
+assert.strictEqual(avatar.userData.tz, -4.7, 'avatar did not receive the indoor waypoint');
+console.log('PASS: courtyard route advances the avatar world target');
