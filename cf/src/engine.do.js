@@ -67,7 +67,8 @@ export class Engine {
         if (Array.isArray(p.lamps)) this.lamps = p.lamps.filter(l => l && l.t > Date.now() - LAMP_TTL).slice(-LAMP_MAX);
         if (p.visits && p.visits.date === this.todayKey()) this.visits = p.visits;
       }
-      if (!this.visits) this.visits = { date: this.todayKey(), h: Array(24).fill(0), total: 0 };
+      if (!this.visits) this.visits = { date: this.todayKey(), h: Array(24).fill(0), total: 0, o: Array(24).fill(0), n: Array(24).fill(0), p: Array(24).fill(0) };
+      this.sampleOnline();
     } catch (e) {}
     this.scheduleChime();
   }
@@ -91,9 +92,23 @@ export class Engine {
   }
   recordVisit() {
     const tk = this.todayKey();
-    if (!this.visits || this.visits.date !== tk) this.visits = { date: tk, h: Array(24).fill(0), total: 0 };
+    if (!this.visits || this.visits.date !== tk) this.visits = { date: tk, h: Array(24).fill(0), total: 0, o: Array(24).fill(0), n: Array(24).fill(0), p: Array(24).fill(0) };
     this.visits.h[new Date().getHours()]++;
     this.visits.total++;
+    this.saveSoon();
+  }
+  // 同时在线采样：alarm 每分钟触发，每 5 分钟记一次全房间连接数（休眠唤醒也执行，无人时记 0）
+  sampleOnline() {
+    if (!this.visits) this.visits = { date: this.todayKey(), h: Array(24).fill(0), total: 0, o: Array(24).fill(0), n: Array(24).fill(0), p: Array(24).fill(0) };
+    if (!this.visits.o) this.visits.o = Array(24).fill(0);
+    if (!this.visits.n) this.visits.n = Array(24).fill(0);
+    if (!this.visits.p) this.visits.p = Array(24).fill(0);
+    let c = 0;
+    for (const r of ROOMS) for (let i = 0; i < MAXI; i++) c += this.socksOf(r.id, i, false).length;
+    const h = new Date().getHours();
+    this.visits.o[h] += c;
+    this.visits.n[h]++;
+    if (c > this.visits.p[h]) this.visits.p[h] = c;
     this.saveSoon();
   }
   async apiVisits() {
@@ -120,7 +135,7 @@ export class Engine {
       const list = await this.ctx.storage.list({ prefix: 'v:' });
       for (const k of list.keys()) if (k < cutKey) await this.ctx.storage.delete(k);
     } catch (e) {}
-    this.visits = { date: tk, h: Array(24).fill(0), total: 0 };
+    this.visits = { date: tk, h: Array(24).fill(0), total: 0, o: Array(24).fill(0), n: Array(24).fill(0), p: Array(24).fill(0) };
   }
 
   async scheduleChime() {
@@ -142,6 +157,7 @@ export class Engine {
         this.broadcastAll(JSON.stringify({ t: 'chime' }));
       }
     }
+    if (d.getMinutes() % 5 === 0) this.sampleOnline();
     if (this.saveT) { clearTimeout(this.saveT); this.saveT = 0; }
     await this.rollVisitsArchive();
     await this.flushNow();

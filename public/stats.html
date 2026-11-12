@@ -32,6 +32,9 @@ h2{font-size:13px;font-weight:500;letter-spacing:.1em;color:var(--dim);margin:30
 .cal .day .v{font-size:10px;color:var(--gold);margin-top:2px}
 .legend{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--dim);margin-top:10px}
 .legend i{width:14px;height:14px;border-radius:3px;display:inline-block}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs button{padding:6px 14px;font-size:12px;border-radius:999px;border:1px solid rgba(127,216,220,.26);background:rgba(127,216,220,.07);color:var(--ink);cursor:pointer;font-family:inherit}
+.tabs button.on{background:rgba(232,200,138,.18);border-color:rgba(232,200,138,.5);color:var(--gold)}
 .foot{margin-top:36px;font-size:12px;color:var(--dim);line-height:1.8}
 .back{display:inline-block;margin-top:14px;color:var(--gold);text-decoration:none;font-size:13px}
 @media(max-width:600px){body{padding:20px 14px 50px}.cal{gap:3px}.cal .day{font-size:10px}}
@@ -45,7 +48,12 @@ h2{font-size:13px;font-weight:500;letter-spacing:.1em;color:var(--dim);margin:30
 <h2 id="t-live">此刻同在</h2>
 <div class="cards" id="live"></div>
 
-<h2 id="t-today">今日 24 时段（到访人次）</h2>
+<h2 id="t-today">今日 24 时段</h2>
+<div class="tabs" id="tabs">
+<button data-m="visits" class="on">到访人次</button>
+<button data-m="avg">平均同时在线</button>
+<button data-m="peak">峰值同时在线</button>
+</div>
 <div class="heat" id="heat"></div>
 <div class="hlabels" id="hlabels"></div>
 <div class="legend" id="legend-today"><span id="t-total"></span></div>
@@ -103,8 +111,27 @@ function renderLive(rooms){
   });
   var cd=el('div','card');cd.appendChild(el('div','n',String(sum)));cd.appendChild(el('div','t',T.total));box.appendChild(cd);
 }
+var heatMode='visits';
+var lastVisits=null;
+document.getElementById('tabs').addEventListener('click',function(e){
+  var b=e.target&&e.target.closest?e.target.closest('button'):null;
+  if(!b)return;
+  heatMode=b.getAttribute('data-m')||'visits';
+  var bs=this.querySelectorAll('button');
+  for(var i=0;i<bs.length;i++)bs[i].className=bs[i]===b?'on':'';
+  renderToday(lastVisits);
+});
 function renderToday(v){
-  var h=v&&Array.isArray(v.h)?v.h:Array(24).fill(0);
+  lastVisits=v;
+  var h;
+  if(heatMode==='avg'){
+    var o=(v&&v.o)||[],nn=(v&&v.n)||[];
+    h=o.map(function(x,i){return nn[i]?Math.round(x/nn[i]*10)/10:0;});
+  }else if(heatMode==='peak'){
+    h=(v&&v.p)||[];
+  }else{
+    h=(v&&Array.isArray(v.h))?v.h:Array(24).fill(0);
+  }
   var mx=Math.max.apply(null,h.concat([1]));
   var heat=document.getElementById('heat');heat.innerHTML='';
   var hl=document.getElementById('hlabels');hl.innerHTML='';
@@ -116,7 +143,8 @@ function renderToday(v){
     heat.appendChild(b);
     var s=el('span','',i%3===0?String(i):'');hl.appendChild(s);
   }
-  document.getElementById('t-total').textContent=T.todayV+' · '+((v&&v.total)||0)+' '+T.visits;
+  var label=heatMode==='avg'?(Q==='zh'?'平均同时在线':Q==='ko'?'평균 동시 접속':'Avg. concurrent'):heatMode==='peak'?(Q==='zh'?'峰值同时在线':Q==='ko'?'최대 동시 접속':'Peak concurrent'):(Q==='zh'?'到访人次':Q==='ko'?'방문 수':'Visits');
+  document.getElementById('t-total').textContent=label+' · '+(h.reduce(function(a,b){return a+b;},0).toFixed(heatMode==='avg'?1:0));
 }
 function renderCal(days,today){
   var cal=document.getElementById('cal');cal.innerHTML='';

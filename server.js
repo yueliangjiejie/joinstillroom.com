@@ -86,16 +86,32 @@ function visitDateKey(d) {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 visitsToday.date = visitDateKey();
+sampleOnline();
 function recordVisit() {
   const tk = visitDateKey();
   if (visitsToday.date !== tk) {
     visitsArchive.push(visitsToday);
     visitsArchive = visitsArchive.filter(d => d && d.date && d.date >= visitDateKey(new Date(Date.now() - 90 * 86400000)));
     if (visitsArchive.length > 90) visitsArchive = visitsArchive.slice(-90);
-    visitsToday = { date: tk, h: Array(24).fill(0), total: 0 };
+    visitsToday = { date: tk, h: Array(24).fill(0), total: 0, o: Array(24).fill(0), n: Array(24).fill(0), p: Array(24).fill(0) };
   }
   visitsToday.h[new Date().getHours()]++;
   visitsToday.total++;
+}
+// 同时在线采样（v39.1）：每 5 分钟记一次全房间连接数（与 DO 版同构，含 0 样本）
+function countOnline() {
+  let c = 0;
+  for (const r of ROOMS) for (const inst of Object.values(state[r.id].instances)) c += Object.keys(inst).length;
+  return c;
+}
+function sampleOnline() {
+  if (!visitsToday.o) visitsToday.o = Array(24).fill(0);
+  if (!visitsToday.n) visitsToday.n = Array(24).fill(0);
+  if (!visitsToday.p) visitsToday.p = Array(24).fill(0);
+  const c = countOnline(), h = new Date().getHours();
+  visitsToday.o[h] += c;
+  visitsToday.n[h]++;
+  if (c > visitsToday.p[h]) visitsToday.p[h] = c;
 }
 function apiVisits() {
   return { today: visitsToday, days: visitsArchive.slice(-60) };
@@ -119,6 +135,7 @@ function saveMerit() {
   } catch (e) { /* best effort */ }
 }
 setInterval(saveMerit, 60000).unref();
+setInterval(() => { try { if (new Date().getMinutes() % 5 === 0) sampleOnline(); } catch (e) {} }, 60000).unref();
 for (const SIG of ['SIGINT', 'SIGTERM']) {
   process.on(SIG, () => { saveMerit(); process.exit(0); });
 }
