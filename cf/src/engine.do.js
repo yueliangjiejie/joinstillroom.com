@@ -93,6 +93,9 @@ export class Engine {
   recordVisit() {
     const tk = this.todayKey();
     if (!this.visits || this.visits.date !== tk) this.visits = { date: tk, h: Array(24).fill(0), total: 0, o: Array(24).fill(0), n: Array(24).fill(0), p: Array(24).fill(0) };
+    if (!this.visits.o) this.visits.o = Array(24).fill(0);
+    if (!this.visits.n) this.visits.n = Array(24).fill(0);
+    if (!this.visits.p) this.visits.p = Array(24).fill(0);
     this.visits.h[new Date().getHours()]++;
     this.visits.total++;
     this.saveSoon();
