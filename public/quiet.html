@@ -1301,30 +1301,34 @@ function buildArea(a){
     /* 茶棚：木平台 + 四柱 + 攒尖顶 + 长案 + 陶壶茶杯 + 蒸汽 + 两枚坐垫 */
     ground(x,z,new THREE.MeshStandardMaterial({map:woodTex,roughness:.95}),24);
     box(16,.35,10,0x5a4a38,x,.18,z,scene);
-    cyl(.3,.34,3.6,0x4a3b2e,x-6.5,1.8,z-3.5,scene,10);
-    cyl(.3,.34,3.6,0x4a3b2e,x+6.5,1.8,z-3.5,scene,10);
-    cyl(.3,.34,3.6,0x4a3b2e,x-6.5,1.8,z+3.5,scene,10);
-    cyl(.3,.34,3.6,0x4a3b2e,x+6.5,1.8,z+3.5,scene,10);
+    cyl(.3,.34,4.12,0x4a3b2e,x-6.5,2.06,z-3.5,scene,10);
+    cyl(.3,.34,4.12,0x4a3b2e,x+6.5,2.06,z-3.5,scene,10);
+    cyl(.3,.34,4.12,0x4a3b2e,x-6.5,2.06,z+3.5,scene,10);
+    cyl(.3,.34,4.12,0x4a3b2e,x+6.5,2.06,z+3.5,scene,10);
     /* 茶棚四坡屋面：檐口包住四柱，屋面与檐下天花连成一体。 */
     var teaRoofGeo=new THREE.BufferGeometry();
     teaRoofGeo.setAttribute('position',new THREE.Float32BufferAttribute([
-      -7.7,3.7,-4.7, 7.7,3.7,-4.7, 7.7,3.7,4.7, -7.7,3.7,4.7,
-      -2.8,4.9,0, 2.8,4.9,0
+      -7.7,4.2,-4.7, 7.7,4.2,-4.7, 7.7,4.2,4.7, -7.7,4.2,4.7,
+      -2.8,5.55,0, 2.8,5.55,0
     ],3));
     teaRoofGeo.setIndex([0,1,5,0,5,4, 3,2,5,3,5,4, 0,4,3, 1,2,5]);
     teaRoofGeo.computeVertexNormals();
     var teaRoof=new THREE.Mesh(teaRoofGeo,M(0x3b4750,{side:THREE.DoubleSide,flatShading:true}));
     teaRoof.position.set(x,0,z);teaRoof.castShadow=true;teaRoof.receiveShadow=true;scene.add(teaRoof);
-    box(15.4,.12,9.4,0x4a3b2e,x,3.64,z,scene);
+    box(15.4,.12,9.4,0x4a3b2e,x,4.13,z,scene);
+    box(15.4,.14,.16,0x28363a,x,4.14,z-4.7,scene);
+    box(15.4,.14,.16,0x28363a,x,4.14,z+4.7,scene);
+    box(.16,.14,9.4,0x28363a,x-7.7,4.14,z,scene);
+    box(.16,.14,9.4,0x28363a,x+7.7,4.14,z,scene);
     import('./vendor/loaders/GLTFLoader.js').then(function(mod){
       new mod.GLTFLoader().load('/assets/models/gj7-roof-ridge.glb',function(gltf){
         var ridge=gltf.scene,s=5.6/12.588;
-        ridge.scale.set(s,s,s);ridge.position.set(x,4.87,z);
+        ridge.scale.set(s,s,s);ridge.position.set(x,5.52,z);
         ridge.traverse(function(o){if(o.isMesh){o.material=M(0x626568,{roughness:.86});o.castShadow=true;}});
         scene.add(ridge);
       },undefined,function(err){console.warn('Tea roof ridge unavailable:',err);});
     }).catch(function(err){console.warn('Tea roof loader unavailable:',err);});
-    hangLantern(x,3.85,z-3.0);
+    hangLantern(x,4.32,z-3.0);
     box(9,.18,1.6,0x6b5843,x,.95,z,scene);
     cyl(.09,.11,.75,0x4a3b2e,x-4,.55,z,scene,8);
     cyl(.09,.11,.75,0x4a3b2e,x+4,.55,z,scene,8);
@@ -1430,7 +1434,7 @@ areaSign(1.8,-71.5,'兰园');
 areaSign(65.2,-7.6,'竹园');
 areaSign(-62.2,-7.5,'天池');
 areaSign(0,56.5,'望江台');
-areaSign(-64,-57.2,'茶棚');
+areaSign(-71.8,-57.2,'茶棚');
 /* 修心典故旗（西游记文学意象，竖排两句，风中轻摆） */
 storyFlag(5.6,-7.4,'灵台方寸山','斜月三星洞');
 storyFlag(3.8,-71.5,'八戒之戒','戒在自心');
@@ -1438,7 +1442,7 @@ storyFlag(67.2,-7.6,'心猿意马','坐下便安');
 storyFlag(-60.2,-7.5,'定海神针','原为定心');
 storyFlag(2.0,56.5,'不必远行','此心安处');
 for(var mtn=0;mtn<12;mtn++){
-  if(mtn===7)continue; /* 茶棚正后方的远山会被看成悬空的第二层屋顶。 */
+  if(mtn>=5&&mtn<=8)continue; /* 茶棚南侧远山从斜视角会像悬空的第二层屋顶。 */
   var ang=mtn/12*Math.PI*2;
   lowHill(Math.sin(ang)*140,Math.cos(ang)*140,20+Math.random()*8,16+Math.random()*8,0x465b5e);
 }
@@ -1866,7 +1870,7 @@ function pickPaint(ci){
 buildWall();
 
 /* ── 白龙马：静立陪伴，随区域换位，轻点有回应（甩尾+轻嘶） ── */
-var HORSE_SPOT={courtyard:[-7,5],hall:[0,2.4],bamboo:[0,2.4],stream:[1.6,2.4],terrace:[0,2.4],tea:[0,4.8]};
+var HORSE_SPOT={courtyard:[-7,5],hall:[0,2.4],bamboo:[0,2.4],stream:[1.6,2.4],terrace:[0,2.4],tea:[8.5,4.8]};
 var horse=null,horseSwishT=-9;
 function makeHorse(){
   var g=new THREE.Group();
@@ -2367,6 +2371,7 @@ function advanceWalkRoute(){
   walkWaypoint=null;
   if(walkDestArea){
     area=walkDestArea;walkDestArea=null;closeAll();
+    var horseSpot=HORSE_SPOT[area.id];if(horse&&horseSpot)horse.position.set(area.x+horseSpot[0],0,area.z+horseSpot[1]);
     selfV.x=Math.max(0,Math.min(1,(g.position.x-area.x)/21+.5));
     selfV.y=Math.max(0,Math.min(1,area.id==='courtyard'?(g.position.z-area.z-1)/32+.5:(g.position.z-area.z+1)/12+.5));
     selfV.wx=g.position.x;selfV.wz=g.position.z;
