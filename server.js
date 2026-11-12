@@ -443,7 +443,7 @@ function createVisitor(instance) {
 }
 
 function stripVisitor(v) {
-  return { id: v.id, name: v.name, color: v.color, x: v.x, y: v.y, pose: v.pose };
+  return { id: v.id, name: v.name, color: v.color, x: v.x, y: v.y, wx: v.wx, wz: v.wz, pose: v.pose };
 }
 
 // ── Instance selection (HOW step 3) ────────────────────────────
@@ -778,12 +778,16 @@ wss.on('connection', (ws, req) => {
       case 'move':
         if (typeof msg.x !== 'number' || typeof msg.y !== 'number' ||
             !isFinite(msg.x) || !isFinite(msg.y)) return;
+        if ((msg.wx !== undefined || msg.wz !== undefined) &&
+            (typeof msg.wx !== 'number' || typeof msg.wz !== 'number' ||
+             !isFinite(msg.wx) || !isFinite(msg.wz) || Math.abs(msg.wx) > 160 || Math.abs(msg.wz) > 160)) return;
         if (now - v.lastMove < 100) return;
         v.x = Math.max(0, Math.min(1, msg.x));
         v.y = Math.max(0, Math.min(1, msg.y));
+        v.wx = msg.wx; v.wz = msg.wz;
         v.pose = 'stand';
         v.lastMove = now;
-        relay(inst, v, { t: 'move', id: v.id, x: v.x, y: v.y });
+        relay(inst, v, { t: 'move', id: v.id, x: v.x, y: v.y, wx: v.wx, wz: v.wz });
         break;
 
       case 'act': {

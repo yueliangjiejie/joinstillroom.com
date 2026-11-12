@@ -214,7 +214,7 @@ export class Engine {
     } while (used.has(name));
     return { id: 'v' + WAKE + '-' + vid + '-' + ip.length, name, color: COLORS[(Math.random() * COLORS.length) | 0], x: 0.15 + Math.random() * 0.70, y: 0.45 + Math.random() * 0.45, pose: 'stand' };
   }
-  strip(v) { return { id: v.id, name: v.name, color: v.color, x: v.x, y: v.y, pose: v.pose }; }
+  strip(v) { return { id: v.id, name: v.name, color: v.color, x: v.x, y: v.y, wx: v.wx, wz: v.wz, pose: v.pose }; }
   relay(roomId, instN, sender, s) { for (const o of this.socksOf(roomId, instN, true)) { if (o !== sender) { try { o.send(s); } catch (e) {} } } }
   broadcastAll(s) { for (const o of this.ctx.getWebSockets()) { try { o.send(s); } catch (e) {} } }
 
@@ -236,9 +236,12 @@ export class Engine {
     switch (msg.t) {
       case 'move':
         if (typeof msg.x !== 'number' || typeof msg.y !== 'number' || !isFinite(msg.x) || !isFinite(msg.y)) return;
+        if ((msg.wx !== undefined || msg.wz !== undefined) &&
+            (typeof msg.wx !== 'number' || typeof msg.wz !== 'number' || !isFinite(msg.wx) || !isFinite(msg.wz) || Math.abs(msg.wx) > 160 || Math.abs(msg.wz) > 160)) return;
         if (now - m.lastMove < 100) return;
         v.x = Math.max(0, Math.min(1, msg.x)); v.y = Math.max(0, Math.min(1, msg.y)); v.pose = 'stand'; m.lastMove = now;
-        this.relay(m.room, m.inst, ws, JSON.stringify({ t: 'move', id: v.id, x: v.x, y: v.y }));
+        v.wx = msg.wx; v.wz = msg.wz;
+        this.relay(m.room, m.inst, ws, JSON.stringify({ t: 'move', id: v.id, x: v.x, y: v.y, wx: v.wx, wz: v.wz }));
         this.sync(ws, m);
         break;
       case 'act': {

@@ -273,6 +273,15 @@ async function main() {
     const moveB = await wsMessage(B, 3000);
     check('B gets move', moveB.t === 'move');
     check('move x clamped to 1', moveB.x === 1);
+    await sleep(130);
+    A.send(JSON.stringify({ t: 'move', x: 0.2, y: 0.4, wx: -61.5, wz: 10 }));
+    const worldMoveB = await wsMessage(B, 3000);
+    check('world position reaches peer', worldMoveB.t === 'move' && worldMoveB.wx === -61.5 && worldMoveB.wz === 10);
+    await sleep(130);
+    A.send(JSON.stringify({ t: 'move', x: 0.2, y: 0.4, wx: 999, wz: 10 }));
+    A.send(JSON.stringify({ t: 'act', a: 'greet' }));
+    const afterBadWorld = await wsMessage(B, 3000);
+    check('out of bounds world move dropped', afterBadWorld.t === 'act' && afterBadWorld.a === 'greet');
 
     // C joins instance 0
     console.log('\n--- C joins inst 0 ---');
@@ -280,6 +289,7 @@ async function main() {
     const welcomeC = await wsMessage(C);
     check('C welcome inst 0', welcomeC.inst === 0);
     check('C welcome peers has 2', welcomeC.peers && welcomeC.peers.length === 2);
+    check('late join sees world position', welcomeC.peers.some(p => p.id === welcomeA.self.id && p.wx === -61.5 && p.wz === 10));
 
     // D joins instance 1 (inst 0 is full with CAP=3)
     console.log('\n--- D joins inst 1 ---');
