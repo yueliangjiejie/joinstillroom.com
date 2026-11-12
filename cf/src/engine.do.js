@@ -97,6 +97,8 @@ export class Engine {
     this.saveSoon();
   }
   async apiVisits() {
+    await this.load();
+    if (!this.visits) this.visits = { date: this.todayKey(), h: Array(24).fill(0), total: 0 };
     const days = [];
     try {
       const list = await this.ctx.storage.list({ prefix: 'v:' });
@@ -146,7 +148,7 @@ export class Engine {
     await this.ctx.storage.setAlarm(Date.now() + 60000);
   }
 
-  fetch(req) {
+  async fetch(req) {
     const u = new URL(req.url);
     if (u.pathname === '/ws') return this.handleWs(req, u);
     const p = u.pathname;
