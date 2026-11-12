@@ -48,7 +48,7 @@ h2{font-size:13px;font-weight:500;letter-spacing:.1em;color:var(--dim);margin:30
 </head>
 <body>
 <div class="wrap">
-<h1>到访日历</h1>
+<h1 id="h1"></h1>
 <p class="sub" id="sub">一座不说话的安静房间的到访记录。按天与时段，仅计数、不含任何身份信息。</p>
 
 <h2 id="t-live">此刻同在</h2>
@@ -56,9 +56,9 @@ h2{font-size:13px;font-weight:500;letter-spacing:.1em;color:var(--dim);margin:30
 
 <h2 id="t-today">今日 24 时段</h2>
 <div class="tabs" id="tabs">
-<button data-m="visits" class="on">到访人次</button>
-<button data-m="avg">平均同时在线</button>
-<button data-m="peak">峰值同时在线</button>
+<button data-m="visits" class="on"></button>
+<button data-m="avg"></button>
+<button data-m="peak"></button>
 </div>
 <div class="heat" id="heat"></div>
 <div class="hlabels" id="hlabels"></div>
@@ -86,23 +86,33 @@ h2{font-size:13px;font-weight:500;letter-spacing:.1em;color:var(--dim);margin:30
 var Q=new URLSearchParams(location.search).get('lang')||'';
 if(!Q){var al=(navigator.language||'').toLowerCase();Q=al.indexOf('zh')===0?'zh':al.indexOf('ko')===0?'ko':'en';}
 var T={
- zh:{sub:'一座不说话的安静房间的到访记录。按天与时段，仅计数、不含任何身份信息。',live:'此刻同在',today:'今日 24 时段（到访人次）',cal:'近 60 天',less:'少',more:'多',
+ zh:{title:'方寸之间 · 到访日历',h1:'到访日历',sub:'一座不说话的安静房间的到访记录。按天与时段，仅计数、不含任何身份信息。',live:'此刻同在',today:'今日 24 时段',cal:'近 60 天',less:'少',more:'多',
    rooms:{lotus:'晨光间',pine:'林间',cloud:'水畔'},total:'合计',visits:'人次',todayV:'今日人次',
+   tabs:{visits:'到访人次',avg:'平均同时在线',peak:'峰值同时在线'},
    wdays:['日','一','二','三','四','五','六'],foot:'本作品为虚拟文化空间，场景取材自南宁青秀山风景区与山中寺院（观音禅寺）公开资料，与景区及寺院官方无关。计数为连接人次：同一访客刷新或多开会重复计入，可能略高于实际人数。',back:'← 回到房间'},
- en:{sub:'Visit records of a quiet room where nobody talks. By day and hour, counts only, no identity data.',live:'Right now',today:'Today by hour (visits)',cal:'Last 60 days',less:'Less',more:'More',
+ en:{title:'Stillroom · Visit calendar',h1:'Visit calendar',sub:'Visit records of a quiet room where nobody talks. By day and hour, counts only, no identity data.',live:'Right now',today:'Today by hour',cal:'Last 60 days',less:'Less',more:'More',
    rooms:{lotus:'Lotus Hall',pine:'Pine Hall',cloud:'Cloud Hall'},total:'Total',visits:'visits',todayV:'Visits today',
+   tabs:{visits:'Visits',avg:'Avg. concurrent',peak:'Peak concurrent'},
    wdays:['Su','Mo','Tu','We','Th','Fr','Sa'],foot:'A virtual cultural space inspired by public materials about Qingxiu Mountain in Nanning and the Guanyin Temple on its grounds. Counts are connections: refreshes and extra tabs count again, so numbers may exceed actual visitors.',back:'← Back to the room'},
- ko:{sub:'말이 없는 조용한 방의 방문 기록. 날짜와 시간대별, 계수만 포함되며 신원 정보는 없습니다.',live:'지금 함께',today:'오늘 24시간 (방문 수)',cal:'최근 60일',less:'적음',more:'많음',
+ ko:{title:'고요한 방 · 방문 달력',h1:'방문 달력',sub:'말이 없는 조용한 방의 방문 기록. 날짜와 시간대별, 계수만 포함되며 신원 정보는 없습니다.',live:'지금 함께',today:'오늘 24시간',cal:'최근 60일',less:'적음',more:'많음',
    rooms:{lotus:'아침빛 방',pine:'숲 방',cloud:'물가 방'},total:'합계',visits:'명',todayV:'오늘 방문',
+   tabs:{visits:'방문 수',avg:'평균 동시 접속',peak:'최대 동시 접속'},
    wdays:['일','월','화','수','목','금','토'],foot:'본 작품은 난닝 칭슈산과 그 산중 관음선사의 공개 자료에서 영감을 얻은 가상 문화 공간입니다. 계수는 연결 기준: 새로고침과 추가 탭도 재계산되어 실제 인원보다 많을 수 있습니다.',back:'← 방으로 돌아가기'}
 }[Q]||T_EN_FALLBACK||{};
 var T_EN={sub:'Visit records of a quiet room where nobody talks. By day and hour, counts only, no identity data.',live:'Right now',today:'Today by hour (visits)',cal:'Last 60 days',less:'Less',more:'More',rooms:{lotus:'Lotus Hall',pine:'Pine Hall',cloud:'Cloud Hall'},total:'Total',visits:'visits',todayV:'Visits today',wdays:['Su','Mo','Tu','We','Th','Fr','Sa'],foot:'',back:'← Back to the room'};
 if(!T.sub)T=T_EN;
+document.getElementById('h1').textContent=T.h1;
+document.title=T.title;
 document.getElementById('sub').textContent=T.sub;
 document.getElementById('t-live').textContent=T.live;
 document.getElementById('t-today').textContent=T.today;
 document.getElementById('t-cal').textContent=T.cal;
 document.getElementById('t-country').textContent=Q==='zh'?'到访国家 / 地区':Q==='ko'?'방문 국가 / 지역':'Visitors by country';
+var tabBtns=document.getElementById('tabs').querySelectorAll('button');
+for(var tb=0;tb<tabBtns.length;tb++){
+  var mkey=tabBtns[tb].getAttribute('data-m');
+  tabBtns[tb].textContent=(T.tabs&&T.tabs[mkey])||mkey;
+}
 document.getElementById('t-less').textContent=T.less;
 document.getElementById('t-more').textContent=T.more;
 document.getElementById('foot').innerHTML=T.foot;
@@ -153,7 +163,7 @@ function renderToday(v){
     heat.appendChild(b);
     var s=el('span','',i%3===0?String(i):'');hl.appendChild(s);
   }
-  var label=heatMode==='avg'?(Q==='zh'?'平均同时在线':Q==='ko'?'평균 동시 접속':'Avg. concurrent'):heatMode==='peak'?(Q==='zh'?'峰值同时在线':Q==='ko'?'최대 동시 접속':'Peak concurrent'):(Q==='zh'?'到访人次':Q==='ko'?'방문 수':'Visits');
+  var label=(T.tabs&&T.tabs[heatMode])||heatMode;
   document.getElementById('t-total').textContent=label+' · '+(h.reduce(function(a,b){return a+b;},0).toFixed(heatMode==='avg'?1:0));
 }
 function flagOf(cc){
