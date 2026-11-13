@@ -123,7 +123,9 @@ export class Engine {
     this.visits.total++;
     const cc = (country && /^[A-Z]{2}$/.test(country)) ? country : 'ZZ';
     this.visits.c[cc] = (this.visits.c[cc] || 0) + 1;
-    this.saveSoon();
+    /* join 立即落盘（v39.7）：saveSoon 的 5s 防抖在 deploy 驱逐/休眠窗口内会丢最后几次计数——
+       join 频率低，写放大可忽略，换掉防抖 */
+    try { this.flushNow(); } catch (e) {}
   }
   // 同时在线采样：alarm 每分钟触发，每 5 分钟记一次全房间连接数（休眠唤醒也执行，无人时记 0）
   sampleOnline() {
