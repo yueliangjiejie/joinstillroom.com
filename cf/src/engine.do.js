@@ -174,6 +174,7 @@ export class Engine {
     await this.load();
     this.ensureTodayVisits();
     this.sampleOnline(); /* 查询即采样：/stats 30s 轮询 → 在线曲线准实时 */
+    try { await this.flushNow(); } catch (e) {} /* 读前对齐：任何实例响应查询都以存储合并值为准（多实例隔离期显示一致） */
     const days = [];
     try {
       const list = await this.ctx.storage.list({ prefix: 'v:' });
