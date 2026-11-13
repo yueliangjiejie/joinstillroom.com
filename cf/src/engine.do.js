@@ -111,21 +111,18 @@ export class Engine {
     if (!this.visits.c) this.visits.c = {};
     if (!this.visits.o) { this.visits.o = Array(24).fill(0); this.visits.n = Array(24).fill(0); this.visits.p = Array(24).fill(0); }
   }
-  recordVisit(country) {
+  /* join 计数 + 持久化（await 语义由调用方保证：handleWs await 本函数）。
+     11-13 全天计数归零根因：fire-and-forget 的 flushNow 在 handleWs 返回后、DO 休眠时被中止，
+     persist 未写入 → 下次唤醒从旧 persist 恢复 → 计数回滚。Workers 只保证被 await 的 promise 完成。 */
+  async recordVisit(country) {
     const tk = this.todayKey();
     if (!this.visits || this.visits.date !== tk) this.ensureTodayVisits();
     else { if (!this.visits.c) this.visits.c = {}; if (!this.visits.o) { this.visits.o = Array(24).fill(0); this.visits.n = Array(24).fill(0); this.visits.p = Array(24).fill(0); } }
-    if (!this.visits.o) this.visits.o = Array(24).fill(0);
-    if (!this.visits.n) this.visits.n = Array(24).fill(0);
-    if (!this.visits.p) this.visits.p = Array(24).fill(0);
-    if (!this.visits.c) this.visits.c = {};
     this.visits.h[new Date().getHours()]++;
     this.visits.total++;
     const cc = (country && /^[A-Z]{2}$/.test(country)) ? country : 'ZZ';
     this.visits.c[cc] = (this.visits.c[cc] || 0) + 1;
-    /* join 立即落盘（v39.7）：saveSoon 的 5s 防抖在 deploy 驱逐/休眠窗口内会丢最后几次计数——
-       join 频率低，写放大可忽略，换掉防抖 */
-    try { this.flushNow(); } catch (e) {}
+    try { await this.flushNow(); } catch (e) {}
   }
   // 同时在线采样：alarm 每分钟触发，每 5 分钟记一次全房间连接数（休眠唤醒也执行，无人时记 0）
   sampleOnline() {
@@ -140,7 +137,8 @@ export class Engine {
   }
   async apiVisits() {
     await this.load();
-    if (!this.visits) this.visits = { date: this.todayKey(), h: Array(24).fill(0), total: 0 };
+    this.ensureTodayVisits();
+    this.sampleOnline(); /* 查询即采样：/stats 30s 轮询 → 在线曲线准实时 */
     const days = [];
     try {
       const list = await this.ctx.storage.list({ prefix: 'v:' });
@@ -174,21 +172,27 @@ export class Engine {
   }
 
   async alarm() {
-    const d = new Date();
-    const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-    if (CHIME_TIMES.indexOf(hm) >= 0) {
-      let k = 'chime-' + d.toDateString() + '-' + hm;
-      const sent = await this.ctx.storage.get(k);
-      if (!sent) {
-        await this.ctx.storage.set(k, 1);
-        this.broadcastAll(JSON.stringify({ t: 'chime' }));
+    try {
+      const d = new Date();
+      const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      if (CHIME_TIMES.indexOf(hm) >= 0) {
+        let k = 'chime-' + d.toDateString() + '-' + hm;
+        const sent = await this.ctx.storage.get(k);
+        if (!sent) {
+          await this.ctx.storage.set(k, 1);
+          this.broadcastAll(JSON.stringify({ t: 'chime' }));
+        }
       }
+      if (d.getMinutes() % 5 === 0) this.sampleOnline();
+      if (this.saveT) { clearTimeout(this.saveT); this.saveT = 0; }
+      await this.rollVisitsArchive();
+      await this.flushNow();
+    } catch (e) {}
+    finally {
+      /* 保链：无论上面抛什么，下一分钟的 alarm 必须挂上——链一断，
+         每分钟的兜底 flush 与跨天归档全部停摆（11-12 归档缺失的共因） */
+      try { await this.ctx.storage.setAlarm(Date.now() + 60000); } catch (e) {}
     }
-    if (d.getMinutes() % 5 === 0) this.sampleOnline();
-    if (this.saveT) { clearTimeout(this.saveT); this.saveT = 0; }
-    await this.rollVisitsArchive();
-    await this.flushNow();
-    await this.ctx.storage.setAlarm(Date.now() + 60000);
   }
 
   async fetch(req) {
@@ -287,7 +291,7 @@ export class Engine {
       if (o !== ws) { const om = this.metaOf(o); if (om) peers.push(this.strip(om.v)); }
     }
     ws.send(JSON.stringify({ t: 'welcome', self: this.strip(v), peers, room: roomId, inst, cap: CAP, merit: rs.merit }));
-    this.recordVisit(req.cf && req.cf.country);
+    await this.recordVisit(req.cf && req.cf.country);
     this.relay(roomId, inst, ws, JSON.stringify({ t: 'join', peer: this.strip(v) }));
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
