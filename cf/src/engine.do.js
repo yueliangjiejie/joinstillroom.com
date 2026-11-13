@@ -31,6 +31,9 @@ let WALL_MILES = '100,500,1000'.split(',').map(Number);
 // 隔离体唤醒后从 1 重新计数会撞 id，掺入唤醒时刻保证跨唤醒唯一
 const WAKE = Date.now().toString(36);
 let vid = 0;
+/* visits-core：计数/合并纯函数（cf/test/test-visits-core.mjs 对抗测试覆盖，
+   2026-11-13 三次回滚事故后所有写路径必须经 mergeVisits） */
+import { mergeVisits } from './visits-core.js';
 
 export class Engine {
   constructor(state, env) {
@@ -84,36 +87,14 @@ export class Engine {
     if (this.saveT) return;
     this.saveT = setTimeout(() => { this.saveT = 0; this.flushNow(); }, 5000);
   }
-  // 休眠会丢 setTimeout——alarm 每分钟兜底 flush，落盘窗口 ≤60s
-  /* 增量合并写（v39.8 根治）：deploy 过渡期新旧 DO 实例并存，全量覆盖写会让旧实例的过期
-     内存态回滚新实例的计数（11-13 三次回滚实验确诊）。改为：读存储现值 → 加本实例增量 → 写回。
-     join/采样只增不减，多实例并发写也只会多计不会丢。 */
-  static _vmerge(pv, cur, base) {
-    const r = { date: cur.date, h: cur.h.slice(), total: cur.total, o: (cur.o || Array(24).fill(0)).slice(), n: (cur.n || Array(24).fill(0)).slice(), p: (cur.p || Array(24).fill(0)).slice(), c: Object.assign({}, cur.c) };
-    if (!pv || pv.date !== cur.date) return r; /* 存储无当天数据（或跨天）→ 本实例值即基准 */
-    const b = (base && base.date === cur.date) ? base : null;
-    for (let i = 0; i < 24; i++) {
-      const dh = b ? cur.h[i] - b.h[i] : 0;
-      const do_ = (b && b.o) ? (cur.o[i] - b.o[i]) : 0;
-      const dn = (b && b.n) ? (cur.n[i] - b.n[i]) : 0;
-      r.h[i] = Math.max(cur.h[i], pv.h[i] + Math.max(0, dh));
-      r.o[i] = Math.max(cur.o[i], (pv.o ? pv.o[i] : 0) + Math.max(0, do_));
-      r.n[i] = Math.max(cur.n[i], (pv.n ? pv.n[i] : 0) + Math.max(0, dn));
-      r.p[i] = Math.max(cur.p[i], pv.p ? pv.p[i] : 0);
-    }
-    const dTotal = b ? Math.max(0, cur.total - b.total) : 0;
-    r.total = Math.max(cur.total, (pv.total || 0) + dTotal);
-    for (const k in r.c) r.c[k] = Math.max(cur.c[k], (pv.c && pv.c[k]) || 0);
-    for (const k in (pv.c || {})) if (!(k in r.c)) r.c[k] = pv.c[k];
-    return r;
-  }
+  /* 增量合并写（v39.9）：合并语义在 visits-core.js（对抗测试覆盖），Engine 只做读-合并-写编排 */
   async flushNow() {
     try {
       this.ensureTodayVisits();
       const merit = {}; ROOMS.forEach(r => merit[r.id] = this.rooms[r.id].merit);
       let p = {};
       try { p = (await this.ctx.storage.get('persist')) || {}; } catch (e) {}
-      const merged = Engine._vmerge(p.visits, this.visits, this._vbase);
+      const merged = mergeVisits(p.visits, this.visits, this._vbase);
       if (p.visits && p.visits.date && p.visits.date !== merged.date) {
         try { await this.ctx.storage.put('v:' + p.visits.date, p.visits); } catch (e) {}
       }
@@ -183,6 +164,15 @@ export class Engine {
       }
     } catch (e) {}
     days.sort((a, b) => a.date < b.date ? -1 : 1);
+    if (debug === 'archive') {
+      const arch = [];
+      try {
+        const list = await this.ctx.storage.list({ prefix: 'v:' });
+        for (const [k, v] of list) arch.push({ k, date: v && v.date, total: v && v.total, h: v && v.h });
+      } catch (e) {}
+      const p0 = await this.ctx.storage.get('persist');
+      return { arch, persist: p0 && p0.visits };
+    }
     if (debug) {
       const p = await this.ctx.storage.get('persist');
       return { today: this.visits, days: days.slice(-60), since: '2026-11-13', _mem: this.visits, _persistVisits: p && p.visits, _alarm: await this.ctx.storage.getAlarm(), _persistKeys: JSON.stringify(p && Object.keys(p)) };

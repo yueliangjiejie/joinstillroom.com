@@ -1,0 +1,92 @@
+/* 对抗性测试：11-13 三次回滚事故的最小复现全部固化为用例。
+   运行：node cf/test/test-visits-core.mjs */
+import { emptyVisits, snapshotVisits, mergeVisits, staleDay } from '../src/visits-core.js';
+
+let passed = 0, failed = 0;
+function check(name, cond) {
+  if (cond) { passed++; console.log('PASS:', name); }
+  else { failed++; console.log('FAIL:', name); }
+}
+
+/* ── 用例 1：单实例正常累积 ── */
+{
+  const v = emptyVisits('2026-11-13');
+  v.h[10]++; v.total++; v.c.KR = 1;
+  const m = mergeVisits(null, v, null);
+  check('1a 首次 flush 全量写', m.total === 1 && m.h[10] === 1 && m.c.KR === 1);
+  const base = snapshotVisits(m);
+  v.h[10]++; v.total++; v.c.KR = 2;
+  const m2 = mergeVisits(m, v, base);
+  check('1b 增量累加', m2.total === 2 && m2.h[10] === 2);
+}
+
+/* ── 用例 2：事故复现 A——旧实例（无增量）覆盖新实例已写值 ──
+   实例 B 内存还是 total=0（没收到 join），base=null，它 flush 时不得抹掉实例 A 已写的 total=1 */
+{
+  const a = emptyVisits('2026-11-13');
+  a.h[14]++; a.total++; a.c.CN = 1;
+  const persisted = mergeVisits(null, a, null); // 实例 A 已写入存储
+  const b = emptyVisits('2026-11-13');          // 实例 B：一无所知的旧实例
+  const m = mergeVisits(persisted, b, null);    // B 全量覆盖写 → 事故现场
+  check('2a 旧实例空状态不得回滚存储（当日 total≥1）', m.total >= 1);
+  check('2b 小时桶不得回滚', m.h[14] >= 1);
+  check('2c 国家不得丢失', (m.c.CN || 0) >= 1);
+}
+
+/* ── 用例 3：事故复现 B——两实例各自有增量（真并发）── */
+{
+  const a = emptyVisits('2026-11-13');
+  a.h[14] += 2; a.total += 2; a.c.KR = 2;
+  const persisted = mergeVisits(null, a, null);
+  const b = emptyVisits('2026-11-13');
+  b.h[14]++; b.total++; b.c.KR = 1; b.c.US = 1; // B 自己也 join 了 1 次
+  const m = mergeVisits(persisted, b, null);    // B 无 base → 逐项 max（保守）
+  check('3a 并发增量不丢（取 max 保守）', m.total >= 2 && m.h[14] >= 2);
+  check('3b 国家并集', (m.c.KR || 0) >= 2 && (m.c.US || 0) >= 1);
+}
+
+/* ── 用例 4：带 base 的正确增量叠加（正常路径）── */
+{
+  const persisted = emptyVisits('2026-11-13'); persisted.h[14] = 5; persisted.total = 5; persisted.c.KR = 5;
+  const mem = emptyVisits('2026-11-13'); mem.h[14] = 7; mem.total = 7; mem.c.KR = 7; // 本实例又 +2
+  const base = emptyVisits('2026-11-13'); base.h[14] = 5; base.total = 5; base.c.KR = 5;
+  const m = mergeVisits(persisted, mem, base);
+  check('4a delta 叠加', m.total === 7 && m.h[14] === 7);
+  // 存储被别的实例推进到 10，本实例 +2 → 12
+  const persisted2 = emptyVisits('2026-11-13'); persisted2.h[14] = 10; persisted2.total = 10; persisted2.c.KR = 10;
+  const m2 = mergeVisits(persisted2, mem, base);
+  check('4b 存储现值+本实例增量', m2.total === 12 && m2.h[14] === 12 && m2.c.KR === 12);
+}
+
+/* ── 用例 5：跨天——存储是昨天，内存今天 → 全量新天，昨天由调用方归档 ── */
+{
+  const pv = emptyVisits('2026-11-12'); pv.total = 9;
+  const cur = emptyVisits('2026-11-13'); cur.total = 1;
+  const m = mergeVisits(pv, cur, null);
+  check('5a 新天从本实例值开始', m.date === '2026-11-13' && m.total === 1);
+  check('5b staleDay 识别昨天', staleDay(pv, '2026-11-13') === pv && staleDay(cur, '2026-11-13') === null);
+}
+
+/* ── 用例 6：单调性 fuzz——随机序列下存储值永不回退 ── */
+{
+  let persisted = null, base = null;
+  const mem = emptyVisits('2026-11-13');
+  let prevTotal = 0, mono = true;
+  for (let step = 0; step < 500; step++) {
+    // 模拟随机 join / 采样 / 另一实例推进存储
+    if (Math.random() < 0.5) { const h = (Math.random() * 24) | 0; mem.h[h]++; mem.total++; const cc = ['KR','CN','US'][(Math.random()*3)|0]; mem.c[cc] = (mem.c[cc]||0)+1; }
+    const other = persisted ? JSON.parse(JSON.stringify(persisted)) : null;
+    if (other && Math.random() < 0.3) { other.total += 2; other.h[3] += 2; } // 别的实例也在写
+    const m = mergeVisits(other, mem, base);
+    if (m.total < prevTotal - 0.0001) mono = false;
+    prevTotal = m.total;
+    persisted = m; base = snapshotVisits(m);
+    // 内存对齐已合并值（与 DO flushNow 相同语义）
+    mem.total = m.total; mem.h = m.h.slice(); mem.c = Object.assign({}, m.c);
+  }
+  check('6 500 步随机竞写单调不减', mono);
+}
+
+console.log('---');
+console.log('visits-core: ' + passed + ' passed, ' + failed + ' failed');
+process.exit(failed ? 1 : 0);
