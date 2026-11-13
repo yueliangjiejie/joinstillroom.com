@@ -108,6 +108,15 @@ function recordVisit(country) {
   const cc = (country && /^[A-Z]{2}$/.test(country)) ? country : 'ZZ';
   visitsToday.c[cc] = (visitsToday.c[cc] || 0) + 1;
 }
+// 换天守卫（与 DO 版 ensureTodayVisits 同构）：任何写路径遇到旧天先归档再重置
+function ensureTodayVisits() {
+  const tk = visitDateKey();
+  if (visitsToday.date !== tk) {
+    if (!visitsArchive.some(d => d.date === visitsToday.date)) visitsArchive.push(visitsToday);
+    visitsArchive.sort((a, b) => a.date < b.date ? -1 : 1);
+    visitsToday = { date: tk, h: Array(24).fill(0), total: 0, o: Array(24).fill(0), n: Array(24).fill(0), p: Array(24).fill(0), c: {} };
+  }
+}
 // 同时在线采样（v39.1）：每 5 分钟记一次全房间连接数（与 DO 版同构，含 0 样本）
 function countOnline() {
   let c = 0;
@@ -115,6 +124,7 @@ function countOnline() {
   return c;
 }
 function sampleOnline() {
+  ensureTodayVisits();
   if (!visitsToday.o) visitsToday.o = Array(24).fill(0);
   if (!visitsToday.n) visitsToday.n = Array(24).fill(0);
   if (!visitsToday.p) visitsToday.p = Array(24).fill(0);

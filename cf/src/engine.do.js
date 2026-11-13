@@ -86,6 +86,7 @@ export class Engine {
   // 休眠会丢 setTimeout——alarm 每分钟兜底 flush，落盘窗口 ≤60s
   async flushNow() {
     try {
+      this.ensureTodayVisits();
       const merit = {}; ROOMS.forEach(r => merit[r.id] = this.rooms[r.id].merit);
       await this.ctx.storage.put('persist', { merit, wall: Array.from(this.wall), lamps: this.lamps, visits: this.visits });
     } catch (e) {}
@@ -96,9 +97,24 @@ export class Engine {
     const d = new Date();
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
+  /* 换天守卫（belt-and-suspenders）：同步立即重置 + 旧天异步归档补写。
+     recordVisit / sampleOnline / flushNow / alarm 四条路径共用——任一先触发旧天都安全归档，
+     杜绝静默覆盖（11-12 丢失教训）。归档 put 在同一 isolate 内先于后续 persist 写入发出，顺序有保障。 */
+  ensureTodayVisits() {
+    const tk = this.todayKey();
+    if (this.visits && this.visits.date !== tk) {
+      const old = this.visits;
+      this.visits = { date: tk, h: Array(24).fill(0), total: 0, o: Array(24).fill(0), n: Array(24).fill(0), p: Array(24).fill(0), c: {} };
+      try { this.ctx.storage.put('v:' + old.date, old).catch(() => {}); } catch (e) {}
+    }
+    if (!this.visits) this.visits = { date: tk, h: Array(24).fill(0), total: 0, o: Array(24).fill(0), n: Array(24).fill(0), p: Array(24).fill(0), c: {} };
+    if (!this.visits.c) this.visits.c = {};
+    if (!this.visits.o) { this.visits.o = Array(24).fill(0); this.visits.n = Array(24).fill(0); this.visits.p = Array(24).fill(0); }
+  }
   recordVisit(country) {
     const tk = this.todayKey();
-    if (!this.visits || this.visits.date !== tk) this.visits = { date: tk, h: Array(24).fill(0), total: 0, o: Array(24).fill(0), n: Array(24).fill(0), p: Array(24).fill(0), c: {} };
+    if (!this.visits || this.visits.date !== tk) this.ensureTodayVisits();
+    else { if (!this.visits.c) this.visits.c = {}; if (!this.visits.o) { this.visits.o = Array(24).fill(0); this.visits.n = Array(24).fill(0); this.visits.p = Array(24).fill(0); } }
     if (!this.visits.o) this.visits.o = Array(24).fill(0);
     if (!this.visits.n) this.visits.n = Array(24).fill(0);
     if (!this.visits.p) this.visits.p = Array(24).fill(0);
@@ -111,10 +127,7 @@ export class Engine {
   }
   // 同时在线采样：alarm 每分钟触发，每 5 分钟记一次全房间连接数（休眠唤醒也执行，无人时记 0）
   sampleOnline() {
-    if (!this.visits) this.visits = { date: this.todayKey(), h: Array(24).fill(0), total: 0, o: Array(24).fill(0), n: Array(24).fill(0), p: Array(24).fill(0) };
-    if (!this.visits.o) this.visits.o = Array(24).fill(0);
-    if (!this.visits.n) this.visits.n = Array(24).fill(0);
-    if (!this.visits.p) this.visits.p = Array(24).fill(0);
+    this.ensureTodayVisits();
     let c = 0;
     for (const r of ROOMS) for (let i = 0; i < MAXI; i++) c += this.socksOf(r.id, i, false).length;
     const h = new Date().getHours();
