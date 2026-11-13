@@ -65,9 +65,15 @@ export class Engine {
         p.merit && ROOMS.forEach(r => { if (typeof p.merit[r.id] === 'number') this.rooms[r.id].merit = p.merit[r.id]; });
         if (Array.isArray(p.wall)) for (let i = 0; i < p.wall.length && i < this.wall.length; i++) this.wall[i] = p.wall[i] | 0;
         if (Array.isArray(p.lamps)) this.lamps = p.lamps.filter(l => l && l.t > Date.now() - LAMP_TTL).slice(-LAMP_MAX);
-        if (p.visits && p.visits.date === this.todayKey()) this.visits = p.visits;
+        if (p.visits && p.visits.date) {
+          if (p.visits.date === this.todayKey()) this.visits = p.visits;
+          else {
+            /* 跨天休眠窗口：恢复的旧天数据先归档，再开新一天（否则被 flushNow 覆盖丢失——11-12 数据曾因此丢失） */
+            try { await this.ctx.storage.put('v:' + p.visits.date, p.visits); } catch (e) {}
+          }
+        }
       }
-      if (!this.visits) this.visits = { date: this.todayKey(), h: Array(24).fill(0), total: 0, o: Array(24).fill(0), n: Array(24).fill(0), p: Array(24).fill(0) };
+      if (!this.visits) this.visits = { date: this.todayKey(), h: Array(24).fill(0), total: 0, o: Array(24).fill(0), n: Array(24).fill(0), p: Array(24).fill(0), c: {} };
       this.sampleOnline();
     } catch (e) {}
     this.scheduleChime();

@@ -75,7 +75,14 @@ if (PERSIST) {
   } catch (e) { }
   try {
     const vv = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'visits.json'), 'utf8'));
-    if (vv && vv.date === visitsToday.date) visitsToday = vv;
+    if (vv && vv.date) {
+      if (vv.date === visitDateKey()) visitsToday = vv;
+      else {
+        /* 跨天停机窗口：旧天数据先归档（与 DO 版同构，防覆盖丢失） */
+        if (!visitsArchive.some(d => d.date === vv.date)) visitsArchive.push(vv);
+        visitsArchive.sort((a, b) => a.date < b.date ? -1 : 1);
+      }
+    }
     if (Array.isArray(vv && vv.archive)) visitsArchive = vv.archive;
   } catch (e) { }
 }
