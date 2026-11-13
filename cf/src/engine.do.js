@@ -66,6 +66,7 @@ export class Engine {
         if (Array.isArray(p.wall)) for (let i = 0; i < p.wall.length && i < this.wall.length; i++) this.wall[i] = p.wall[i] | 0;
         if (Array.isArray(p.lamps)) this.lamps = p.lamps.filter(l => l && l.t > Date.now() - LAMP_TTL).slice(-LAMP_MAX);
         if (p.visits && p.visits.date) {
+          console.log('[visits] load(): persist.date=' + p.visits.date + ' total=' + p.visits.total + ' | today=' + this.todayKey());
           if (p.visits.date === this.todayKey()) this.visits = p.visits;
           else {
             /* 跨天休眠窗口：恢复的旧天数据先归档，再开新一天（否则被 flushNow 覆盖丢失——11-12 数据曾因此丢失） */
@@ -84,12 +85,44 @@ export class Engine {
     this.saveT = setTimeout(() => { this.saveT = 0; this.flushNow(); }, 5000);
   }
   // 休眠会丢 setTimeout——alarm 每分钟兜底 flush，落盘窗口 ≤60s
+  /* 增量合并写（v39.8 根治）：deploy 过渡期新旧 DO 实例并存，全量覆盖写会让旧实例的过期
+     内存态回滚新实例的计数（11-13 三次回滚实验确诊）。改为：读存储现值 → 加本实例增量 → 写回。
+     join/采样只增不减，多实例并发写也只会多计不会丢。 */
+  static _vmerge(pv, cur, base) {
+    const r = { date: cur.date, h: cur.h.slice(), total: cur.total, o: (cur.o || Array(24).fill(0)).slice(), n: (cur.n || Array(24).fill(0)).slice(), p: (cur.p || Array(24).fill(0)).slice(), c: Object.assign({}, cur.c) };
+    if (!pv || pv.date !== cur.date) return r; /* 存储无当天数据（或跨天）→ 本实例值即基准 */
+    const b = (base && base.date === cur.date) ? base : null;
+    for (let i = 0; i < 24; i++) {
+      const dh = b ? cur.h[i] - b.h[i] : 0;
+      const do_ = (b && b.o) ? (cur.o[i] - b.o[i]) : 0;
+      const dn = (b && b.n) ? (cur.n[i] - b.n[i]) : 0;
+      r.h[i] = Math.max(cur.h[i], pv.h[i] + Math.max(0, dh));
+      r.o[i] = Math.max(cur.o[i], (pv.o ? pv.o[i] : 0) + Math.max(0, do_));
+      r.n[i] = Math.max(cur.n[i], (pv.n ? pv.n[i] : 0) + Math.max(0, dn));
+      r.p[i] = Math.max(cur.p[i], pv.p ? pv.p[i] : 0);
+    }
+    const dTotal = b ? Math.max(0, cur.total - b.total) : 0;
+    r.total = Math.max(cur.total, (pv.total || 0) + dTotal);
+    for (const k in r.c) r.c[k] = Math.max(cur.c[k], (pv.c && pv.c[k]) || 0);
+    for (const k in (pv.c || {})) if (!(k in r.c)) r.c[k] = pv.c[k];
+    return r;
+  }
   async flushNow() {
     try {
       this.ensureTodayVisits();
       const merit = {}; ROOMS.forEach(r => merit[r.id] = this.rooms[r.id].merit);
-      await this.ctx.storage.put('persist', { merit, wall: Array.from(this.wall), lamps: this.lamps, visits: this.visits });
-    } catch (e) {}
+      let p = {};
+      try { p = (await this.ctx.storage.get('persist')) || {}; } catch (e) {}
+      const merged = Engine._vmerge(p.visits, this.visits, this._vbase);
+      if (p.visits && p.visits.date && p.visits.date !== merged.date) {
+        try { await this.ctx.storage.put('v:' + p.visits.date, p.visits); } catch (e) {}
+      }
+      p.merit = merit; p.wall = Array.from(this.wall); p.lamps = this.lamps; p.visits = merged;
+      await this.ctx.storage.put('persist', p);
+      this._vbase = { date: merged.date, h: merged.h.slice(), total: merged.total, o: merged.o.slice(), n: merged.n.slice(), p: merged.p.slice(), c: Object.assign({}, merged.c) };
+      this.visits = this._vbase; /* 内存对齐已合并值，后续增量以此为基 */
+      console.log('[visits] flush merged total=' + merged.total);
+    } catch (e) { console.log('[visits] flush FAIL', e && e.message); }
   }
 
   // ── 到访计数（v39）：join=一次到访（WS 唤醒必执行，休眠安全）；按天存档 90 天 ──
@@ -105,9 +138,10 @@ export class Engine {
     if (this.visits && this.visits.date !== tk) {
       const old = this.visits;
       this.visits = { date: tk, h: Array(24).fill(0), total: 0, o: Array(24).fill(0), n: Array(24).fill(0), p: Array(24).fill(0), c: {} };
+      this._vbase = null; /* 换天重置增量基准 */
       try { this.ctx.storage.put('v:' + old.date, old).catch(() => {}); } catch (e) {}
     }
-    if (!this.visits) this.visits = { date: tk, h: Array(24).fill(0), total: 0, o: Array(24).fill(0), n: Array(24).fill(0), p: Array(24).fill(0), c: {} };
+    if (!this.visits) { this.visits = { date: tk, h: Array(24).fill(0), total: 0, o: Array(24).fill(0), n: Array(24).fill(0), p: Array(24).fill(0), c: {} }; this._vbase = null; }
     if (!this.visits.c) this.visits.c = {};
     if (!this.visits.o) { this.visits.o = Array(24).fill(0); this.visits.n = Array(24).fill(0); this.visits.p = Array(24).fill(0); }
   }
@@ -122,6 +156,7 @@ export class Engine {
     this.visits.total++;
     const cc = (country && /^[A-Z]{2}$/.test(country)) ? country : 'ZZ';
     this.visits.c[cc] = (this.visits.c[cc] || 0) + 1;
+    console.log('[visits] join +' + cc + ' -> total=' + this.visits.total);
     try { await this.flushNow(); } catch (e) {}
   }
   // 同时在线采样：alarm 每分钟触发，每 5 分钟记一次全房间连接数（休眠唤醒也执行，无人时记 0）
@@ -135,7 +170,7 @@ export class Engine {
     if (c > this.visits.p[h]) this.visits.p[h] = c;
     this.saveSoon();
   }
-  async apiVisits() {
+  async apiVisits(debug) {
     await this.load();
     this.ensureTodayVisits();
     this.sampleOnline(); /* 查询即采样：/stats 30s 轮询 → 在线曲线准实时 */
@@ -147,6 +182,10 @@ export class Engine {
       }
     } catch (e) {}
     days.sort((a, b) => a.date < b.date ? -1 : 1);
+    if (debug) {
+      const p = await this.ctx.storage.get('persist');
+      return { today: this.visits, days: days.slice(-60), since: '2026-11-13', _mem: this.visits, _persistVisits: p && p.visits, _alarm: await this.ctx.storage.getAlarm(), _persistKeys: JSON.stringify(p && Object.keys(p)) };
+    }
     return { today: this.visits, days: days.slice(-60), since: '2026-11-13' };
   }
   async rollVisitsArchive() {
@@ -203,7 +242,7 @@ export class Engine {
     if (p === '/rpc/rooms' || p === '/api/rooms') return this.rpc(this.apiRooms());
     if (p === '/rpc/lamps' || p === '/api/lamps') return this.rpc(this.apiLamps());
     if (p === '/rpc/wall' || p === '/api/wall') return this.rpc(this.apiWall());
-    if (p === '/rpc/visits' || p === '/api/visits') return this.rpc(await this.apiVisits());
+    if (p === '/rpc/visits' || p === '/api/visits') return this.rpc(await this.apiVisits(u.searchParams.get('debug')));
     return new Response('Not found', { status: 404 });
   }
   rpc(obj) { return new Response(JSON.stringify(obj), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=5' } }); }
