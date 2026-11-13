@@ -134,7 +134,7 @@ export class Engine {
       }
     } catch (e) {}
     days.sort((a, b) => a.date < b.date ? -1 : 1);
-    return { today: this.visits, days: days.slice(-60) };
+    return { today: this.visits, days: days.slice(-60), since: '2026-11-13' };
   }
   async rollVisitsArchive() {
     // 跨天归档：前一天的计数写入 storage（v:date），并清理 90 天前的旧档

@@ -63,6 +63,7 @@ h2{font-size:13px;font-weight:500;letter-spacing:.1em;color:var(--dim);margin:30
 <div class="heat" id="heat"></div>
 <div class="hlabels" id="hlabels"></div>
 <div class="legend" id="legend-today"><span id="t-total"></span></div>
+<div id="since-note" style="margin-top:8px;font-size:11px;color:var(--dim)"></div>
 
 <h2 id="t-country">到访国家 / 地区</h2>
 <div id="countries"></div>
@@ -216,6 +217,11 @@ function load(){
     renderToday(v.today);
     renderCountries(v);
     renderCal(v.days||[],v.today);
+    if(v.since){
+      var s=Q==='zh'?'数据自 '+v.since+'（功能上线日）起累计，UTC 零点为一天的分界。':Q==='ko'?'데이터는 '+v.since+'(기능 배포일)부터 집계되며, UTC 자정이 하루의 경계입니다.':'Data counts since '+v.since+' (feature deploy). UTC midnight marks the day boundary.';
+      var note=document.getElementById('since-note');
+      if(note)note.textContent=s;
+    }
   }).catch(function(){});
 }
 load();

@@ -124,7 +124,7 @@ function sampleOnline() {
   if (c > visitsToday.p[h]) visitsToday.p[h] = c;
 }
 function apiVisits() {
-  return { today: visitsToday, days: visitsArchive.slice(-60) };
+  return { today: visitsToday, days: visitsArchive.slice(-60), since: '2026-11-13' };
 }
 function writeJson(file, data) {
   const tmp = file + '.tmp';
@@ -449,6 +449,16 @@ function escHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
                   .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
+/* HTML 每请求读盘（v39.6）：启动预读曾两次导致「改了文件线上/本地不生效」——
+   HTML 体积小（<200KB），每请求读盘成本可忽略；读盘失败回退启动时缓存。
+   index.html（/classic 工程书冻结基线）保持预读不变。 */
+function readHtml(file, cached) {
+  try {
+    return injectPage(fs.readFileSync(path.join(__dirname, 'public', file), 'utf8'));
+  } catch (e) {
+    return cached;
+  }
+}
 function serveHtml(req, res, html) {
   let out = html.replace(/__CANON__/g, canonBase(req))
                 .replace(/__VERIFY_METAS__/g, VERIFY_TAGS);
@@ -582,15 +592,15 @@ const server = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://localhost');
 
   if (u.pathname === '/' && req.method === 'GET') {
-    serveHtml(req, res, HOME_CLASSIC ? indexHtml : quietHtml);
+    serveHtml(req, res, HOME_CLASSIC ? indexHtml : readHtml('quiet.html', quietHtml));
   } else if (u.pathname === '/classic' && req.method === 'GET') {
     serveHtml(req, res, indexHtml);
   } else if (u.pathname === '/quiet' && req.method === 'GET') {
-    serveHtml(req, res, quietHtml);
+    serveHtml(req, res, readHtml('quiet.html', quietHtml));
   } else if (u.pathname === '/gallery' && req.method === 'GET') {
-    if (galleryHtml) serveHtml(req, res, galleryHtml);
+    if (galleryHtml) serveHtml(req, res, readHtml('gallery.html', galleryHtml));
   } else if (u.pathname === '/stats' && req.method === 'GET') {
-    if (statsHtml) serveHtml(req, res, statsHtml);
+    if (statsHtml) serveHtml(req, res, readHtml('stats.html', statsHtml));
     else { res.writeHead(404); res.end('Not found'); }
   } else if (u.pathname === '/robots.txt' && req.method === 'GET') {
     // 自管爬虫策略。Cloudflare 若打开「自动程序偏好同步 / Bot Preference Sync」，
