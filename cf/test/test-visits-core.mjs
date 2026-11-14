@@ -1,6 +1,6 @@
 /* 对抗性测试：11-13 三次回滚事故的最小复现全部固化为用例。
    运行：node cf/test/test-visits-core.mjs */
-import { emptyVisits, snapshotVisits, mergeVisits, staleDay } from '../src/visits-core.js';
+import { emptyVisits, snapshotVisits, mergeVisits, staleDay, mergeCounts, snapshotCounts } from '../src/visits-core.js';
 
 let passed = 0, failed = 0;
 function check(name, cond) {
@@ -85,6 +85,28 @@ function check(name, cond) {
     mem.total = m.total; mem.h = m.h.slice(); mem.c = Object.assign({}, m.c);
   }
   check('6 500 步随机竞写单调不减', mono);
+}
+
+/* ── 用例 7：功能计数 mergeCounts——旧实例空状态不得回滚 + 并发增量 + 单调 fuzz ── */
+{
+  const a = { bow: 5, incense: 2 };
+  const persisted = mergeCounts(null, a, null);
+  const staleInstance = {}; // 旧实例一无所知，全量覆盖写 → 不得回滚
+  const m1 = mergeCounts(persisted, staleInstance, null);
+  check('7a 旧实例空状态不回滚功能计数', m1.bow >= 5 && m1.incense >= 2);
+  const mem = { bow: 6, paint: 1 }; const base = { bow: 5, paint: 1 }; // 本实例 bow +1
+  const m2 = mergeCounts({ bow: 9 }, mem, base); // 存储被别实例推进到 9
+  check('7b delta 叠加', m2.bow === 10 && m2.paint === 1);
+  let mono = true, prev = 0, curC = {}, baseC = null, persistC = null;
+  for (let s = 0; s < 300; s++) {
+    if (Math.random() < .5) { const k = ['bow','bell','wish'][(Math.random()*3)|0]; curC[k] = (curC[k]||0)+1; }
+    const other = persistC ? Object.assign({}, persistC) : null;
+    if (other && Math.random() < .3) other.bow = (other.bow||0) + 3;
+    const m = mergeCounts(other, curC, baseC);
+    if ((m.bow||0) < prev - .001) mono = false;
+    prev = m.bow || 0; persistC = m; baseC = snapshotCounts(m); curC = Object.assign({}, m);
+  }
+  check('7c 300 步随机竞写功能计数单调', mono);
 }
 
 console.log('---');

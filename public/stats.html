@@ -68,6 +68,9 @@ h2{font-size:13px;font-weight:500;letter-spacing:.1em;color:var(--dim);margin:30
 <h2 id="t-country">到访国家 / 地区</h2>
 <div id="countries"></div>
 
+<h2 id="t-feat">功能使用排行</h2>
+<div id="feats"></div>
+
 <h2 id="t-cal">近 60 天</h2>
 <div class="cal" id="cal"></div>
 <div class="legend">
@@ -109,6 +112,25 @@ document.getElementById('t-live').textContent=T.live;
 document.getElementById('t-today').textContent=T.today;
 document.getElementById('t-cal').textContent=T.cal;
 document.getElementById('t-country').textContent=Q==='zh'?'到访国家 / 地区':Q==='ko'?'방문 국가 / 지역':'Visitors by country';
+document.getElementById('t-feat').textContent=Q==='zh'?'功能使用排行（累计）':Q==='ko'?'기능 사용 순위(누적)':'Most-used features (all time)';
+var FEAT_LABEL={
+ zh:{bow:'致意',incense:'留一盏灯',bell:'轻音',wish:'心事牌',beads:'安心珠',bead:'呼吸·安心计数',paint:'画墙一笔',release:'放下',greet:'问候',stand:'起身'},
+ en:{bow:'Bow',incense:'Leave a lamp',bell:'Chime',wish:'Wish card',beads:'Prayer beads',bead:'Breath · count',paint:'Wall paint',release:'Let go',greet:'Greet',stand:'Stand up'},
+ ko:{bow:'인사',incense:'등불 남기기',bell:'종소리',wish:'소원 카드',beads:'염주',bead:'호흡·셈',paint:'벽화 그리기',release:'내려놓기',greet:'환영 인사',stand:'일어서기'}
+}[Q]||{};
+var FEAT_ORDER=['bow','incense','bell','wish','beads','bead','paint','release','greet','stand'];
+function renderFeats(f){
+  var box=document.getElementById('feats');box.innerHTML='';
+  if(!f||!Object.keys(f).length){box.appendChild(el('div','sub',Q==='zh'?'尚无数据（从本功能上线起累计）。':Q==='ko'?'아직 데이터가 없습니다.':'No data yet.'));return;}
+  var rows=Object.keys(f).sort(function(a,b){return f[b]-f[a];});
+  var mx=f[rows[0]];
+  rows.slice(0,8).forEach(function(k){
+    var pct=Math.round(f[k]/mx*100);
+    var row=el('div','crow');
+    row.innerHTML='<span class="cf" style="font-size:14px">'+(FEAT_LABEL[k]||k)+'</span><span class="bar" style="margin-left:0"><i style="width:'+pct+'%"></i></span><span class="cv">'+f[k]+'</span>';
+    box.appendChild(row);
+  });
+}
 var tabBtns=document.getElementById('tabs').querySelectorAll('button');
 for(var tb=0;tb<tabBtns.length;tb++){
   var mkey=tabBtns[tb].getAttribute('data-m');
@@ -216,6 +238,7 @@ function load(){
   fetch('/api/visits',{cache:'no-store'}).then(function(r){return r.json()}).then(function(v){
     renderToday(v.today);
     renderCountries(v);
+    renderFeats(v.feat);
     renderCal(v.days||[],v.today);
     if(v.since){
       var s=Q==='zh'?'数据自 '+v.since+'（功能上线日）起累计，UTC 零点为一天的分界。':Q==='ko'?'데이터는 '+v.since+'(기능 배포일)부터 집계되며, UTC 자정이 하루의 경계입니다.':'Data counts since '+v.since+' (feature deploy). UTC midnight marks the day boundary.';

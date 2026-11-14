@@ -143,11 +143,9 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <div id="panel-rooms" class="panel glass hidden"><h3 id="rooms-title">安静的几间</h3><div id="rooms-list"></div><button class="btn" style="margin-top:12px" id="btn-rooms-close">关闭</button></div>
 <div id="panel-lamp" class="panel glass hidden"><h3 id="lamp-title">留一盏什么颜色的灯</h3><div id="lamp-swatches"></div><button class="btn" style="margin-top:12px" id="btn-lamp-close">关闭</button></div>
 <div id="panel-paint" class="panel glass hidden"><h3 id="paint-title">给这幅画添一笔</h3><div id="paint-swatches"></div><button class="btn" style="margin-top:12px" id="btn-paint-close">关闭</button></div>
-<div id="panel-outfit" class="panel glass hidden"><h3 id="outfit-title">装扮与改名</h3>
-<div id="outfit-locked"><div class="slider-row"><input type="text" id="code-input" maxlength="40" placeholder="输入兑换码" style="flex:1"><button class="btn" id="btn-unlock">解锁</button></div></div>
-<div id="outfit-unlocked" class="hidden"><div class="note" id="outfit-prem-note"></div>
-<div class="slider-row"><input type="text" id="name-input" maxlength="12" placeholder="我的名字" style="flex:1"><button class="btn" id="btn-rename">改名</button></div></div>
-<p class="note" id="outfit-free"></p><button class="btn" style="margin-top:10px" id="btn-outfit-close">关闭</button></div>
+<div id="panel-outfit" class="panel glass hidden"><h3 id="outfit-title">改名字</h3>
+<div class="slider-row"><input type="text" id="name-input" maxlength="12" placeholder="我的名字" style="flex:1"><button class="btn" id="btn-rename">改名字</button></div>
+<p class="note" id="outfit-note"></p><button class="btn" style="margin-top:10px" id="btn-outfit-close">关闭</button></div>
 <div id="panel-support" class="panel glass hidden"><h3 id="support-title">支持方寸之间</h3><p class="note" id="support-text" style="font-size:13px;line-height:1.9"></p><div id="support-links" style="display:flex;flex-direction:column;gap:8px;margin-top:12px"></div><p class="note" id="support-free"></p><button class="btn" style="margin-top:10px" id="btn-support-close">关闭</button></div>
 <div id="panel-settings" class="panel glass hidden"><h3 id="settings-title">设置</h3>
 <div class="slider-row"><label id="label-ambient">环境音</label><input type="range" id="slider-ambient" min="0" max="1" step="0.01"></div>
@@ -206,13 +204,11 @@ function importGLTF(){ return Promise.resolve({ GLTFLoader: GLTFLoader }); }
 var IDLE_MIN = 5, RESIDENTS = 3;
 var DONATE_URL = "__DONATE_URL__", AFDIAN_URL = "__AFDIAN_URL__", CONTACT = "__CONTACT_EMAIL__";
 var LAMP_COLORS = ['#ffd9a0','#e27d60','#f6c85f','#85dcb0','#7fb3d5','#c38d9e','#f4a4b8','#8ad8c8','#d8a4e8','#a4c8f4','#e8d4a0','#9ab8a0'];
-var FREE_LAMPS=6;
-var premiumUnlocked=false,storedCode='';
-try{storedCode=localStorage.getItem('stillroom-code')||'';}catch(e){}
+
 var WISH_MAX = 12;
 var lampColor = 0;
 try{var lc=parseInt(localStorage.getItem('stillroom-lamp'));if(lc>=0&&lc<LAMP_COLORS.length)lampColor=lc;}catch(e){}
-if(lampColor>=FREE_LAMPS&&!storedCode)lampColor=0;
+
 /* 回访记忆：与上次来访间隔 ≥30 分钟记一次，纯本地，不发服务端 */
 var visitN=0;
 try{
@@ -361,10 +357,10 @@ var LANGS = {
     supportText:'方寸之间对所有人免费开放。如果它给过你一刻安静，可以请我们喝杯热茶，帮我们分担一点服务器费用。',
     viaAfdian:'通过爱发电支持', viaPaypal:'通过 PayPal 支持',
     viaWatcha:'通过观猹 · 爱猹收支持', viaOther:'打开支持渠道',
-    outfitTitle:'装扮与改名', codePh:'输入兑换码', unlockBtn:'解锁', unlockedTxt:'已解锁，谢谢你的支持',
+    outfitTitle:'改名字',
     statsLink:'查看到访日历',
     codeBad:'兑换码不对', renamePh:'我的名字（1-12 字）', renameBtn:'改名', renameOk:'名字已更新',
-    premNote:'已解锁六种新灯色，在「留灯」里换着用。', outfitFree:'解锁码随爱发电档位发放；不解锁也永久免费使用其他功能。',
+    outfitNote:'想在这个房间被叫什么，就改成什么。',
     hint:'点地面走过去 · 拖动转视角 · 滚轮远近',
     hint2:'下面的动作都是可选的，什么都不做也可以',
     report:'需要反馈或举报，请写信到 ', otherTab:'这个安静房间已经在另一个标签页打开了',
@@ -413,10 +409,10 @@ var LANGS = {
     supportText:'Stillroom is free for everyone. If it gave you a moment of quiet, you can buy us a warm tea and help cover the servers.',
     viaAfdian:'Support via Afdian', viaPaypal:'Support via PayPal',
     viaWatcha:'Support via Guancha', viaOther:'Open support page',
-    outfitTitle:'Outfit & Name', codePh:'Enter code', unlockBtn:'Unlock', unlockedTxt:'Unlocked. Thank you!',
+    outfitTitle:'Change your name',
     statsLink:'Visit calendar',
     codeBad:'Invalid code', renamePh:'Your name (1-12 chars)', renameBtn:'Rename', renameOk:'Name updated',
-    premNote:'Six new lamp colors unlocked in Leave a light.', outfitFree:'Codes ship with Afdian tiers. Everything else stays free without one.',
+    outfitNote:'Pick the name you want to be called in this room.',
     hint:'Tap the ground to walk · drag to look around · scroll to zoom',
     hint2:'The actions below are optional. Doing nothing is fine too.',
     report:'To report abuse, write to ', otherTab:'This quiet room is already open in another tab',
@@ -465,10 +461,10 @@ var LANGS = {
     supportText:'고요한 방은 모두에게 무료입니다. 잠시의 고요를 얻었다면, 따뜻한 차 한 잔으로 서버 비용을 도와주실 수 있어요.',
     viaAfdian:'爱发电로 후원하기', viaPaypal:'PayPal로 후원하기',
     viaWatcha:'관찰(观猹)로 후원하기', viaOther:'후원 페이지 열기',
-    outfitTitle:'꾸미기와 이름', codePh:'코드 입력', unlockBtn:'해제', unlockedTxt:'해제되었어요. 감사해요!',
+    outfitTitle:'이름 바꾸기',
     statsLink:'방문 달력 보기',
     codeBad:'코드가 맞지 않아요', renamePh:'내 이름 (1-12자)', renameBtn:'이름 바꾸기', renameOk:'이름을 바꿨어요',
-    premNote:'등불 색 여섯 가지가 추가되었어요.', outfitFree:'코드는 爱发电 후원 특전입니다. 없어도 다른 기능은 모두 무료예요.',
+    outfitNote:'이 방에서 불리고 싶은 이름으로 바꾸세요.',
     hint:'바닥을 눌러 걷기 · 드래그로 둘러보기 · 스크롤로 확대',
     hint2:'아래 동작은 선택이에요. 아무것도 하지 않아도 괜찮아요',
     report:'불편한 일이 있으면 이곳으로 알려주세요 ', otherTab:'이 조용한 방은 다른 탭에서 이미 열려 있어요',
@@ -583,19 +579,14 @@ function applyLang(){
   document.getElementById('paint-title').textContent=d.paintTitle;
   document.getElementById('btn-paint-close').textContent=d.close;
   document.getElementById('outfit-title').textContent=d.outfitTitle;
-  document.getElementById('code-input').placeholder=d.codePh;
-  document.getElementById('btn-unlock').textContent=d.unlockBtn;
   document.getElementById('name-input').placeholder=d.renamePh;
   document.getElementById('btn-rename').textContent=d.renameBtn;
-  document.getElementById('outfit-prem-note').textContent=d.premNote;
-  document.getElementById('outfit-free').textContent=d.outfitFree;
+  document.getElementById('outfit-note').textContent=d.outfitNote;
   document.getElementById('btn-outfit-close').textContent=d.close;
-  document.getElementById('label-outfit').textContent=d.outfitTitle.split('与')[0].split(' &')[0]||d.outfitTitle;
   document.getElementById('btn-outfit').textContent=d.outfitTitle;
   document.getElementById('label-stats').textContent=d.statsLink.split('查看')[0].split('View')[0]||d.statsLink;
   document.getElementById('link-stats').textContent=d.statsLink;
   document.getElementById('link-stats').href='/stats?lang='+lang;
-  refreshOutfitUI();
   document.getElementById('support-title').textContent=d.supportTitle;
   document.getElementById('support-text').textContent=d.supportText;
   document.getElementById('support-free').textContent=d.supportFree;
@@ -1602,9 +1593,12 @@ function stoneLantern(x,z,s){
         var root=gltf.scene||(gltf.scenes&&gltf.scenes[0]);
         if(!root)return;
         root.traverse(function(o){if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
-        root.position.set(x,1.0,z);
-        root.scale.setScalar(3.2);
-        root.rotation.y=Math.PI/2; /* 桥长轴转向 z，跨水面 */
+        root.position.set(x,3.06,z); /* 实测 world bbox：模型枢轴在顶部+节点自带 -0.31 下沉，3.06 使桥底落在岸线（桥体 0.02~3.12） */
+        root.scale.setScalar(4.8);
+        root.rotation.y=0; /* 桥长轴沿 x 跨 9 宽水面：scale4.8→跨度10.1，两端各搭上岸约 0.5 */
+        /* 两岸桥台石：桥端"坐"在岸上，结构成立不泡水 */
+        box(1.5,.55,2.2,0x8d908a,x-5.1,.27,z,scene);
+        box(1.5,.55,2.2,0x8d908a,x+5.1,.27,z,scene);
         scene.add(root);
       },undefined,function(err){console.warn('[glb] qiao-31 load fail',err&&(err.message||err));});
     }).catch(function(err){console.warn('[glb] loader unavailable for qiao-31',err&&(err.message||err));});
@@ -2156,6 +2150,28 @@ function refreshLabel(g){
   if(old.material.map)old.material.map.dispose();old.material.dispose();
   d.label=makeLabel(d.resident?(d.dtype?L().disciples[d.dtype]:''):localName(d.name));g.add(d.label);
 }
+/* ── 悟空 GLB 化身（混元图生3D 多视角，60k 面 / 1.73MB）：站姿替换程序几何，
+   加载失败回落程序体。程序动画兜底：走路 bob+前倾、轻点作揖（绕髋前倾）。 ── */
+var WUKONG_GLB_URL='/assets/models/wukong-hy.glb?v=20261114';
+var WUKONG_GLB_SCALE=1.34,WUKONG_HIP=.62;
+function attachWukongGLB(g){
+  var d=g.userData;
+  if(!d||d.dtype!=='wukong'||d.glbTried)return;
+  d.glbTried=true;
+  importGLTF().then(function(m){
+    new m.GLTFLoader().load(WUKONG_GLB_URL,function(gltf){
+      var model=gltf.scene,holder=new THREE.Group();
+      holder.position.y=WUKONG_HIP;
+      model.scale.setScalar(WUKONG_GLB_SCALE);model.position.y=-WUKONG_HIP;
+      holder.add(model);g.add(holder);
+      d.glbHolder=holder;d.glbReady=true;d.standGLB=true;
+      d.robe.visible=false;d.body.visible=false;d.head.visible=false;
+      d.apron.visible=false;d.trim.visible=false;
+      d.foot[0].visible=false;d.foot[1].visible=false;
+      d.armL.visible=false;d.armR.visible=false;
+    },undefined,function(){/* 加载失败：保留程序体，不进入站禅态 */});
+  });
+}
 /* ── 各区域禁行区：虚拟伙伴/陪坐/自己统一解析，防与家具器物融体 ──
    rects:[x1,z1,x2,z2]，circles:[cx,cz,r]，均为相对区域中心坐标；
    算法确定式，所有客户端对同一归一化坐标解出同一落点 */
@@ -2326,6 +2342,12 @@ function syncAvatars(){
     var rv={id:'resident'+i,dtype:['wukong','bajie','shaseng'][i],name:'',color:'#a89a8a',x:[.30,.50,.70][i]||.5,y:[.42,.57,.42][i],pose:'beads'};
     var g=makeAvatar(rv,true);g.position.set(area.x+(rv.x-.5)*21,0,area.z+(rv.y-.5)*12-1);
     g.userData.pose='beads';residents.push(g);
+    if(rv.dtype==='wukong'){
+      /* 悟空：GLB 站禅化身 + 轻点作揖（程序动画兜底） */
+      g.userData.onClick=function(){this.bowT=performance.now();initAudio();tone(660,.18,'triangle',.08);};
+      clickables.push(g);
+      attachWukongGLB(g);
+    }
   }
   layoutResidents();
   refreshTop();
@@ -2678,7 +2700,6 @@ function connect(){
       history.replaceState(null,'',location.pathname+'?'+q.toString());
       syncAvatars();
       fetchLamps();
-      if(storedCode)send({t:'code',c:storedCode});
     } else if(m.t==='join'){peers[m.peer.id]=m.peer;syncAvatars();}
     else if(m.t==='leave'){delete peers[m.id];syncAvatars();}
     else if(m.t==='move'){var p=peers[m.id];if(p){p.x=m.x;p.y=m.y;p.wx=m.wx;p.wz=m.wz;p.pose='stand';placeAvatar(avatars[m.id],p);}}
@@ -2696,8 +2717,6 @@ function connect(){
     }
     else if(m.t==='paint'){wallSetCell(m.x,m.y,m.c);}
     else if(m.t==='wallmile'){showNotice(L().wallMile(m.n),3000);tone(784,.5,'sine',.12);setTimeout(function(){tone(1046,.7,'sine',.1);},260);}
-    else if(m.t==='unlocked'){setPremium(true);}
-    else if(m.t==='unlockFail'){setPremium(false);showNotice(L().codeBad,2200);}
     else if(m.t==='renamed'){if(selfV){selfV.name=m.n;refreshLabel(avatars[selfV.id]);renderPeople();}showNotice(L().renameOk,2000);}
     else if(m.t==='rename'){var rp=peers[m.id];if(rp){rp.name=m.n;refreshLabel(avatars[m.id]);renderPeople();}}
     else if(m.t==='merit'){merit=m.merit;refreshTop();}
@@ -2749,24 +2768,6 @@ function closeAll(){['panel-map','panel-people','panel-rooms','panel-settings','
 document.getElementById('btn-more').onclick=function(){closeAll();panel('panel-more',true);};
 document.getElementById('btn-more-close').onclick=closeAll;
 document.getElementById('more-grid').addEventListener('click',function(){panel('panel-more',false);});
-function setPremium(on){
-  premiumUnlocked=on;
-  refreshOutfitUI();
-  if(on){try{localStorage.setItem('stillroom-prem','1')}catch(e){}}
-}
-function refreshOutfitUI(){
-  var lk=document.getElementById('outfit-locked'),un=document.getElementById('outfit-unlocked');
-  if(!lk||!un)return;
-  lk.classList.toggle('hidden',premiumUnlocked);
-  un.classList.toggle('hidden',!premiumUnlocked);
-}
-function tryUnlock(){
-  var v=document.getElementById('code-input').value.trim();
-  if(!v)return;
-  storedCode=v;
-  try{localStorage.setItem('stillroom-code',v)}catch(e){}
-  send({t:'code',c:v});
-}
 function doRename(){
   var v=document.getElementById('name-input').value.trim().slice(0,12);
   if(!v)return;
@@ -2912,8 +2913,7 @@ document.getElementById('btn-breath-back').onclick=function(){
 document.getElementById('btn-lamp').onclick=function(){initAudio();renderSwatches();panel('panel-lamp',true);};
 function renderSwatches(){
   var el=document.getElementById('lamp-swatches');el.innerHTML='';
-  var n=premiumUnlocked?LAMP_COLORS.length:FREE_LAMPS;
-  for(var i=0;i<n;i++){
+  for(var i=0;i<LAMP_COLORS.length;i++){
     (function(i){
       var b=document.createElement('button');
       b.className='swatch'+(i===lampColor?' sel':'');
@@ -3044,9 +3044,8 @@ document.getElementById('btn-photo').onclick=function(){
 };
 document.getElementById('btn-support').onclick=function(){renderSupportLinks();panel('panel-support',true);};
 document.getElementById('btn-support-close').onclick=closeAll;
-document.getElementById('btn-outfit').onclick=function(){closeAll();refreshOutfitUI();panel('panel-outfit',true);};
+document.getElementById('btn-outfit').onclick=function(){closeAll();panel('panel-outfit',true);};
 document.getElementById('btn-outfit-close').onclick=closeAll;
-document.getElementById('btn-unlock').onclick=tryUnlock;
 document.getElementById('btn-rename').onclick=doRename;
 document.getElementById('btn-map').onclick=function(){closeAll();renderMap();panel('panel-map',true);};
 document.getElementById('btn-people').onclick=function(){closeAll();renderPeople();panel('panel-people',true);};
@@ -3342,9 +3341,22 @@ function frame(now){
     if(t.ring.visible)t.ring.rotation.y+=dt*.7;
   }
   residents.forEach(function(g){
-    if(g.userData.tx!==undefined){g.position.x+=(g.userData.tx-g.position.x)*Math.min(1,dt*3);g.position.z+=(g.userData.tz-g.position.z)*Math.min(1,dt*3);}
-    g.userData.sit+=(1-g.userData.sit)*Math.min(1,dt*6);setAvatarPose(g,g.userData.sit);
-    g.userData.ring.visible=true;g.userData.ring.rotation.y+=dt*.4;
+    var d=g.userData,wasX=g.position.x,wasZ=g.position.z;
+    if(d.tx!==undefined){g.position.x+=(d.tx-g.position.x)*Math.min(1,dt*3);g.position.z+=(d.tz-g.position.z)*Math.min(1,dt*3);}
+    if(d.standGLB){
+      /* 悟空 GLB：站禅态。程序动画兜底：走路 bob+前倾（随位移混合），轻点作揖 1.8s 绕髋前倾 */
+      var mvTgt=(Math.abs(g.position.x-wasX)+Math.abs(g.position.z-wasZ)>dt*.35)?1:0;
+      d.mv=(d.mv||0)+(mvTgt-(d.mv||0))*Math.min(1,dt*7);
+      d.sit=0;setAvatarPose(g,0);
+      var bowP=(now-(d.bowT||-1e9))/1800;
+      if(d.glbHolder)d.glbHolder.rotation.x=(bowP>0&&bowP<1?Math.sin(bowP*Math.PI)*.5:0)+d.mv*.06;
+      g.position.y=Math.sin(now*(.002+.009*d.mv))*(.016+.02*d.mv);
+      g.rotation.x=d.mv*.05;
+      d.ring.visible=false;
+    }else{
+      d.sit+=(1-d.sit)*Math.min(1,dt*6);setAvatarPose(g,d.sit);
+      d.ring.visible=true;d.ring.rotation.y+=dt*.4;
+    }
   });
   /* 小猫、风铃与白龙马 */
   updateCat(dt,now);
@@ -3463,6 +3475,7 @@ window.__stillroom={
   get nameplateTexts(){return areaSigns.slice()},
   get storyTexts(){return storySteleTexts.slice()},
   get companions(){return {disciples:residents.map(function(g){return g.userData.dtype;}),horse:horse?{x:+horse.position.x.toFixed(1),z:+horse.position.z.toFixed(1)}:null}},
+  gotoArea:function(id){var a=AREAS.find(function(x){return x.id===id;});if(a)switchArea(a);},
   get cloudCount(){return clouds.length},
   get wishTileCount(){return Object.keys(wishTiles).length},
   get wishTileTexts(){return Object.keys(wishTiles).map(function(id){return wishTiles[id].userData.owner+':'+(allWishPhrases()[wishTiles[id].userData.n||0]||'')})},

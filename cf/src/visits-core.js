@@ -51,3 +51,17 @@ export function mergeVisits(pv, cur, base) {
 export function staleDay(v, todayKey) {
   return (v && v.date && v.date !== todayKey) ? v : null;
 }
+
+/* 功能使用计数合并（与 mergeVisits 同语义：单调不减，免疫多实例覆盖）：
+   feat 为 {功能: 次数} 累计对象（跨天不清零）；base 为本实例上次 flush 快照 */
+export function mergeCounts(pv, cur, base) {
+  const r = Object.assign({}, cur || {});
+  const p = pv || {}, b = base || {};
+  const keys = new Set([...Object.keys(r), ...Object.keys(p)]);
+  for (const k of keys) {
+    const delta = Math.max(0, (r[k] || 0) - (b[k] || 0));
+    r[k] = Math.max(r[k] || 0, (p[k] || 0) + delta);
+  }
+  return r;
+}
+export function snapshotCounts(c) { return Object.assign({}, c || {}); }

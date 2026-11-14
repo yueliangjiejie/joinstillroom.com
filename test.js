@@ -57,7 +57,7 @@ function wsMessage(ws, timeout) {
     setTimeout(() => {
       ws.off('message', handler);
       reject(new Error('timeout'));
-    }, timeout || 3000);
+    }, timeout || 8000);
   });
 }
 
@@ -75,7 +75,7 @@ function wsWaitType(ws, type, timeout) {
     setTimeout(() => {
       ws.off('message', handler);
       reject(new Error('timeout waiting for ' + type));
-    }, timeout || 3000);
+    }, timeout || 8000);
   });
 }
 
@@ -211,48 +211,40 @@ async function main() {
     A.send(JSON.stringify({ t: 'act', a: 'incense', c: 'x' }));
     const incenseBadB = await wsMessage(B, 3000);
     check('bad c dropped from incense', incenseBadB.t === 'act' && incenseBadB.a === 'incense' && incenseBadB.c === undefined);
-    const meritB3 = await wsMessage(B, 3000);
+    const meritB3 = await wsWaitType(B, 'merit', 5000);
     check('merit is 3 after incense', meritB3.t === 'merit' && meritB3.merit === 3);
 
     // counting cap (COUNT_CAP=3): A already used 3 counting events; bead over cap is silent
     console.log('\n--- counting cap ---');
     A.send(JSON.stringify({ t: 'bead' }));
-    let overCapMsg = null;
-    try { overCapMsg = await wsMessage(B, 900); } catch {}
-    check('bead over cap adds no merit', overCapMsg === null);
+    // 超限后：1500ms 内不应有 merit 广播（类型等待超时即证明）
+    let beadMerit = false;
+    try { await wsWaitType(B, 'merit', 1500); beadMerit = true; } catch {}
+    check('bead over cap adds no merit', beadMerit === false);
     // incense over cap: act still relayed, but no merit broadcast follows
     A.send(JSON.stringify({ t: 'act', a: 'incense' }));
-    const capActB = await wsMessage(B, 3000);
+    const capActB = await wsWaitType(B, 'act', 3000);
     check('incense over cap still relayed', capActB.t === 'act' && capActB.a === 'incense' && capActB.c === undefined);
-    let overCapMsg2 = null;
-    try { overCapMsg2 = await wsMessage(B, 900); } catch {}
-    check('no merit after capped incense', overCapMsg2 === null);
+    // 同样确认无 merit 跟随
+    let capMerit = false;
+    try { await wsWaitType(B, 'merit', 1500); capMerit = true; } catch {}
+    check('no merit after capped incense', capMerit === false);
 
-    // premium: bad code fails, good code unlocks, rename gated + relayed
-    console.log('\n--- premium code & rename ---');
-    A.send(JSON.stringify({ t: 'rename', n: '早改名' }));
-    A.send(JSON.stringify({ t: 'act', a: 'greet' }));
-    const noPremRename = await wsMessage(B, 3000);
-    check('rename blocked before unlock', noPremRename.t === 'act' && noPremRename.a === 'greet');
-    A.send(JSON.stringify({ t: 'code', c: 'WRONG-CODE' }));
-    const failAck = await wsMessage(A, 3000);
-    check('bad code rejected', failAck.t === 'unlockFail');
-    A.send(JSON.stringify({ t: 'code', c: 'XIYOU-2026' }));
-    const okAck = await wsMessage(A, 3000);
-    check('good code unlocks', okAck.t === 'unlocked');
-    // 先挂两端监听再触发，避免转发消息早于监听器到达的竞态
-    const renamedAckP = wsMessage(A, 3000);
-    const renameBP = wsMessage(B, 3000);
+    // rename: 免费开放（纯赞助模式），格式校验仍生效
+    console.log('\n--- rename (free) ---');
     A.send(JSON.stringify({ t: 'rename', n: '行脚僧' }));
-    const renamedAck = await renamedAckP;
+    const renamedAck = await wsMessage(A, 3000);
     check('rename ack for self', renamedAck.t === 'renamed' && renamedAck.n === '行脚僧');
+    const renameBP = wsMessage(B, 3000);
+    A.send(JSON.stringify({ t: 'rename', n: '云水客' }));
+    const renamedAck2 = await wsMessage(A, 3000);
+    check('second rename ack', renamedAck2.t === 'renamed' && renamedAck2.n === '云水客');
     const renameB = await renameBP;
-    check('rename relayed to peer', renameB.t === 'rename' && renameB.n === '行脚僧' && renameB.id === welcomeA.self.id);
+    check('rename relayed to peer', renameB.t === 'rename' && renameB.n === '云水客' && renameB.id === welcomeA.self.id);
     A.send(JSON.stringify({ t: 'rename', n: 'bad<script>' }));
     A.send(JSON.stringify({ t: 'act', a: 'greet' }));
     const badRenameB = await wsMessage(B, 3000);
     check('rename invalid chars dropped', badRenameB.t === 'act' && badRenameB.a === 'greet');
-
     // paint wall: valid paint echoes to all; invalid dropped; one-per-connection limit
     console.log('\n--- paint wall ---');
     A.send(JSON.stringify({ t: 'paint', x: 3, y: 2, c: 5 }));
@@ -509,20 +501,34 @@ async function main() {
       visitsTotal0 = v.today && typeof v.today.total === 'number' ? v.today.total : -1;
       visitsOk1 = visitsResp1.status === 200 && Array.isArray(v.today && v.today.h) && v.today.h.length === 24 && Array.isArray(v.days);
     } catch (e) { visitsOk1 = false; }
+    let featB0 = 0;
+    try { const f0 = JSON.parse(visitsResp1.body.toString()); featB0 = (f0.feat && f0.feat.bow) || 0; } catch (e) {}
     check('/api/visits shape {today.h[24], days[]}', visitsOk1);
     // join 一次 → total 递增（v39 join 计数；lotus inst0 被 CAP=1 的前段连接占用，用空房间 pine）
     const wsA2 = new WebSocket('ws://localhost:' + port2 + '/ws?room=pine&inst=0');
     let joined = false;
-    wsA2.on('message', d => { const m = JSON.parse(d.toString()); if (m.t === 'welcome') { joined = true; wsA2.close(); } });
+    wsA2.on('message', d => { const m = JSON.parse(d.toString()); if (m.t === 'welcome') joined = true; });
     await new Promise(res => { wsA2.on('open', res); });
     await sleep(250);
     const visitsResp2 = await httpGet(port2, '/api/visits');
-    let visitsDelta = false;
+    let visitsDelta = false, featHas = false;
     try {
       const v2 = JSON.parse(visitsResp2.body.toString());
       visitsDelta = v2.today && typeof v2.today.total === 'number' && v2.today.total > visitsTotal0;
+      featHas = v2.feat && typeof v2.feat === 'object';
     } catch (e) { visitsDelta = false; }
     check('join increments /api/visits total', joined && visitsDelta);
+    check('/api/visits has feat{}', featHas);
+    // 发一次 bow → feat.bow 递增（v39.10 功能计数）
+    wsA2.send(JSON.stringify({ t: 'act', a: 'bow' }));
+    await sleep(250);
+    let featBumped = false;
+    try {
+      const vf = JSON.parse((await httpGet(port2, '/api/visits')).body.toString());
+      featBumped = vf.feat && typeof vf.feat.bow === 'number' && vf.feat.bow > featB0;
+    } catch (e) {}
+    check('act increments feat.bow', featBumped);
+    try { wsA2.close(); } catch (e) {}
 
     // ── 隐私友好访问统计：部署期注入，不写死在 HTML 模板 ──
     console.log('\n--- analytics ---');

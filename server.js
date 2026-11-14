@@ -14,8 +14,6 @@ const PORT = parseInt(process.env.PORT) || 8080;
 const COUNT_CAP = parseInt(process.env.COUNT_CAP) || 30;
 // 房间合奏轻音时刻（本地时区 HH:MM，逗号分隔）
 const CHIME_TIMES_SRV = (process.env.CHIME_TIMES || '05:00,18:00').split(',').map(s => s.trim()).filter(Boolean);
-// 装扮兑换码（逗号分隔；部署时换成真实发放码，爱发电档位自动发货用）
-const PREMIUM_CODES = (process.env.PREMIUM_CODES || 'XIYOU-2026').split(',').map(s => s.trim()).filter(Boolean);
 // 画墙里程碑：落笔总数恰好达到这些值时全房间广播
 const WALL_MILES = (process.env.WALL_MILES || '100,500,1000').split(',').map(s => parseInt(s.trim())).filter(n => n > 0);
 
@@ -134,8 +132,11 @@ function sampleOnline() {
   if (c > visitsToday.p[h]) visitsToday.p[h] = c;
 }
 function apiVisits() {
-  return { today: visitsToday, days: visitsArchive.slice(-60), since: '2026-11-13' };
+  return { today: visitsToday, days: visitsArchive.slice(-60), since: '2026-11-13', feat: featCounts };
 }
+// 功能使用累计（v39.10，与 DO 版同构；单实例无竞写，直接 ++ 即可）
+let featCounts = {};
+function bumpFeat(k) { featCounts[k] = (featCounts[k] || 0) + 1; }
 function writeJson(file, data) {
   const tmp = file + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(data));
@@ -581,7 +582,13 @@ function broadcastMerit(roomId) {
   const msg = JSON.stringify({ t: 'merit', merit: rs.merit });
   for (const inst of Object.values(rs.instances)) {
     for (const v of Object.values(inst)) {
-      if (v.ws && v.ws.readyState === 1) v.ws.send(msg);
+      if (v.ws && v.ws.readyState === 1) {
+        try {
+          v.ws.send(msg);
+        } catch (e) {
+          console.log('[merit-dbg] send fail id=' + v.id + ': ' + e.message);
+        }
+      }
     }
   }
 }
@@ -590,10 +597,15 @@ function broadcastMerit(roomId) {
 function countMerit(v, rs, roomId) {
   const now = Date.now();
   v.countTimes = v.countTimes.filter(t => now - t < 60000);
+  console.log('[merit-dbg] countTimes=' + v.countTimes.length + ' cap=' + COUNT_CAP + ' room=' + roomId);
   if (v.countTimes.length >= COUNT_CAP) return false;
   v.countTimes.push(now);
   rs.merit++;
-  broadcastMerit(roomId);
+  try {
+    broadcastMerit(roomId);
+  } catch (e) {
+    console.log('[merit-dbg] broadcast throw: ' + e.message);
+  }
   return true;
 }
 
@@ -813,7 +825,6 @@ wss.on('connection', (ws, req) => {
   visitor.frames = [];
   visitor.countTimes = [];
   visitor.painted = false;
-  visitor.premium = false;
   instance[visitor.id] = visitor;
 
   ws._room = roomId;
@@ -916,11 +927,13 @@ wss.on('connection', (ws, req) => {
         if (msg.a === 'incense' || msg.a === 'bell') {
           countMerit(v, rs2, ws._room);
         }
+        bumpFeat(msg.a);
         break;
       }
 
       case 'bead':
         countMerit(v, rs2, ws._room);
+        bumpFeat('bead');
         break;
 
       // 共创作画：每次连接限 1 笔，坐标与颜色越界整条丢弃，全房间广播
@@ -929,6 +942,7 @@ wss.on('connection', (ws, req) => {
         if (!Number.isInteger(msg.x) || !Number.isInteger(msg.y) || !Number.isInteger(msg.c)) return;
         if (msg.x < 0 || msg.x >= WALL_W || msg.y < 0 || msg.y >= WALL_H || msg.c < 1 || msg.c >= WALL_COLORS) return;
         v.painted = true;
+        bumpFeat('paint');
         wall[msg.y * WALL_W + msg.x] = msg.c;
         const pmsg = JSON.stringify({ t: 'paint', x: msg.x, y: msg.y, c: msg.c });
         wss.clients.forEach(cws => { if (cws.readyState === 1) cws.send(pmsg); });
@@ -941,23 +955,9 @@ wss.on('connection', (ws, req) => {
         break;
       }
 
-      // 兑换码：验证通过后本连接解锁装扮（改名/扩展灯色）
-      case 'code': {
-        if (typeof msg.c !== 'string') return;
-        const code = msg.c.trim();
-        if (!code || code.length > 40) return;
-        if (PREMIUM_CODES.indexOf(code) >= 0) {
-          v.premium = true;
-          ws.send(JSON.stringify({ t: 'unlocked' }));
-        } else {
-          ws.send(JSON.stringify({ t: 'unlockFail' }));
-        }
-        break;
-      }
-
-      // 改名（解锁后可用）：1-12 字符，禁控制符与尖括号引号
+      // 改名：1-12 字符，禁控制符与尖括号引号（纯赞助模式，改名免费开放）
       case 'rename': {
-        if (!v.premium || typeof msg.n !== 'string') return;
+        if (typeof msg.n !== 'string') return;
         const name = msg.n.trim().slice(0, 12);
         if (name.length < 1) return;
         if (/[<>&"'\\\u0000-\u001f]/.test(name)) return;

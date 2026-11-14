@@ -32,7 +32,7 @@ const WAKE = Date.now().toString(36);
 let vid = 0;
 /* visits-core：计数/合并纯函数（cf/test/test-visits-core.mjs 对抗测试覆盖，
    2026-11-13 三次回滚事故后所有写路径必须经 mergeVisits） */
-import { mergeVisits } from './visits-core.js';
+import { mergeVisits, mergeCounts, snapshotCounts } from './visits-core.js';
 
 export class Engine {
   constructor(state, env) {
@@ -51,6 +51,7 @@ export class Engine {
     this.wall = new Uint8Array(WALL_W * WALL_H);
     this.lamps = [];
     this.visits = null; // 当天到访计数 {date,h:[24],total}，join 时累加、跨天归档（v39）
+    this.feat = null; this._fbase = null; // 功能使用累计 {bow:n,...}（v39.10，跨天不清零）
     this.loaded = false;
     this.meta = new Map(); // 仅缓存，唤醒后按 attachment 逐个重建
     this.saveT = 0;
@@ -74,6 +75,8 @@ export class Engine {
             try { await this.ctx.storage.put('v:' + p.visits.date, p.visits); } catch (e) {}
           }
         }
+        if (p.feat && typeof p.feat === 'object') this.feat = p.feat;
+        if (!this.feat) this.feat = {};
       }
       if (!this.visits) this.visits = { date: this.todayKey(), h: Array(24).fill(0), total: 0, o: Array(24).fill(0), n: Array(24).fill(0), p: Array(24).fill(0), c: {} };
       this.sampleOnline();
@@ -97,6 +100,9 @@ export class Engine {
         try { await this.ctx.storage.put('v:' + p.visits.date, p.visits); } catch (e) {}
       }
       p.merit = merit; p.wall = Array.from(this.wall); p.lamps = this.lamps; p.visits = merged;
+      p.feat = mergeCounts(p.feat, this.feat, this._fbase);
+      this._fbase = snapshotCounts(p.feat);
+      this.feat = snapshotCounts(p.feat);
       await this.ctx.storage.put('persist', p);
       this._vbase = { date: merged.date, h: merged.h.slice(), total: merged.total, o: merged.o.slice(), n: merged.n.slice(), p: merged.p.slice(), c: Object.assign({}, merged.c) };
       this.visits = this._vbase; /* 内存对齐已合并值，后续增量以此为基 */
@@ -175,7 +181,7 @@ export class Engine {
       const p = await this.ctx.storage.get('persist');
       return { today: this.visits, days: days.slice(-60), since: '2026-11-13', _mem: this.visits, _persistVisits: p && p.visits, _alarm: await this.ctx.storage.getAlarm(), _persistKeys: JSON.stringify(p && Object.keys(p)) };
     }
-    return { today: this.visits, days: days.slice(-60), since: '2026-11-13' };
+    return { today: this.visits, days: days.slice(-60), since: '2026-11-13', feat: this.feat || {} };
   }
   async rollVisitsArchive() {
     // 跨天归档：前一天的计数写入 storage（v:date），并清理 90 天前的旧档
@@ -375,15 +381,17 @@ export class Engine {
         this.relay(m.room, m.inst, ws, JSON.stringify(actMsg));
         if (msg.a === 'incense') { this.lamps.push({ t: Date.now(), c: actMsg.c || 0 }); this.prune(); this.saveSoon(); }
         if (msg.a === 'incense' || msg.a === 'bell') this.bumpCount(m, rs);
+        this.bumpFeat(msg.a);
         this.sync(ws, m);
         break;
       }
-      case 'bead': this.bumpCount(m, rs); break;
+      case 'bead': this.bumpCount(m, rs); this.bumpFeat('bead'); break;
       case 'paint': {
         if (m.painted) return;
         if (!Number.isInteger(msg.x) || !Number.isInteger(msg.y) || !Number.isInteger(msg.c)) return;
         if (msg.x < 0 || msg.x >= WALL_W || msg.y < 0 || msg.y >= WALL_H || msg.c < 1 || msg.c >= WALL_COLORS) return;
         m.painted = true;
+        this.bumpFeat('paint');
         this.wall[msg.y * WALL_W + msg.x] = msg.c;
         this.broadcastAll(JSON.stringify({ t: 'paint', x: msg.x, y: msg.y, c: msg.c }));
         let n = 0; for (let i = 0; i < this.wall.length; i++) if (this.wall[i] > 0) n++;
@@ -409,6 +417,11 @@ export class Engine {
   byId(roomId, instN, id) {
     for (const o of this.socksOf(roomId, instN, true)) { const om = this.metaOf(o); if (om && om.v.id === id) return o; }
     return null;
+  }
+  /* 功能使用计数（v39.10）：act/bead/paint 三类事件 ++，靠 alarm ≤60s flush 合并落盘（单调防回滚） */
+  bumpFeat(k) {
+    if (!this.feat) this.feat = {};
+    this.feat[k] = (this.feat[k] || 0) + 1;
   }
   bumpCount(m, rs) {
     const now = Date.now();

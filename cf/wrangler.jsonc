@@ -13,10 +13,9 @@
   "ai": { "binding": "AI" },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Engine"] }],
   "vars": {
-    "CONTACT": "report@example.com",
+    "CONTACT": "yueliangjiejie520@gmail.com",
     "DONATE_URL": "",
     "AFDIAN_URL": "",
-    "PREMIUM_CODES": "XIYOU-2026",
     "CHIME_TIMES": "05:00,18:00",
     "WALL_MILES": "100,500,1000",
     "PUBLIC_ORIGIN": "https://joinstillroom.com",
