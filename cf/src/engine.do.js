@@ -24,7 +24,6 @@ const NAME_SECOND = ['Wind','Wave','Pine','Bird','River','Cloud','Moon','Stone',
 const COLORS = ['#e8a87c','#c38d9e','#85dcb0','#41b3a3','#e27d60','#f6c85f','#9fd3c7','#b8a9c9'];
 const LAMP_TTL = 24 * 3600 * 1000, LAMP_MAX = 500;
 const WALL_W = 24, WALL_H = 16, WALL_COLORS = 16;
-let PREMIUM_CODES = 'XIYOU-2026'.split(',');
 let CHIME_TIMES = '05:00,18:00'.split(',');
 let WALL_MILES = '100,500,1000'.split(',').map(Number);
 
@@ -40,7 +39,6 @@ export class Engine {
     this.ctx = state;
     this.env = env;
     if (env) {
-      if (env.PREMIUM_CODES) PREMIUM_CODES = String(env.PREMIUM_CODES).split(',').map(s => s.trim());
       if (env.CHIME_TIMES) CHIME_TIMES = String(env.CHIME_TIMES).split(',');
       if (env.WALL_MILES) WALL_MILES = String(env.WALL_MILES).split(',').map(Number);
     }
@@ -277,14 +275,14 @@ export class Engine {
     try {
       const a = ws.deserializeAttachment();
       if (!a || !this.rooms[a.room]) return null;
-      m = { room: a.room, inst: a.inst, v: a.v, frames: [], lastMove: 0, countTimes: [], painted: !!a.painted, premium: !!a.premium };
+      m = { room: a.room, inst: a.inst, v: a.v, frames: [], lastMove: 0, countTimes: [], painted: !!a.painted };
       this.meta.set(ws, m);
       return m;
     } catch (e) { return null; }
   }
-  // attachment 与缓存同步（位置/姿态/painted/premium/改名后调用）
+  // attachment 与缓存同步（位置/姿态/painted/改名后调用）
   sync(ws, m) {
-    try { ws.serializeAttachment({ room: m.room, inst: m.inst, v: m.v, painted: m.painted, premium: m.premium }); } catch (e) {}
+    try { ws.serializeAttachment({ room: m.room, inst: m.inst, v: m.v, painted: m.painted }); } catch (e) {}
     this.meta.set(ws, m);
   }
   safeAtt(ws) { try { return ws.deserializeAttachment(); } catch (e) { return null; } }
@@ -313,7 +311,7 @@ export class Engine {
     const ip = req.headers.get('cf-connecting-ip') || 'x';
     this.ctx.acceptWebSocket(ws, ['r:' + roomId + ':' + inst]);
     const v = this.createVisitor(roomId, ip);
-    const m = { room: roomId, v, inst, frames: [], lastMove: 0, countTimes: [], painted: false, premium: false };
+    const m = { room: roomId, v, inst, frames: [], lastMove: 0, countTimes: [], painted: false };
     this.sync(ws, m);
     // welcome + join
     const peers = [];
@@ -394,15 +392,8 @@ export class Engine {
         this.sync(ws, m);
         break;
       }
-      case 'code': {
-        if (typeof msg.c !== 'string') return;
-        const code = msg.c.trim().slice(0, 40);
-        if (PREMIUM_CODES.map(s => s.trim()).indexOf(code) >= 0) { m.premium = true; this.sync(ws, m); try { ws.send(JSON.stringify({ t: 'unlocked' })); } catch (e) {} }
-        else { try { ws.send(JSON.stringify({ t: 'unlockFail' })); } catch (e) {} }
-        break;
-      }
       case 'rename': {
-        if (!m.premium || typeof msg.n !== 'string') return;
+        if (typeof msg.n !== 'string') return;
         const name = msg.n.trim().slice(0, 12);
         if (name.length < 1 || /[<>&"'\\\u0000-\u001f]/.test(name)) return;
         v.name = name;
