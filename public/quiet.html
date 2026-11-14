@@ -2202,6 +2202,37 @@ function attachResidentGLB(g){
     },undefined,function(){/* 加载失败：保留程序体，不进入站禅态 */});
   });
 }
+/* ── 沙弥 GLB 化身（访客统一造型，60k 面 / 1.65MB，垂手站姿）：
+   站立态替换程序体；打坐/作揖（sit>.5）切回程序体盘腿；加载失败回落程序体。 ── */
+var PLAYER_GLB_URL='/assets/models/shami-hy.glb';
+function attachPlayerGLB(g){
+  var d=g.userData;
+  if(!d||d.resident||d.glbTried)return;
+  d.glbTried=true;
+  importGLTF().then(function(m){
+    new m.GLTFLoader().load(PLAYER_GLB_URL+'?v='+RESIDENT_GLB_V,function(gltf){
+      var model=gltf.scene,holder=new THREE.Group();
+      matteGLB(model);
+      d.glowMats=[];
+      model.traverse(function(o){
+        if(o.isMesh&&o.material){
+          var ms=Array.isArray(o.material)?o.material:[o.material];
+          for(var gi2=0;gi2<ms.length;gi2++){var mm=ms[gi2];
+            if(mm.map){mm.emissiveMap=mm.map;mm.emissive.setRGB(1,1,1);mm.emissiveIntensity=.09;}
+            d.glowMats.push(mm);
+          }
+        }
+      });
+      var pl=new THREE.PointLight(0xffd9a8,.55,3.2,2);pl.position.y=1.05;holder.add(pl);d.glowLight=pl;
+      holder.position.y=.62;
+      model.scale.setScalar(1.05);model.position.y=-.62;
+      holder.add(model);g.add(holder);
+      d.glbHolder=holder;d.glbReady=true;d.standGLB=true;
+      d.procParts=[d.robe,d.body,d.head,d.apron,d.trim,d.foot[0],d.foot[1],d.armL,d.armR];
+      for(var pi=0;pi<d.procParts.length;pi++)d.procParts[pi].visible=false;
+    },undefined,function(){/* 加载失败：保留程序体 */});
+  });
+}
 /* ── 白龙马 GLB 化身（混元图生3D，60k 面 / 1.71MB）：静态网格替换程序马，
    行走兜底 = 位移时步伐 bob + 俯仰/侧倾摇摆（四足无绑骨近似）；失败回落程序马。 ── */
 var HORSE_GLB_URL='/assets/models/horse-hy.glb?v=20261114';
@@ -2391,7 +2422,7 @@ function syncAvatars(){
   for(var id in avatars){if(!all[id]){scene.remove(avatars[id]);delete avatars[id];removeWishTile(id);}}
   for(var id2 in all){
     var v=all[id2];
-    if(!avatars[id2]){avatars[id2]=makeAvatar(v,false);avatars[id2].position.set(Number.isFinite(v.wx)?v.wx:area.x+(v.x-.5)*21,.0,Number.isFinite(v.wz)?v.wz:area.z+(area.id==='courtyard'?(v.y-.5)*32+1:(v.y-.5)*12-1));}
+    if(!avatars[id2]){avatars[id2]=makeAvatar(v,false);avatars[id2].position.set(Number.isFinite(v.wx)?v.wx:area.x+(v.x-.5)*21,.0,Number.isFinite(v.wz)?v.wz:area.z+(area.id==='courtyard'?(v.y-.5)*32+1:(v.y-.5)*12-1));attachPlayerGLB(avatars[id2]);}
     placeAvatar(avatars[id2],v);
   }
   if(walkWaypoint&&selfV&&avatars[selfV.id]){
@@ -3392,6 +3423,13 @@ function frame(now){
     t.mv=(t.mv||0)+(mvTgt-(t.mv||0))*Math.min(1,dt*7);
     var targetSit=(t.pose==='bow'||t.pose==='beads')?1:0;
     t.sit+=(targetSit-t.sit)*Math.min(1,dt*6);
+    if(t.standGLB){
+      /* 沙弥 GLB：站立态显示 GLB；打坐/作揖（sit>.5）切回程序体盘腿 */
+      var showProc=t.sit>.5;
+      if(t.glbHolder)t.glbHolder.visible=!showProc;
+      if(t.procParts)for(var pp2=0;pp2<t.procParts.length;pp2++)t.procParts[pp2].visible=showProc;
+      if(t.glowLight&&!showProc)t.glowLight.intensity=.45+.25*Math.sin(now*.0015+id.length);
+    }
     setAvatarPose(g,t.sit);
     g.rotation.y=targetSit&&Math.hypot(g.position.x,g.position.z+10.5)<6.7?Math.PI:0;
     g.position.y=Math.sin(now*(.002+.009*t.mv)+id.length)*(.016+.02*t.mv)*(1-t.sit*.85);

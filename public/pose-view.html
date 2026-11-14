@@ -1,0 +1,62 @@
+<!doctype html><html><head><meta charset="utf-8"><title>模型预览</title>
+<style>
+body{margin:0;background:#1a2028;overflow:hidden}
+#hint{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;color:#9fb3c8;font:13px/1.6 -apple-system,sans-serif;background:rgba(20,26,34,.72);padding:8px 18px;border-radius:20px;pointer-events:none;z-index:9}
+</style></head><body>
+<div id="hint">拖拽旋转 · 滚轮缩放 · 自动环绕</div>
+<script type="module">
+import * as THREE from '/vendor/three.module.js';
+import { GLTFLoader } from '/vendor/loaders/GLTFLoader.js';
+const qs = new URLSearchParams(location.search);
+const model = qs.get('m') || 'yuandian-hy.glb';
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1a2028);
+scene.fog = new THREE.Fog(0x1a2028, 8, 26);
+const cam = new THREE.PerspectiveCamera(38, innerWidth/innerHeight, 0.05, 60);
+const r = new THREE.WebGLRenderer({antialias:true});
+r.setSize(innerWidth, innerHeight);
+r.setPixelRatio(Math.min(devicePixelRatio, 2));
+document.body.appendChild(r.domElement);
+scene.add(new THREE.HemisphereLight(0xcfe4ff, 0x2a3038, 1.15));
+const dl = new THREE.DirectionalLight(0xfff2dd, 1.6); dl.position.set(3,5,2); scene.add(dl);
+const dl2 = new THREE.DirectionalLight(0xaecbff, 0.7); dl2.position.set(-3,4,-3); scene.add(dl2);
+/* 殿内暖光 */
+const warm = new THREE.PointLight(0xffb36b, 2.2, 6, 1.8);
+warm.position.set(0, 0.9, 0); scene.add(warm);
+/* 地面 */
+const ground = new THREE.Mesh(new THREE.CircleGeometry(20, 48), new THREE.MeshStandardMaterial({color:0x2c343e, roughness:.95}));
+ground.rotation.x = -Math.PI/2; scene.add(ground);
+let radius = 3.2, theta = 0.5, phi = 1.15, target = new THREE.Vector3(0, 0.6, 0), auto = true;
+new GLTFLoader().load('/assets/models/'+model, g => {
+  const m = g.scene;
+  const box = new THREE.Box3().setFromObject(m);
+  const h = box.max.y - box.min.y, c = box.getCenter(new THREE.Vector3());
+  m.position.set(-c.x, -box.min.y, -c.z);
+  scene.add(m);
+  target.set(0, h*0.45, 0);
+  radius = h * 2.6;
+  warm.position.set(0, h*0.55, 0);
+  window.__ready = true;
+});
+let drag = null;
+addEventListener('pointerdown', e => { drag = {x:e.clientX, y:e.clientY}; auto = false; });
+addEventListener('pointermove', e => {
+  if (!drag) return;
+  theta -= (e.clientX - drag.x) * 0.008;
+  phi = Math.max(0.12, Math.min(1.52, phi - (e.clientY - drag.y) * 0.006));
+  drag = {x:e.clientX, y:e.clientY};
+});
+addEventListener('pointerup', () => drag = null);
+addEventListener('wheel', e => { radius = Math.max(0.8, Math.min(18, radius * (1 + e.deltaY * 0.001))); }, {passive:true});
+function frame(t){
+  if (auto) theta += 0.0022;
+  cam.position.set(
+    target.x + radius * Math.sin(phi) * Math.sin(theta),
+    target.y + radius * Math.cos(phi),
+    target.z + radius * Math.sin(phi) * Math.cos(theta));
+  cam.lookAt(target);
+  r.render(scene, cam);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script></body></html>
