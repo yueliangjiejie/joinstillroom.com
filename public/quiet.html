@@ -2154,7 +2154,7 @@ function refreshLabel(g){
    加载失败回落程序体。程序动画兜底：走路 bob+前倾；悟空轻点作揖。
    管线：减面 + matteGLB 哑光 + 微光（自贴图自发光 + 随身光点 + 呼吸错相位）。 ── */
 var RESIDENT_GLB={
-  wukong:{url:'/assets/models/wukong-hy.glb',scale:1.34,hip:.62,turn:0,light:0xffc890,ring:false},
+  wukong:{url:'/assets/models/wukong-hy.glb',scale:1.34,hip:.62,turn:0,light:0xffc890,ring:true},
   tangseng:{url:'/assets/models/tangseng-hy.glb',scale:1.34,hip:.62,turn:0,light:0xffd9a0,ring:true},
   bajie:{url:'/assets/models/bajie-hy.glb',scale:1.34,hip:.62,turn:0,light:0xffb98a,ring:true},
   shaseng:{url:'/assets/models/shaseng-hy.glb',scale:1.34,hip:.62,turn:0,light:0xa8d8c8,ring:true}
@@ -2404,11 +2404,10 @@ function syncAvatars(){
     var rv={id:'resident'+i,dtype:['tangseng','wukong','bajie','shaseng'][i],name:'',color:'#a89a8a',x:[.30,.50,.70,.82][i]||.5,y:[.42,.57,.42,.57][i],pose:'beads'};
     var g=makeAvatar(rv,true);g.position.set(area.x+(rv.x-.5)*21,0,area.z+(rv.y-.5)*12-1);
     g.userData.pose='beads';residents.push(g);
-    if(rv.dtype==='wukong'){
-      /* 悟空：轻点作揖（GLB 站禅化身） */
-      g.userData.onClick=function(){this.bowT=performance.now();initAudio();tone(660,.18,'triangle',.08);};
-      clickables.push(g);
-    }
+    /* 四弟子轻点回应：合十点头（bowT 驱动绕髋前倾）+ 各自音色（this=userData，含 dtype） */
+    var TONE={tangseng:523,wukong:660,bajie:392,shaseng:440};
+    g.userData.onClick=function(){this.bowT=performance.now();initAudio();tone(TONE[this.dtype]||660,.18,'triangle',.08);};
+    clickables.push(g);
     attachResidentGLB(g);
   }
   layoutResidents();
