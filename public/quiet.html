@@ -1942,7 +1942,7 @@ buildWall();
 
 /* ── 白龙马：静立陪伴，随区域换位，轻点有回应（甩尾+轻嘶） ── */
 var HORSE_SPOT={courtyard:[-7,5],hall:[0,2.4],bamboo:[0,2.4],stream:[1.6,2.4],terrace:[0,2.4],tea:[8.5,4.8]};
-var horse=null,horseSwishT=-9;
+var horse=null,horseSwishT=-9,horseNickerT=-9;
 function makeHorse(){
   var g=new THREE.Group();
   var bodyMat=M(0xf4f2ec,{roughness:.9});
@@ -1987,13 +1987,13 @@ function makeHorse(){
   var label=makeLabel(L().horse);label.position.y=2.5;label.scale.set(.85,.21,1);g.add(label);
   g.userData={isHorse:true,headG:headG,tail:tailG,label:label};
   g.userData.onClick=function(){
-    horseSwishT=performance.now();initAudio();
+    horseSwishT=performance.now();horseNickerT=performance.now();initAudio();
     tone(392,.15,'triangle',.09);setTimeout(function(){tone(494,.12,'triangle',.07);},120);
   };
   clickables.push(g);
   horse=g;scene.add(g);return g;
 }
-makeHorse();
+makeHorse();attachHorseGLB(horse);
 fetch('/api/wall').then(function(r){return r.json()}).then(function(j){
   if(j&&Array.isArray(j.cells))for(var i=0;i<j.cells.length&&i<wallCells.length;i++)wallCells[i]=j.cells[i]|0;
   wallRedraw();
@@ -2154,6 +2154,15 @@ function refreshLabel(g){
    加载失败回落程序体。程序动画兜底：走路 bob+前倾、轻点作揖（绕髋前倾）。 ── */
 var WUKONG_GLB_URL='/assets/models/wukong-hy.glb?v=20261114';
 var WUKONG_GLB_SCALE=1.34,WUKONG_HIP=.62;
+/* GLB 材质钳到哑光：混元产物 metalness=1，夜晚场景无 env map 时金属面黑成一片 */
+function matteGLB(model){
+  model.traverse(function(o){
+    if(o.isMesh&&o.material){
+      var ms=Array.isArray(o.material)?o.material:[o.material];
+      for(var i=0;i<ms.length;i++){ms[i].metalness=0;ms[i].roughness=Math.max(ms[i].roughness||0,0.9);}
+    }
+  });
+}
 function attachWukongGLB(g){
   var d=g.userData;
   if(!d||d.dtype!=='wukong'||d.glbTried)return;
@@ -2161,6 +2170,19 @@ function attachWukongGLB(g){
   importGLTF().then(function(m){
     new m.GLTFLoader().load(WUKONG_GLB_URL,function(gltf){
       var model=gltf.scene,holder=new THREE.Group();
+      matteGLB(model);
+      /* 微光：自发光走自身贴图（保色不糊）+ 随身暖金光点，强度随呼吸脉动 */
+      d.glowMats=[];
+      model.traverse(function(o){
+        if(o.isMesh&&o.material){
+          var ms=Array.isArray(o.material)?o.material:[o.material];
+          for(var gi2=0;gi2<ms.length;gi2++){var mm=ms[gi2];
+            if(mm.map){mm.emissiveMap=mm.map;mm.emissive.setRGB(1,1,1);mm.emissiveIntensity=.1;}
+            d.glowMats.push(mm);
+          }
+        }
+      });
+      var wl=new THREE.PointLight(0xffc890,.7,3.5,2);wl.position.y=1.1;holder.add(wl);d.glowLight=wl;
       holder.position.y=WUKONG_HIP;
       model.scale.setScalar(WUKONG_GLB_SCALE);model.position.y=-WUKONG_HIP;
       holder.add(model);g.add(holder);
@@ -2170,6 +2192,38 @@ function attachWukongGLB(g){
       d.foot[0].visible=false;d.foot[1].visible=false;
       d.armL.visible=false;d.armR.visible=false;
     },undefined,function(){/* 加载失败：保留程序体，不进入站禅态 */});
+  });
+}
+/* ── 白龙马 GLB 化身（混元图生3D，60k 面 / 1.71MB）：静态网格替换程序马，
+   行走兜底 = 位移时步伐 bob + 俯仰/侧倾摇摆（四足无绑骨近似）；失败回落程序马。 ── */
+var HORSE_GLB_URL='/assets/models/horse-hy.glb?v=20261114';
+var HORSE_GLB_SCALE=1.9,HORSE_GLB_TURN=0;
+function attachHorseGLB(g){
+  var d=g.userData;
+  if(!d||d.glbTried)return;
+  d.glbTried=true;
+  importGLTF().then(function(m){
+    new m.GLTFLoader().load(HORSE_GLB_URL,function(gltf){
+      g.traverse(function(o){if(o.isMesh)o.visible=false;});
+      var model=gltf.scene;
+      matteGLB(model);
+      /* 微光：自发光走自身贴图 + 随身月白光点（龙气感），与悟空错相位 */
+      d.glowMats=[];
+      model.traverse(function(o){
+        if(o.isMesh&&o.material){
+          var ms=Array.isArray(o.material)?o.material:[o.material];
+          for(var gi2=0;gi2<ms.length;gi2++){var mm=ms[gi2];
+            if(mm.map){mm.emissiveMap=mm.map;mm.emissive.setRGB(1,1,1);mm.emissiveIntensity=.09;}
+            d.glowMats.push(mm);
+          }
+        }
+      });
+      var hl=new THREE.PointLight(0xbfd4ff,.6,3.5,2);hl.position.y=1.3;g.add(hl);d.glowLight=hl;
+      model.scale.setScalar(HORSE_GLB_SCALE);
+      if(HORSE_GLB_TURN)model.rotation.y=HORSE_GLB_TURN;
+      g.add(model);
+      d.glbModel=model;d.glbReady=true;
+    },undefined,function(){/* 加载失败：保留程序马 */});
   });
 }
 /* ── 各区域禁行区：虚拟伙伴/陪坐/自己统一解析，防与家具器物融体 ──
@@ -3352,6 +3406,9 @@ function frame(now){
       if(d.glbHolder)d.glbHolder.rotation.x=(bowP>0&&bowP<1?Math.sin(bowP*Math.PI)*.5:0)+d.mv*.06;
       g.position.y=Math.sin(now*(.002+.009*d.mv))*(.016+.02*d.mv);
       g.rotation.x=d.mv*.05;
+      /* 微光呼吸：金光缓脉（与马错相位） */
+      if(d.glowLight)d.glowLight.intensity=.55+.3*Math.sin(now*.0016);
+      if(d.glowMats){var wg=.08+.06*Math.sin(now*.0016);for(var gi3=0;gi3<d.glowMats.length;gi3++)d.glowMats[gi3].emissiveIntensity=wg;}
       d.ring.visible=false;
     }else{
       d.sit+=(1-d.sit)*Math.min(1,dt*6);setAvatarPose(g,d.sit);
@@ -3362,9 +3419,30 @@ function frame(now){
   updateCat(dt,now);
   if(horse){
     var spot=HORSE_SPOT[area.id]||HORSE_SPOT.courtyard;
+    var hx0=horse.position.x,hz0=horse.position.z;
     horse.position.x+=((area.x+spot[0])-horse.position.x)*Math.min(1,dt*2.2);
     horse.position.z+=((area.z+spot[1])-horse.position.z)*Math.min(1,dt*2.2);
     var hp=horse.userData;
+    if(hp.glbReady){
+      /* GLB 行走兜底：位移时步伐 bob + 俯仰/侧倾摇摆（四足无绑骨近似） */
+      var hmvT=(Math.abs(horse.position.x-hx0)+Math.abs(horse.position.z-hz0)>dt*.3)?1:0;
+      hp.hmv=(hp.hmv||0)+(hmvT-(hp.hmv||0))*Math.min(1,dt*6);
+      if(hp.glbModel)hp.glbModel.position.y=Math.sin(now*.014)*.045*hp.hmv;
+      horse.rotation.x=Math.sin(now*.007)*.05*hp.hmv;
+      horse.rotation.z=Math.sin(now*.007+1.4)*.035*hp.hmv;
+      /* 轻点回应：轻快小跳 + 前躯微扬（代替程序马的甩尾） */
+      var nk=(now-horseNickerT)/900;
+      if(nk>0&&nk<1){
+        var nAmp=Math.sin(nk*Math.PI);
+        if(hp.glbModel)hp.glbModel.position.y+=Math.sin(nk*Math.PI*3)*.06*nAmp;
+        horse.rotation.x-=nAmp*.09;
+      }
+      /* 微光呼吸：月白缓脉 */
+      if(hp.glowLight)hp.glowLight.intensity=.5+.28*Math.sin(now*.0013+2.1);
+      if(hp.glowMats){var hg2=.07+.05*Math.sin(now*.0013+2.1);for(var gi4=0;gi4<hp.glowMats.length;gi4++)hp.glowMats[gi4].emissiveIntensity=hg2;}
+    }else{
+      horse.rotation.x=0;horse.rotation.z=0;
+    }
     hp.headG.rotation.x=Math.sin(now*.0009)*.12+.06;
     var sw=(now-horseSwishT)/1000;
     if(sw<1.2){
