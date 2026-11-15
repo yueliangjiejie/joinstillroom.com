@@ -3431,8 +3431,25 @@ function frame(now){
       if(t.glowLight&&!showProc)t.glowLight.intensity=.45+.25*Math.sin(now*.0015+id.length);
     }
     setAvatarPose(g,t.sit);
-    g.rotation.y=targetSit&&Math.hypot(g.position.x,g.position.z+10.5)<6.7?Math.PI:0;
-    g.position.y=Math.sin(now*(.002+.009*t.mv)+id.length)*(.016+.02*t.mv)*(1-t.sit*.85);
+    if(t.standGLB){
+      /* 沙弥 GLB：移动时转身面向前进方向（模型 +Z 为正面），静止回落场景朝向 */
+      if(t.tx!==undefined&&t.mv>.08&&Math.hypot(t.tx-g.position.x,t.tz-g.position.z)>.05){
+        var wYaw=Math.atan2(t.tx-g.position.x,t.tz-g.position.z);
+        var dyw=wYaw-g.rotation.y;dyw=Math.atan2(Math.sin(dyw),Math.cos(dyw));
+        g.rotation.y+=dyw*Math.min(1,dt*10);
+        t.idleYaw=false;
+      }else if(!t.idleYaw){
+        var iYaw=targetSit&&Math.hypot(g.position.x,g.position.z+10.5)<6.7?Math.PI:0;
+        var dyi=iYaw-g.rotation.y;dyi=Math.atan2(Math.sin(dyi),Math.cos(dyi));
+        g.rotation.y+=dyi*Math.min(1,dt*4);
+        if(Math.abs(dyi)<.02)t.idleYaw=true;
+      }
+      /* bob 只向上不穿地：脚掌贴地 + 抬起 */
+      g.position.y=(Math.sin(now*(.002+.009*t.mv)+id.length)*.5+.5)*(.016+.02*t.mv)*(1-t.sit*.85)+.008;
+    }else{
+      g.rotation.y=targetSit&&Math.hypot(g.position.x,g.position.z+10.5)<6.7?Math.PI:0;
+      g.position.y=Math.sin(now*(.002+.009*t.mv)+id.length)*(.016+.02*t.mv)*(1-t.sit*.85);
+    }
     g.rotation.x=t.mv*.07*(1-t.sit);
     var sw=Math.sin(now*.008+id.length)*.55*t.mv*(1-t.sit*.9);
     if(t.armL){t.armL.rotation.x=sw;t.armR.rotation.x=-sw;}
@@ -3449,7 +3466,13 @@ function frame(now){
       d.sit=0;setAvatarPose(g,0);
       var bowP=(now-(d.bowT||-1e9))/1800;
       if(d.glbHolder)d.glbHolder.rotation.x=(bowP>0&&bowP<1?Math.sin(bowP*Math.PI)*.5:0)+d.mv*.06;
-      g.position.y=Math.sin(now*(.002+.009*d.mv))*(.016+.02*d.mv);
+      /* bob 只向上不穿地 + 移动转身面向前进方向 */
+      g.position.y=(Math.sin(now*(.002+.009*d.mv))*.5+.5)*(.016+.02*d.mv)+.008;
+      if(d.mv>.08&&d.tx!==undefined&&Math.hypot(d.tx-g.position.x,d.tz-g.position.z)>.05){
+        var rYaw=Math.atan2(d.tx-g.position.x,d.tz-g.position.z);
+        var dyr=rYaw-g.rotation.y;dyr=Math.atan2(Math.sin(dyr),Math.cos(dyr));
+        g.rotation.y+=dyr*Math.min(1,dt*10);
+      }
       g.rotation.x=d.mv*.05;
       /* 微光呼吸：缓脉（与马错相位） */
       if(d.glowLight)d.glowLight.intensity=.55+.3*Math.sin(now*.0016);
