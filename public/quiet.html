@@ -2528,6 +2528,8 @@ function walkTo(px,py){
   var ray=new THREE.Raycaster();ray.setFromCamera(ndc,camera);
   var plane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hit=new THREE.Vector3();
   if(!ray.ray.intersectPlane(plane,hit))return;
+  /* 死区：点击落在化身脚下 1.2 单位内不响应（走路中连点不再 U 转 zigzag） */
+  if(selfV&&avatars[selfV.id]&&Math.hypot(hit.x-avatars[selfV.id].position.x,hit.z-avatars[selfV.id].position.z)<1.2)return;
   var dx=hit.x-area.x,dz=hit.z-area.z;
   if(Math.abs(dx)>(area.id==='courtyard'?12:11)||Math.abs(dz)>(area.id==='courtyard'?16:7)){
     var next=null,best=-Infinity;
@@ -3438,11 +3440,10 @@ function frame(now){
         var dyw=wYaw-g.rotation.y;dyw=Math.atan2(Math.sin(dyw),Math.cos(dyw));
         g.rotation.y+=dyw*Math.min(1,dt*10);
         t.idleYaw=false;
-      }else if(!t.idleYaw){
-        var iYaw=targetSit&&Math.hypot(g.position.x,g.position.z+10.5)<6.7?Math.PI:0;
-        var dyi=iYaw-g.rotation.y;dyi=Math.atan2(Math.sin(dyi),Math.cos(dyi));
+      }else if(targetSit&&Math.hypot(g.position.x,g.position.z+10.5)<6.7){
+        /* 打坐归位朝向：仅近塔处转身面向中心；其余静止保持最后朝向 */
+        var dyi=Math.PI-g.rotation.y;dyi=Math.atan2(Math.sin(dyi),Math.cos(dyi));
         g.rotation.y+=dyi*Math.min(1,dt*4);
-        if(Math.abs(dyi)<.02)t.idleYaw=true;
       }
       /* bob 只向上不穿地：脚掌贴地 + 抬起 */
       g.position.y=(Math.sin(now*(.002+.009*t.mv)+id.length)*.5+.5)*(.016+.02*t.mv)*(1-t.sit*.85)+.008;
@@ -3450,7 +3451,7 @@ function frame(now){
       g.rotation.y=targetSit&&Math.hypot(g.position.x,g.position.z+10.5)<6.7?Math.PI:0;
       g.position.y=Math.sin(now*(.002+.009*t.mv)+id.length)*(.016+.02*t.mv)*(1-t.sit*.85);
     }
-    g.rotation.x=t.mv*.07*(1-t.sit);
+    g.rotation.x=t.standGLB?0:t.mv*.07*(1-t.sit);
     var sw=Math.sin(now*.008+id.length)*.55*t.mv*(1-t.sit*.9);
     if(t.armL){t.armL.rotation.x=sw;t.armR.rotation.x=-sw;}
     t.ring.visible=t.pose==='beads';
@@ -3473,7 +3474,7 @@ function frame(now){
         var dyr=rYaw-g.rotation.y;dyr=Math.atan2(Math.sin(dyr),Math.cos(dyr));
         g.rotation.y+=dyr*Math.min(1,dt*10);
       }
-      g.rotation.x=d.mv*.05;
+      g.rotation.x=0;
       /* 微光呼吸：缓脉（与马错相位） */
       if(d.glowLight)d.glowLight.intensity=.55+.3*Math.sin(now*.0016);
       if(d.glowMats){var wg=.08+.06*Math.sin(now*.0016);for(var gi3=0;gi3<d.glowMats.length;gi3++)d.glowMats[gi3].emissiveIntensity=wg;}
@@ -3555,10 +3556,12 @@ function frame(now){
   var desired=new THREE.Vector3(area.x,1.25,area.z+3);
   if(selfV&&avatars[selfV.id]){
     var sg=avatars[selfV.id];
-    selfPos.lerp(new THREE.Vector3(sg.position.x,0,sg.position.z),Math.min(1,dt*2.6));
+    /* 走路时相机跟紧（消除滞后导致下半屏点击落到化身身后的 U 转） */
+    var camK=(sg.userData.mv||0)>.4?5:2.6;
+    selfPos.lerp(new THREE.Vector3(sg.position.x,0,sg.position.z),Math.min(1,dt*camK));
     desired.set(selfPos.x,1.25,selfPos.z);
   }
-  camTarget.lerp(desired,Math.min(1,dt*2.2));
+  camTarget.lerp(desired,Math.min(1,dt*((selfV&&avatars[selfV.id]&&(avatars[selfV.id].userData.mv||0)>.4)?4:2.2)));
   updateCamera();
   if(pendingFinal&&now-lastMoveSent>=100)sendMove(pendingFinal.x,pendingFinal.y,true,pendingFinal.wx,pendingFinal.wz);
   renderer.render(scene,camera);

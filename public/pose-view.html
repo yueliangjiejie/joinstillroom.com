@@ -26,7 +26,7 @@ warm.position.set(0, 0.9, 0); scene.add(warm);
 /* 地面 */
 const ground = new THREE.Mesh(new THREE.CircleGeometry(20, 48), new THREE.MeshStandardMaterial({color:0x2c343e, roughness:.95}));
 ground.rotation.x = -Math.PI/2; scene.add(ground);
-let radius = 3.2, theta = 0.5, phi = 1.15, target = new THREE.Vector3(0, 0.6, 0), auto = true;
+let radius = 3.2, theta = parseFloat(qs.get('theta') || '0.5'), phi = 1.15, target = new THREE.Vector3(0, 0.6, 0), auto = !qs.get('theta');
 new GLTFLoader().load('/assets/models/'+model, g => {
   const m = g.scene;
   const box = new THREE.Box3().setFromObject(m);
