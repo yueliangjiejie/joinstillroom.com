@@ -2432,24 +2432,15 @@ function placeAvatar(g,v){
 }
 var RESIDENT_SPOTS={courtyard:[[-5,1],[5,1],[-5,6],[5,6],[-2,7],[2,7],[-8,0],[8,0]],other:[[-4,-2],[4,-2],[-4,3],[4,3],[0,4]]};
 function layoutResidents(){
-  var spots=RESIDENT_SPOTS[area.id]||RESIDENT_SPOTS.other,occupied=[];
-  for(var id in avatars){
-    var g=avatars[id];
-    occupied.push([g.userData.tx===undefined?g.position.x:g.userData.tx,g.userData.tz===undefined?g.position.z:g.userData.tz]);
-  }
-  residents.forEach(function(g){
-    var chosen=null;
-    for(var i=0;i<spots.length;i++){
-      var s=spots[i],p=resolveSpot(s[0],s[1],area.id),x=area.x+p.x,z=area.z+p.z;
-      if(Math.hypot(p.x-s[0],p.z-s[1])>.2)continue;
-      if(occupied.some(function(o){return Math.hypot(x-o[0],z-o[1])<1.7;}))continue;
-      chosen=[x,z];break;
-    }
-    g.visible=!!chosen;
-    if(chosen){
-      if(Math.hypot(g.position.x-chosen[0],g.position.z-chosen[1])>2.5){g.position.x=chosen[0];g.position.z=chosen[1];}
-      g.userData.tx=chosen[0];g.userData.tz=chosen[1];occupied.push(chosen);
-    }
+  /* 定点制：弟子进入区域时按序号分配一次点位，此后钉在原地不再重排
+     （原每 500ms 重排随玩家占位变化不断换位——GLB 站立后表现为到处走动+转身） */
+  var spots=RESIDENT_SPOTS[area.id]||RESIDENT_SPOTS.other;
+  residents.forEach(function(g,i){
+    var d=g.userData;
+    if(d.spotArea===area.id&&d.tx!==undefined)return;
+    var s=spots[i%spots.length],p=resolveSpot(s[0],s[1],area.id);
+    d.tx=area.x+p.x;d.tz=area.z+p.z;d.spotArea=area.id;
+    g.visible=true;
   });
 }
 function syncAvatars(){
