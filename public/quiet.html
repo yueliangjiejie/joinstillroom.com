@@ -2457,7 +2457,16 @@ function syncAvatars(){
   for(var id in avatars){if(!all[id]){scene.remove(avatars[id]);delete avatars[id];removeWishTile(id);}}
   for(var id2 in all){
     var v=all[id2];
-    if(!avatars[id2]){avatars[id2]=makeAvatar(v,false);avatars[id2].position.set(Number.isFinite(v.wx)?v.wx:area.x+(v.x-.5)*21,.0,Number.isFinite(v.wz)?v.wz:area.z+(area.id==='courtyard'?(v.y-.5)*32+1:(v.y-.5)*12-1));attachPlayerGLB(avatars[id2]);}
+    if(!avatars[id2]){
+      avatars[id2]=makeAvatar(v,false);
+      /* 出生点=目标点（同一套坐标），避免出生后立刻朝修正点漂移 */
+      var sp;
+      if(Number.isFinite(v.wx)&&Number.isFinite(v.wz)){sp={x:v.wx,z:v.wz};}
+      else{var pr=resolveSpot((v.x-.5)*21,area.id==='courtyard'?(v.y-.5)*32+1:(v.y-.5)*12-1,area.id);sp={x:area.x+pr.x,z:area.z+pr.z};}
+      avatars[id2].position.set(sp.x,.0,sp.z);
+      avatars[id2].userData.tx=sp.x;avatars[id2].userData.tz=sp.z;
+      attachPlayerGLB(avatars[id2]);
+    }
     placeAvatar(avatars[id2],v);
   }
   if(walkWaypoint&&selfV&&avatars[selfV.id]){
@@ -3462,11 +3471,8 @@ function frame(now){
     var targetSit=(t.pose==='bow'||t.pose==='beads')?1:0;
     t.sit+=(targetSit-t.sit)*Math.min(1,dt*6);
     if(t.standGLB){
-      /* 沙弥 GLB：站立态显示 GLB；打坐/作揖（sit>.5）切回程序体盘腿 */
-      var showProc=t.sit>.5;
-      if(t.glbHolder)t.glbHolder.visible=!showProc;
-      if(t.procParts)for(var pp2=0;pp2<t.procParts.length;pp2++)t.procParts[pp2].visible=showProc;
-      if(t.glowLight&&!showProc)t.glowLight.intensity=.45+.25*Math.sin(now*.0015+id.length);
+      /* 沙弥造型为站立合手态：静坐=站禅，GLB 常显、程序体常隐（含蒲团） */
+      if(t.glowLight)t.glowLight.intensity=.45+.25*Math.sin(now*.0015+id.length);
     }
     setAvatarPose(g,t.sit);
     if(t.standGLB){
