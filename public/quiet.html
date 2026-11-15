@@ -2642,6 +2642,8 @@ function routeBetween(from,to){
 }
 function travelToArea(a){
   if(!selfV||!avatars[selfV.id]||a.id===area.id)return;
+  /* 旅行中重复点击同一目标区：不再重启路线（旧版每次点击重置全程，沙弥永远在起点徘徊） */
+  if(((walkDestArea&&walkDestArea.id===a.id)||(courtyardWalking&&area.id===a.id))&&(walkRoute.length||walkWaypoint||courtyardRoute.length||courtyardWaypoint))return;
   var g=avatars[selfV.id],entry=AREA_ENTRY[area.id];
   var approach=groundPath([g.position.x,g.position.z],entry),route=routeBetween(area.id,a.id);
   if(!approach||!route){showNotice(L().pathBlocked,2200);return;}
