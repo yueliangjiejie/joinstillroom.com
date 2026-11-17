@@ -20,7 +20,15 @@ npm test
 
 CHECK=$(mktemp)
 trap 'rm -f "$CHECK"' EXIT HUP INT TERM
-curl -fsS "https://joinstillroom.com/nav.mjs?release=$SHA" -o "$CHECK"
-cmp public/nav.mjs "$CHECK"
-curl -fsS "https://joinstillroom.com/quiet?release=$SHA" | grep -q "from './nav.mjs'"
+ATTEMPT=0
+until curl -fsS "https://joinstillroom.com/nav.mjs?release=$SHA" -o "$CHECK" &&
+  cmp -s public/nav.mjs "$CHECK" &&
+  curl -fsS "https://joinstillroom.com/quiet?release=$SHA" | grep -q "from './nav.mjs'"; do
+  ATTEMPT=$((ATTEMPT+1))
+  if [ "$ATTEMPT" -ge 12 ]; then
+    printf 'Live asset verification failed after 12 retries\n' >&2
+    exit 1
+  fi
+  sleep 5
+done
 printf 'Deployed and verified main %s at https://joinstillroom.com/quiet\n' "$SHA"
