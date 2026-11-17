@@ -624,7 +624,7 @@ function applyLang(){
 /* ─────────────── STATE ─────────────── */
 var selfV=null, peers={}, avatars={}, residents=[], merit=0, cap=50, inst=0, currentRoom='lotus';
 var area=AREAS[0], areaTarget=new THREE.Vector3(0,0,0);
-var ws=null, backoff=1, pingTimer=null, hiddenAt=0, locked=false;
+var ws=null, backoff=1, pingTimer=null, hiddenAt=0;
 var breathOpen=false, audio=null, audioGains={}, bubbles=[], lights=[];
 var brState={params:[4,4,4,4],phase:0,phaseT:0,env:0,cycle:0,elapsed:0};
 /* 声音默认全静：安静产品不主动发声，用户在设置里自行开启（ambient/rain 滑杆，chime 定时轻音） */
@@ -2661,7 +2661,6 @@ function sendMove(x,y,force,wx,wz){
   send({t:'move',x:x,y:y,wx:wx,wz:wz});lastMoveSent=now;pendingFinal=null;
 }
 function connect(){
-  if(locked)return;
   try{ws=new WebSocket(wsUrl());}catch(e){scheduleReconnect();return;}
   ws.onmessage=function(ev){
     var m;try{m=JSON.parse(ev.data)}catch(e){return;}
@@ -2717,14 +2716,6 @@ function scheduleReconnect(code){
   if(code!==4009&&code!==4004)backoff=Math.min(15,backoff*2);
   if(code!==4004)showNotice(L().dropped);
   setTimeout(connect,wait*1000);
-}
-function boot(){
-  if(navigator.locks&&navigator.locks.request){
-    navigator.locks.request('stillroom-live',{ifAvailable:true},function(lock){
-      if(!lock){locked=true;showNotice(L().otherTab);return;}
-      connect();return new Promise(function(){});
-    });
-  }else connect();
 }
 document.addEventListener('visibilitychange',function(){
   if(document.hidden){hiddenAt=Date.now();}
@@ -3553,7 +3544,7 @@ function localScenePreview(){
   if(distance>=5&&distance<=24)camDist=distance;
   document.getElementById('intro').classList.add('off');document.getElementById('notice').style.display='none';updateCamera();return true;
 }
-renderSeason();applyLang();if(!localScenePreview()){syncAvatars();boot();}requestAnimationFrame(frame);
+renderSeason();applyLang();if(!localScenePreview()){syncAvatars();connect();}requestAnimationFrame(frame);
 setTimeout(loadEntranceGate,1500);
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('/sw.js').catch(function(){});}catch(e){}}
 if(visitN>=2)setTimeout(function(){

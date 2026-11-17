@@ -602,6 +602,9 @@ async function main() {
       check('24 hall cushions have distinct owners', new Set(seatNumbers.slice(0,24)).size === 24 && seatNumbers.slice(0,24).every(n => n >= 0));
       check('25th visitor sees full hall', seatNumbers[24] === -1);
       seatSockets[0].send(JSON.stringify({ t: 'seat', release: true }));
+      const released = wsWaitType(seatSockets[0], 'pong');
+      seatSockets[0].send(JSON.stringify({ t: 'ping' }));
+      await released;
       const answer = wsMessage(seatSockets[24]);
       seatSockets[24].send(JSON.stringify({ t: 'seat' }));
       check('waiting visitor receives released cushion', (await answer).seat === seatNumbers[0]);
