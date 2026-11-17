@@ -4,6 +4,7 @@ const { spawn } = require('child_process');
 const WebSocket = require('ws');
 const http = require('http');
 const path = require('path');
+const fs = require('fs');
 
 let totalChecks = 0;
 let passedChecks = 0;
@@ -480,6 +481,11 @@ async function main() {
     const swResp = await httpGet(port2, '/sw.js');
     check('GET /sw.js is 200', swResp.status === 200);
     check('sw.js is javascript no-cache', swResp.headers['content-type'] && swResp.headers['content-type'].indexOf('javascript') >= 0 && swResp.headers['cache-control'] === 'no-cache');
+
+    const manifestResp = await httpGet(port2, '/manifest.webmanifest');
+    const staticManifest = fs.readFileSync(path.join(__dirname, 'public/manifest.webmanifest'), 'utf8');
+    check('node and worker manifests agree', manifestResp.status === 200 &&
+      JSON.stringify(JSON.parse(manifestResp.body)) === JSON.stringify(JSON.parse(staticManifest)));
 
     const missingResp = await httpGet(port2, '/missing');
     check('GET /missing is 404', missingResp.status === 404);
