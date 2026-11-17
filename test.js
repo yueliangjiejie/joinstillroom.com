@@ -266,9 +266,14 @@ async function main() {
     check('B gets move', moveB.t === 'move');
     check('move x clamped to 1', moveB.x === 1);
     await sleep(130);
-    A.send(JSON.stringify({ t: 'move', x: 0.2, y: 0.4, wx: -61.5, wz: 10 }));
+    A.send(JSON.stringify({ t: 'move', x: 10.3 / 21 + 0.5, y: 0.5, wx: 10.3, wz: 1 }));
     const worldMoveB = await wsMessage(B, 3000);
-    check('world position reaches peer', worldMoveB.t === 'move' && worldMoveB.wx === -61.5 && worldMoveB.wz === 10);
+    check('valid world step reaches peer', worldMoveB.t === 'move' && worldMoveB.wx === 10.3 && worldMoveB.wz === 1);
+    await sleep(130);
+    A.send(JSON.stringify({ t: 'move', x: 0.2, y: 0.4, wx: -61.5, wz: 10 }));
+    A.send(JSON.stringify({ t: 'act', a: 'greet' }));
+    const afterTeleport = await wsMessage(B, 3000);
+    check('world teleport dropped', afterTeleport.t === 'act' && afterTeleport.a === 'greet');
     await sleep(130);
     A.send(JSON.stringify({ t: 'move', x: 0.2, y: 0.4, wx: 999, wz: 10 }));
     A.send(JSON.stringify({ t: 'act', a: 'greet' }));
@@ -281,7 +286,7 @@ async function main() {
     const welcomeC = await wsMessage(C);
     check('C welcome inst 0', welcomeC.inst === 0);
     check('C welcome peers has 2', welcomeC.peers && welcomeC.peers.length === 2);
-    check('late join sees world position', welcomeC.peers.some(p => p.id === welcomeA.self.id && p.wx === -61.5 && p.wz === 10));
+    check('late join sees world position', welcomeC.peers.some(p => p.id === welcomeA.self.id && p.wx === 10.3 && p.wz === 1));
 
     // D joins instance 1 (inst 0 is full with CAP=3)
     console.log('\n--- D joins inst 1 ---');
@@ -445,8 +450,12 @@ async function main() {
     const homeResp = await httpGet(port2, '/');
     check('GET / is 200', homeResp.status === 200);
     check('GET / is html', homeResp.headers['content-type'] && homeResp.headers['content-type'].indexOf('text/html') >= 0);
+    const navResp = await httpGet(port2, '/nav.mjs');
+    check('shared navigation module served', navResp.status === 200 && /javascript/.test(navResp.headers['content-type']) && navResp.body.includes(Buffer.from('groundPath')));
     const homeBody = homeResp.body.toString();
-    check('home is no-cache', homeResp.headers['cache-control'] === 'no-cache');
+    // no-store（v41）：注入页每请求现算语言/hreflang/canonical；no-cache 曾让
+    // /guide 的资产层原始响应进边缘缓存并遮住 Worker 注入结果
+    check('home is no-store', homeResp.headers['cache-control'] === 'no-store');
     check('home has canonical with host', homeBody.indexOf('rel="canonical"') >= 0 && homeBody.indexOf('http://localhost:' + port2 + '/') >= 0);
     check('home has JSON-LD', homeBody.indexOf('application/ld+json') >= 0 && homeBody.indexOf('WebApplication') >= 0);
     check('home has noscript fallback', homeBody.indexOf('<noscript>') >= 0 && homeBody.indexOf('方寸之间是一个') >= 0);
@@ -482,9 +491,12 @@ async function main() {
     const sitemapResp = await httpGet(port2, '/sitemap.xml');
     check('sitemap.xml 200 urlset', sitemapResp.status === 200 && sitemapResp.body.toString().indexOf('<urlset') >= 0 && sitemapResp.body.toString().indexOf('<loc>http://localhost:' + port2 + '/</loc>') >= 0);
     check('sitemap includes gallery', sitemapResp.body.toString().indexOf('<loc>http://localhost:' + port2 + '/gallery</loc>') >= 0);
+    check('sitemap includes guide', sitemapResp.body.toString().indexOf('<loc>http://localhost:' + port2 + '/guide</loc>') >= 0);
     const galleryResp = await httpGet(port2, '/gallery');
     const galleryBody = galleryResp.body.toString();
     check('/gallery 200 wall & canonical', galleryResp.status === 200 && galleryBody.indexOf('id="wall"') >= 0 && galleryBody.indexOf('href="http://localhost:' + port2 + '/gallery"') >= 0);
+    const guideResp = await httpGet(port2, '/guide');
+    check('/guide source and canonical', guideResp.status === 200 && guideResp.body.toString().includes('南宁景区') && guideResp.body.toString().includes('href="http://localhost:' + port2 + '/guide"'));
     const favResp = await httpGet(port2, '/favicon.ico');
     check('favicon.ico 200 png', favResp.status === 200 && favResp.headers['content-type'] === 'image/png' && favResp.body[0] === 0x89);
 

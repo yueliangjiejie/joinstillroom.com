@@ -10,6 +10,9 @@ const match = (pattern, label) => {
   return numbers(found[1]);
 };
 
+async function main(){
+const nav=await import('./public/nav.mjs');
+
 // The roof must cover the entire 15.4 × 9.4 m tea platform, not just look closed from one camera angle.
 const roof = match(/teaRoofGeo\.setAttribute\('position',new THREE\.Float32BufferAttribute\(\[([\s\S]*?)\],3\)\)/, 'tea roof vertices');
 const indices = match(/teaRoofGeo\.setIndex\(\[([\s\S]*?)\]\)/, 'tea roof faces');
@@ -31,7 +34,7 @@ for (let x = -7.5; x <= 7.5; x += .5) for (let z = -4.5; z <= 4.5; z += .5) {
 }
 console.log('PASS: tea roof covers all platform sample points');
 
-const entry = match(/var AREA_ENTRY=\{[^\n]*tea:\[([^\]]+)\]/, 'tea entrance');
+const entry = nav.AREA_ENTRY.tea;
 const horse = match(/var HORSE_SPOT=\{[^\n]*tea:\[([^\]]+)\]/, 'tea horse spot');
 const sign = match(/areaSign\(([^)]+),'茶棚'\)/, 'tea sign');
 const dist = (x, z) => Math.hypot(x - entry[0], z - entry[1]);
@@ -42,13 +45,31 @@ console.log('PASS: horse and sign clear the user at tea entrance');
 assert(/if\(mtn>=5&&mtn<=8\)continue/.test(html), 'south hills can look like a second floating roof');
 console.log('PASS: tea skyline has no overlapping polygon hills');
 
-// A courtyard waypoint must update the world position used by placeAvatar.
-// （原版用 vm.runInNewContext 执行正则提取的源码——被安全扫描判为代码注入模式，
-//   改为静态断言函数体的关键赋值存在，不执行任何提取代码。）
-const routeStep = html.match(/function advanceCourtyardRoute\(\)\{[\s\S]*?\n\}/);
-assert(routeStep, 'courtyard route step missing');
-const routeBody = routeStep[0];
-assert(/selfV\.wx\s*=/.test(routeBody) && /selfV\.wz\s*=/.test(routeBody), 'courtyard route must update selfV world position');
-assert(/placeAvatar\(/.test(routeBody), 'courtyard route must call placeAvatar');
-assert(/courtyardWaypoint\s*=/.test(routeBody), 'courtyard route must set courtyardWaypoint');
-console.log('PASS: courtyard route advances the avatar world target (static check)');
+assert(html.includes("from './nav.mjs'"), '3D scene must load shared navigation');
+assert(!html.includes('courtyardRoute'), 'old courtyard-only route must be removed');
+{
+  const pad = [-4.4, -8];
+  const path = nav.groundPath(nav.AREA_ENTRY.courtyard, pad);
+  assert(path && path.length > 2, 'entrance must reach a hall cushion');
+  let from = nav.AREA_ENTRY.courtyard;
+  for (const point of path) { assert(nav.segmentClear(from, point), 'hall route crosses an obstacle'); from = point; }
+  assert(path.some(p => Math.abs(p[0]) < 2.6 && p[1] < -2.5 && p[1] > -4.5), 'hall route misses the doorway');
+  assert.strictEqual(nav.groundPath([-59, 4.5], [-69, 4.5]), null, 'water must be blocked');
+  for (const link of nav.ROAD_LINKS) {
+    let last = link.p[0];
+    for (const point of link.p.slice(1)) {
+      const leg = nav.groundPath(last, point);
+      assert(leg, `road ${link.a}-${link.b} must remain walkable`);
+      let here = last;
+      for (const p of leg) { assert(nav.segmentClear(here, p), 'road crosses an obstacle'); here = p; }
+      last = point;
+    }
+  }
+  assert(nav.BAMBOO_STEMS.every(s => nav.navBlocked(s[0], s[1])), 'visible bamboo must block walking');
+  assert(nav.validMove([0, 15.5], [0, 15.2], 100), 'normal step must be accepted');
+  assert(!nav.validMove([0, 15.5], [0, -8], 100), 'teleport into hall must be rejected');
+  assert(!nav.validMove([10, -10.5], [0, -10.5], 10000), 'crossing a hall wall must be rejected');
+  console.log('PASS: shared navigation reaches the hall, blocks water and wall crossings, and keeps every road open');
+}
+}
+main().catch(err => { console.error(err); process.exitCode = 1; });

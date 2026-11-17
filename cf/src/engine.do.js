@@ -1,4 +1,5 @@
 'use strict';
+import { resolveSpot, validMove } from '../../public/nav.mjs';
 // 方寸之间 · Durable Object 房间引擎（自 server.js 移植，wire 协议逐条一致）
 //
 // 休眠安全 v2（2026-11-11 线上断线修复）：
@@ -338,7 +339,8 @@ export class Engine {
     do {
       name = NAME_FIRST[(Math.random() * 10) | 0] + ' ' + NAME_SECOND[(Math.random() * 10) | 0] + ' ' + String((Math.random() * 100) | 0).padStart(2, '0');
     } while (used.has(name));
-    return { id: 'v' + WAKE + '-' + vid + '-' + ip.length, name, color: COLORS[(Math.random() * COLORS.length) | 0], x: 0.15 + Math.random() * 0.70, y: 0.45 + Math.random() * 0.45, pose: 'stand' };
+    const spot = resolveSpot((Math.random()-.5)*14.7, (Math.random()-.5)*14.4+6.6, 'courtyard');
+    return { id: 'v' + WAKE + '-' + vid + '-' + ip.length, name, color: COLORS[(Math.random() * COLORS.length) | 0], x: spot.x/21+.5, y: (spot.z-1)/32+.5, wx: spot.x, wz: spot.z, pose: 'stand' };
   }
   strip(v) { return { id: v.id, name: v.name, color: v.color, x: v.x, y: v.y, wx: v.wx, wz: v.wz, pose: v.pose }; }
   relay(roomId, instN, sender, s) { for (const o of this.socksOf(roomId, instN, true)) { if (o !== sender) { try { o.send(s); } catch (e) {} } } }
@@ -365,8 +367,11 @@ export class Engine {
         if ((msg.wx !== undefined || msg.wz !== undefined) &&
             (typeof msg.wx !== 'number' || typeof msg.wz !== 'number' || !isFinite(msg.wx) || !isFinite(msg.wz) || Math.abs(msg.wx) > 160 || Math.abs(msg.wz) > 160)) return;
         if (now - m.lastMove < 100) return;
+        if (msg.wx !== undefined && !validMove([v.wx,v.wz],[msg.wx,msg.wz],now-(m.lastNav || now))) return;
         v.x = Math.max(0, Math.min(1, msg.x)); v.y = Math.max(0, Math.min(1, msg.y)); v.pose = 'stand'; m.lastMove = now;
-        v.wx = msg.wx; v.wz = msg.wz;
+        if (msg.wx !== undefined) m.lastNav = now;
+        v.wx = msg.wx === undefined ? (v.x-.5)*21 : msg.wx;
+        v.wz = msg.wz === undefined ? (v.y-.5)*32+1 : msg.wz;
         this.relay(m.room, m.inst, ws, JSON.stringify({ t: 'move', id: v.id, x: v.x, y: v.y, wx: v.wx, wz: v.wz }));
         this.sync(ws, m);
         break;

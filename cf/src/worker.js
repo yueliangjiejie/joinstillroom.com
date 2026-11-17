@@ -10,6 +10,7 @@ const HTML_PAGES = {
   '/quiet': 'quiet.html',
   '/classic': 'index.html',
   '/gallery': 'gallery.html',
+  '/guide': 'guide.html',
   '/stats': 'stats.html'
 };
 const DO_API = { '/api/rooms': '/rpc/rooms', '/api/lamps': '/rpc/lamps', '/api/wall': '/rpc/wall', '/api/visits': '/rpc/visits' };
@@ -94,6 +95,20 @@ function analyticsTag(env) {
   return '<script defer data-domain="' + domain + '" src="' + src + '"></script>';
 }
 
+// hreflang：?lang= 变体自指 canonical，三语互为替代页，x-default 指向无参数入口
+// （按 Accept-Language 协商）。只挂主页面；/guide 单页三语自canonical，不挂。
+// 若不把 ?lang= 页自指 canonical，Google 会视其为带参数重复页并忽略 hreflang。
+function langAlt(req, canon) {
+  const u = new URL(req.url);
+  const p = u.pathname;
+  if (p !== '/' && p !== '/gallery') return null;
+  const q = (u.searchParams.get('lang') || '').toLowerCase();
+  const tags = ['x-default', 'zh', 'en', 'ko'].map(h =>
+    '<link rel="alternate" hreflang="' + h + '" href="' + canon + p + (h === 'x-default' ? '' : '?lang=' + h) + '">'
+  ).join('\n');
+  return { self: OG_L10N[q] ? canon + p + '?lang=' + q : '', tags };
+}
+
 function inject(html, req, env, canon) {
   let out = html
     .replace(/__CANON__/g, canon)
@@ -110,6 +125,11 @@ function inject(html, req, env, canon) {
              .replace(/__L_LOCALE_ALT__/g, escHtml(t.localeAlt))
              .replace(/__L_LOCALE__/g, escHtml(t.locale))
              .replace(/__L_LANG__/g, escHtml(t.lang));
+  }
+  const alt = langAlt(req, canon);
+  if (alt) {
+    if (alt.self) out = out.replace(/<link rel="canonical"[^>]*>/, '<link rel="canonical" href="' + alt.self + '">\n' + alt.tags);
+    else out = out.replace('</head>', alt.tags + '\n</head>');
   }
   const tag = analyticsTag(env);
   if (tag && out.indexOf('data-domain=') < 0) out = out.replace('</head>', tag + '\n</head>');
@@ -198,14 +218,15 @@ export default {
       return new Response(robotsTxt(canon), { headers: { 'content-type': 'text/plain; charset=utf-8' } });
     }
     if (p === '/sitemap.xml') {
-      return new Response('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>' + canon + '/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n<url><loc>' + canon + '/gallery</loc><changefreq>hourly</changefreq><priority>0.8</priority></url>\n</urlset>\n', { headers: { 'content-type': 'application/xml; charset=utf-8' } });
+      return new Response('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>' + canon + '/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n<url><loc>' + canon + '/gallery</loc><changefreq>hourly</changefreq><priority>0.8</priority></url>\n<url><loc>' + canon + '/guide</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>\n</urlset>\n', { headers: { 'content-type': 'application/xml; charset=utf-8' } });
     }
     // HTML 页：走注入
     if (HTML_PAGES[p] && req.method === 'GET') {
       const asset = await env.ASSETS.fetch('https://assets/' + HTML_PAGES[p]);
       if (asset.ok) {
         const html = await asset.text();
-        return new Response(inject(html, req, env, canon), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' } });
+        // no-store：注入页必须每请求现算（语言/hreflang/canonical），边缘存任何副本都会串语言
+        return new Response(inject(html, req, env, canon), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
       }
     }
     // 其余静态资产（three.module.js / 图标 / og / manifest / sw.js / 站长验证物）

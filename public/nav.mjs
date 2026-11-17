@@ -1,0 +1,148 @@
+// The map, visible paths, click-to-walk and both multiplayer engines use this world layout.
+export const AREA_POS = {
+  courtyard: [0, 0], hall: [0, -64], bamboo: [64, 0],
+  stream: [-64, 0], terrace: [0, 64], tea: [-64, -64]
+};
+export const AREA_ENTRY = {
+  courtyard: [0, 15.5], hall: [0, -59.5], bamboo: [64, 4.5],
+  stream: [-59, 4.5], terrace: [10, 62.5], tea: [-64, -59.5]
+};
+export const ROAD_LINKS = [
+  { a: 'courtyard', b: 'hall', p: [[0,15.5],[-15,18],[-15,-44],[0,-52],[0,-59.5]] },
+  { a: 'courtyard', b: 'bamboo', p: [[0,15.5],[0,18],[64,18],[64,4.5]] },
+  { a: 'courtyard', b: 'stream', p: [[0,15.5],[0,18],[-59,18],[-59,4.5]] },
+  { a: 'courtyard', b: 'terrace', p: [[0,15.5],[10,18],[10,62.5]] },
+  { a: 'stream', b: 'tea', p: [[-59,4.5],[-59,-50],[-64,-59.5]] },
+  { a: 'hall', b: 'tea', p: [[0,-59.5],[0,-51],[-64,-51],[-64,-59.5]] }
+];
+const AV_R = .55;
+export const AREA_BLOCK = {
+  courtyard: { circles: [[-3.4,-3,.55],[3.4,-3,.55],[-4.3,13,.6],[4.3,13,.6],[-7,5,1.1],[0,-15.46,1.35],[-2.96,-15.38,1.2],[2.96,-15.38,1.2],[-4.96,-13.38,.5],[4.96,-13.38,.5]] },
+  hall: { circles: [[-9,-9,.7],[-9,-3,.7],[-9,3,.7],[-9,9,.7],[9,-9,.7],[9,-3,.7],[9,3,.7],[9,9,.7]] },
+  bamboo: { circles: [[-2,-6,.55],[3,-5.2,.65]] },
+  stream: { rects: [[-9.7,-13.2,-.3,13.2]], circles: [[7,-8,.9],[8,7,.9],[3,11,.9],[2,-3,.55],[.4,-4,.65]] },
+  terrace: { rects: [[-7.2,-5.7,7.2,-4.3],[-7.2,4.3,7.2,5.7]], circles: [[-8,0,.55],[8,0,.55],[6,3,.55]] },
+  tea: { rects: [[-5.2,-1.4,5.2,1.4],[-9,-12,9,-3.3]], circles: [[-6.5,-3.5,.7],[6.5,-3.5,.7],[-6.5,3.5,.7],[6.5,3.5,.7],[-6.8,3.2,.55],[6.8,3.2,.55],[4.2,2.2,.5],[5.5,4.2,.6],[-5.5,4.2,.6]] }
+};
+for (let i = 0; i < 10; i++) {
+  const a = i / 10 * Math.PI * 2;
+  AREA_BLOCK.courtyard.circles.push([Math.cos(a)*8.08, -10.5+Math.sin(a)*8.08, .48]);
+}
+// Fixed coordinates are essential: random bamboo produced a different collision map per visitor.
+export const BAMBOO_STEMS = [];
+for (let i = 0; i < 34; i++) {
+  const x = 64 + (Math.sin((i+1)*127.1)*43758.5453 % 1) * 11;
+  const z = (Math.sin((i+1)*311.7)*17341.391 % 1) * 11;
+  if (Math.abs(x-64) >= 2.2) BAMBOO_STEMS.push([x,z,.72]);
+}
+
+export function resolveSpot(lx,lz,areaId) {
+  const block = AREA_BLOCK[areaId];
+  lx = Math.max(-10.2,Math.min(10.2,lx));
+  lz = areaId === 'courtyard' ? Math.max(-14.8,Math.min(16,lz)) : Math.max(-6.9,Math.min(4.9,lz));
+  if (!block) return {x:lx,z:lz};
+  let x=lx, y=lz;
+  for (let k=0;k<3;k++) {
+    if (block.rects) for (const r of block.rects) {
+      if (x>r[0]-AV_R && x<r[2]+AV_R && y>r[1]-AV_R && y<r[3]+AV_R) {
+        const dl=x-(r[0]-AV_R),dr=r[2]+AV_R-x,dn=y-(r[1]-AV_R),df=r[3]+AV_R-y;
+        const m=Math.min(dl,dr,dn,df);
+        if (m===df) y=r[3]+AV_R; else if (m===dn) y=r[1]-AV_R;
+        else if (m===dr) x=r[2]+AV_R; else x=r[0]-AV_R;
+      }
+    }
+    if (block.circles) for (const c of block.circles) {
+      const rr=c[2]+AV_R,dx=x-c[0],dy=y-c[1],d=Math.hypot(dx,dy);
+      if (d<rr && d>1e-4) { x=c[0]+dx/d*rr;y=c[1]+dy/d*rr; }
+      else if (d<=1e-4) x=c[0]+rr;
+    }
+    if (areaId==='courtyard') {
+      const dz=y+10.5,rd=Math.hypot(x,dz);
+      if (rd>6.7 && rd<7.95 && !(dz>6 && Math.abs(x)<2.6)) {
+        const edge=rd<7.3?6.7:7.95;
+        x=x/rd*edge;y=-10.5+dz/rd*edge;
+      }
+    }
+  }
+  return {x,z:y};
+}
+
+export function navBlocked(x,z) {
+  if (Math.abs(x)>120 || Math.abs(z)>120) return true;
+  for (const [id,pos] of Object.entries(AREA_POS)) {
+    const lx=x-pos[0],lz=z-pos[1],b=AREA_BLOCK[id];
+    if (Math.abs(lx)>18 || Math.abs(lz)>19) continue;
+    if (b.rects) for (const r of b.rects)
+      if (lx>r[0]-AV_R && lx<r[2]+AV_R && lz>r[1]-AV_R && lz<r[3]+AV_R) return true;
+    if (b.circles) for (const c of b.circles)
+      if (Math.hypot(lx-c[0],lz-c[1])<c[2]+AV_R) return true;
+    if (id==='courtyard') {
+      const d=Math.hypot(lx,lz+10.5);
+      if (d>6.7 && d<7.95 && !(lz+10.5>6 && Math.abs(lx)<2.6)) return true;
+    }
+  }
+  if (Math.hypot(x+11,z-9)<2.1 || Math.hypot(x-11,z-9)<1.3) return true;
+  for (const stem of BAMBOO_STEMS) if (Math.hypot(x-stem[0],z-stem[1])<stem[2]) return true;
+  return false;
+}
+
+export function segmentClear(a,b) {
+  if (navBlocked(a[0],a[1]) || navBlocked(b[0],b[1])) return false;
+  const n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.5));
+  for (let i=1;i<n;i++) if (navBlocked(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n)) return false;
+  return true;
+}
+
+export function groundPath(start,end) {
+  if (navBlocked(end[0],end[1])) return null;
+  if (segmentClear(start,end)) return [end];
+  const step=1.5,x0=Math.floor((Math.min(start[0],end[0])-12)/step),x1=Math.ceil((Math.max(start[0],end[0])+12)/step);
+  const z0=Math.floor((Math.min(start[1],end[1])-12)/step),z1=Math.ceil((Math.max(start[1],end[1])+12)/step);
+  const w=x1-x0+1,count=w*(z1-z0+1),prev=new Int32Array(count),queue=new Int32Array(count);
+  prev.fill(-1);
+  const key=(ix,iz)=>(iz-z0)*w+ix-x0;
+  const point=k=>[(x0+k%w)*step,(z0+Math.floor(k/w))*step];
+  const sx=Math.round(start[0]/step),sz=Math.round(start[1]/step),ex=Math.round(end[0]/step),ez=Math.round(end[1]/step);
+  let source=key(sx,sz),goal=key(ex,ez),head=0,tail=0;
+  if (navBlocked(sx*step,sz*step) || !segmentClear(start,[sx*step,sz*step])) {
+    let best=Infinity;
+    for (let ax=sx-2;ax<=sx+2;ax++) for (let az=sz-2;az<=sz+2;az++) {
+      const d=Math.hypot(ax*step-start[0],az*step-start[1]);
+      if (d<best && segmentClear(start,[ax*step,az*step])) {best=d;source=key(ax,az);}
+    }
+    if (best===Infinity) return null;
+  }
+  if (navBlocked(ex*step,ez*step) || !segmentClear([ex*step,ez*step],end)) {
+    let best=Infinity;
+    for (let gx=ex-2;gx<=ex+2;gx++) for (let gz=ez-2;gz<=ez+2;gz++) {
+      const d=Math.hypot(gx*step-end[0],gz*step-end[1]);
+      if (d<best && segmentClear([gx*step,gz*step],end)) {best=d;goal=key(gx,gz);}
+    }
+    if (best===Infinity) return null;
+  }
+  queue[tail++]=source;prev[source]=source;
+  const dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+  while (head<tail && prev[goal]===-1) {
+    const here=queue[head++],ix=x0+here%w,iz=z0+Math.floor(here/w);
+    for (const dir of dirs) {
+      const nx=ix+dir[0],nz=iz+dir[1];
+      if (nx<x0 || nx>x1 || nz<z0 || nz>z1) continue;
+      const next=key(nx,nz);if (prev[next]!==-1 || navBlocked(nx*step,nz*step)) continue;
+      if (dir[0] && dir[1] && (navBlocked(nx*step,iz*step) || navBlocked(ix*step,nz*step))) continue;
+      if (!segmentClear([ix*step,iz*step],[nx*step,nz*step])) continue;
+      prev[next]=here;queue[tail++]=next;
+    }
+  }
+  if (prev[goal]===-1) return null;
+  const path=[];
+  for (let at=goal;at!==source;at=prev[at]) path.push(point(at));
+  path.reverse();path.unshift(point(source));path.push(end);
+  return path;
+}
+
+export function validMove(from,to,elapsedMs) {
+  if (!to || !Number.isFinite(to[0]) || !Number.isFinite(to[1]) || navBlocked(to[0],to[1])) return false;
+  if (!from || !Number.isFinite(from[0]) || !Number.isFinite(from[1])) return true;
+  const distance=Math.hypot(to[0]-from[0],to[1]-from[1]);
+  return distance<=.45+Math.min(500,Math.max(0,elapsedMs))*.005 && segmentClear(from,to);
+}

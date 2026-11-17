@@ -196,6 +196,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <script type="module">
 import * as THREE from './vendor/three.module.js';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
+import { AREA_POS, AREA_ENTRY, ROAD_LINKS, AREA_BLOCK, BAMBOO_STEMS, resolveSpot, groundPath } from './nav.mjs';
 /* GLB 加载统一走静态 import 的 GLTFLoader；importGLTF() 为兼容 shim——
    根因 2026-11-13：本页动态 import('./vendor/loaders/GLTFLoader.js') 在浏览器中静默不 resolve
    （柱/窗/桥四处全部卡死，程序 fallback 一直兜底），静态模块图加载无此问题 */
@@ -307,23 +308,14 @@ var medSetIdx=0;
 try{var ms=parseInt(localStorage.getItem('stillroom-medset'));if(ms>=0&&ms<MED_SETS.length)medSetIdx=ms;}catch(e){}
 var ROOM_LABEL = { lotus:'晨光间', pine:'林间', cloud:'水畔' };
 var AREAS = [
-  { id:'courtyard', x:0,   z:0,   zh:'塔影坪', en:'Pagoda Lawn', ko:'탑 그늘 마당', desc:{zh:'一座高塔和一片草坪',en:'A tall tower and an open lawn',ko:'높은 탑과 넓은 잔디밭'} },
-  { id:'hall',      x:0,   z:-64, zh:'兰园',   en:'Orchid Garden',ko:'난원', desc:{zh:'兰花和一排排软垫',en:'Orchids and rows of soft cushions',ko:'난초와 가지런한 방석'} },
-  { id:'bamboo',    x:64,  z:0,   zh:'竹园',   en:'Bamboo Garden',ko:'대나무 정원', desc:{zh:'风穿过叶子',en:'Wind through the leaves',ko:'잎 사이로 스치는 바람'} },
-  { id:'stream',    x:-64, z:0,   zh:'天池',   en:'Sky Pond',  ko:'하늘 연못', desc:{zh:'慢慢流的水声',en:'Slowly moving water',ko:'천천히 흐르는 물소리'} },
-  { id:'terrace',   x:0,   z:64,  zh:'望江台', en:'River Lookout',ko:'강 전망대', desc:{zh:'看得见远处的江',en:'A view of the distant river',ko:'멀리 보이는 강'} },
-  { id:'tea',       x:-64, z:-64, zh:'茶棚',   en:'Tea Hut',  ko:'찻집',   desc:{zh:'苏铁旁的一壶热茶',en:'A pot of tea among the cycads',ko:'소철 곁의 따뜻한 차'} }
+  { id:'courtyard', x:AREA_POS.courtyard[0], z:AREA_POS.courtyard[1],   zh:'塔影坪', en:'Pagoda Lawn', ko:'탑 그늘 마당', desc:{zh:'一座高塔和一片草坪',en:'A tall tower and an open lawn',ko:'높은 탑과 넓은 잔디밭'} },
+  { id:'hall',      x:AREA_POS.hall[0], z:AREA_POS.hall[1], zh:'兰园',   en:'Orchid Garden',ko:'난원', desc:{zh:'兰花和一排排软垫',en:'Orchids and rows of soft cushions',ko:'난초와 가지런한 방석'} },
+  { id:'bamboo',    x:AREA_POS.bamboo[0], z:AREA_POS.bamboo[1],   zh:'竹园',   en:'Bamboo Garden',ko:'대나무 정원', desc:{zh:'风穿过叶子',en:'Wind through the leaves',ko:'잎 사이로 스치는 바람'} },
+  { id:'stream',    x:AREA_POS.stream[0], z:AREA_POS.stream[1],   zh:'天池',   en:'Sky Pond',  ko:'하늘 연못', desc:{zh:'慢慢流的水声',en:'Slowly moving water',ko:'천천히 흐르는 물소리'} },
+  { id:'terrace',   x:AREA_POS.terrace[0], z:AREA_POS.terrace[1],  zh:'望江台', en:'River Lookout',ko:'강 전망대', desc:{zh:'看得见远处的江',en:'A view of the distant river',ko:'멀리 보이는 강'} },
+  { id:'tea',       x:AREA_POS.tea[0], z:AREA_POS.tea[1], zh:'茶棚',   en:'Tea Hut',  ko:'찻집',   desc:{zh:'苏铁旁的一壶热茶',en:'A pot of tea among the cycads',ko:'소철 곁의 따뜻한 차'} }
 ];
 /* 场景入口与可走道路；每段避开圆殿、天池水面和望江台栏板。 */
-var AREA_ENTRY={courtyard:[0,15.5],hall:[0,-59.5],bamboo:[64,4.5],stream:[-59,4.5],terrace:[10,62.5],tea:[-64,-59.5]};
-var ROAD_LINKS=[
-  {a:'courtyard',b:'hall',p:[[0,15.5],[-15,18],[-15,-44],[0,-52],[0,-59.5]]},
-  {a:'courtyard',b:'bamboo',p:[[0,15.5],[0,18],[64,18],[64,4.5]]},
-  {a:'courtyard',b:'stream',p:[[0,15.5],[0,18],[-59,18],[-59,4.5]]},
-  {a:'courtyard',b:'terrace',p:[[0,15.5],[10,18],[10,62.5]]},
-  {a:'stream',b:'tea',p:[[-59,4.5],[-59,-50],[-64,-59.5]]},
-  {a:'hall',b:'tea',p:[[0,-59.5],[0,-51],[-64,-51],[-64,-59.5]]}
-];
 var NAME_A = {Quiet:'静',Calm:'澄',Gentle:'柔',Warm:'煦',Still:'定',Soft:'绵',Slow:'徐',Clear:'朗',Bright:'明',Deep:'深'};
 var NAME_B = {Wind:'风',Wave:'澜',Pine:'松',Bird:'雀',River:'川',Cloud:'云',Moon:'月',Stone:'磐',Leaf:'叶',Rain:'雨'};
 var NAME_A_KO = {Quiet:'고요',Calm:'잔잔',Gentle:'다정',Warm:'따뜻',Still:'멈춤',Soft:'부드러',Slow:'느긋',Clear:'맑',Bright:'밝',Deep:'깊'};
@@ -1159,7 +1151,7 @@ function cushionGrid(cx,cz){
   }
 }
 
-var mapleLeaves=[],bambooObstacles=[];
+var mapleLeaves=[];
 function plaqueTexture(text){
   var c=document.createElement('canvas');c.width=512;c.height=180;
   var g=c.getContext('2d');
@@ -1313,17 +1305,15 @@ function buildArea(a){
     orb.userData.spin=true; ambientPoints.push(orb);
   } else if(a.id==='bamboo'){
     ground(x,z,new THREE.MeshStandardMaterial({map:grassTex,roughness:1}),30);
-    for(var b=0;b<34;b++){
-      var bx=x+(Math.random()-.5)*22, bz=z+(Math.random()-.5)*22;
-      if(Math.abs(bx-x)<2.2)continue;
-      bambooObstacles.push([bx,bz,.72]);
+    BAMBOO_STEMS.forEach(function(stem){
+      var bx=stem[0],bz=stem[1];
       var h=4+Math.random()*4;
       cyl(.10,.13,h,0x6d8a4f,bx,h/2,bz,scene,7);
       for(var lf=0;lf<3;lf++){
         var leaf=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.32),new THREE.MeshStandardMaterial({color:0x587a43,side:THREE.DoubleSide,roughness:1}));
         leaf.position.set(bx+.7,h*(.55+lf*.13),bz);leaf.rotation.z=(Math.random()-.5)*1.2;leaf.rotation.y=Math.random()*3;scene.add(leaf);
       }
-    }
+    });
     var st2=new THREE.MeshStandardMaterial({map:stoneTex,roughness:1});
     var p2=new THREE.Mesh(new THREE.PlaneGeometry(2.6,26),st2);p2.rotation.x=-Math.PI/2;p2.position.set(x,.02,z);scene.add(p2);
     rockery(x-3.5,z-7);
@@ -2303,123 +2293,6 @@ function attachHorseGLB(g){
 /* ── 各区域禁行区：虚拟伙伴/陪坐/自己统一解析，防与家具器物融体 ──
    rects:[x1,z1,x2,z2]，circles:[cx,cz,r]，均为相对区域中心坐标；
    算法确定式，所有客户端对同一归一化坐标解出同一落点 */
-var AV_R=.55;
-var AREA_BLOCK={
-  courtyard:{circles:[[-3.4,-3,.55],[3.4,-3,.55],[-4.3,13,.6],[4.3,13,.6],[-7,5,1.1],[0,-15.46,1.35],[-2.96,-15.38,1.2],[2.96,-15.38,1.2],[-4.96,-13.38,.5],[4.96,-13.38,.5]]},
-  hall:{circles:[[-9,-9,.7],[-9,-3,.7],[-9,3,.7],[-9,9,.7],[9,-9,.7],[9,-3,.7],[9,3,.7],[9,9,.7]]},
-  bamboo:{circles:[[-2,-6,.55],[3,-5.2,.65]]},
-  stream:{rects:[[-9.7,-13.2,-0.3,13.2]],circles:[[7,-8,.9],[8,7,.9],[3,11,.9],[2,-3,.55],[.4,-4,.65]]},
-  terrace:{rects:[[-7.2,-5.7,7.2,-4.3],[-7.2,4.3,7.2,5.7]],circles:[[-8,0,.55],[8,0,.55],[6,3,.55]]},
-  tea:{rects:[[-5.2,-1.4,5.2,1.4],[-9,-12,9,-3.3]],circles:[[-6.5,-3.5,.7],[6.5,-3.5,.7],[-6.5,3.5,.7],[6.5,3.5,.7],[-6.8,3.2,.55],[6.8,3.2,.55],[4.2,2.2,.5],[5.5,4.2,.6],[-5.5,4.2,.6]]}
-};
-for(var pillar=0;pillar<10;pillar++){
-  var pillarAngle=pillar/10*Math.PI*2;
-  AREA_BLOCK.courtyard.circles.push([Math.cos(pillarAngle)*8.08,-10.5+Math.sin(pillarAngle)*8.08,.48]);
-}
-function resolveSpot(lx,lz,areaId){
-  var z=AREA_BLOCK[areaId];
-  /* 先钳回行走椭圆内（略收边），再做禁行推出 */
-  lx=Math.max(-10.2,Math.min(10.2,lx));
-  lz=areaId==='courtyard'?Math.max(-14.8,Math.min(16,lz)):Math.max(-6.9,Math.min(4.9,lz));
-  if(!z)return {x:lx,z:lz};
-  var x=lx,y=lz,i,k;
-  for(k=0;k<3;k++){
-    if(z.rects)for(i=0;i<z.rects.length;i++){
-      var r=z.rects[i]; /* [x1,z1,x2,z2] */
-      if(x>r[0]-AV_R&&x<r[2]+AV_R&&y>r[1]-AV_R&&y<r[3]+AV_R){
-        var dl=x-(r[0]-AV_R),dr=(r[2]+AV_R)-x,dn=y-(r[1]-AV_R),df=(r[3]+AV_R)-y;
-        var m=Math.min(dl,dr,dn,df);
-        /* 平局与一般情形都优先推向区域中心一侧（df>dn>dr>dl） */
-        if(m===df)y=r[3]+AV_R;else if(m===dn)y=r[1]-AV_R;else if(m===dr)x=r[2]+AV_R;else x=r[0]-AV_R;
-      }
-    }
-    if(z.circles)for(i=0;i<z.circles.length;i++){
-      var c=z.circles[i],rr=c[2]+AV_R,dx=x-c[0],dy=y-c[1],d=Math.hypot(dx,dy);
-      if(d<rr&&d>1e-4){x=c[0]+dx/d*rr;y=c[1]+dy/d*rr;}
-      else if(d<=1e-4){x=c[0]+rr;}
-    }
-    if(areaId==='courtyard'){
-      var dz=y+10.5,rd=Math.hypot(x,dz);
-      if(rd>6.7&&rd<7.95&&!(dz>6&&Math.abs(x)<2.6)){
-        var edge=rd<7.3?6.7:7.95;
-        x=x/rd*edge;y=-10.5+dz/rd*edge;
-      }
-    }
-  }
-  return {x:x,z:y};
-}
-function navBlocked(x,z){
-  if(Math.abs(x)>120||Math.abs(z)>120)return true;
-  for(var ai=0;ai<AREAS.length;ai++){
-    var a=AREAS[ai],lx=x-a.x,lz=z-a.z,b=AREA_BLOCK[a.id];
-    if(Math.abs(lx)>18||Math.abs(lz)>19)continue;
-    if(b.rects)for(var i=0;i<b.rects.length;i++){
-      var r=b.rects[i];if(lx>r[0]-AV_R&&lx<r[2]+AV_R&&lz>r[1]-AV_R&&lz<r[3]+AV_R)return true;
-    }
-    if(b.circles)for(var j=0;j<b.circles.length;j++){
-      var c=b.circles[j];if(Math.hypot(lx-c[0],lz-c[1])<c[2]+AV_R)return true;
-    }
-    if(a.id==='courtyard'){
-      var d=Math.hypot(lx,lz+10.5);
-      if(d>6.7&&d<7.95&&!(lz+10.5>6&&Math.abs(lx)<2.6))return true;
-    }
-  }
-  if(Math.hypot(x+11,z-9)<2.1||Math.hypot(x-11,z-9)<1.3)return true;
-  for(var bi=0;bi<bambooObstacles.length;bi++){
-    var stem=bambooObstacles[bi];if(Math.hypot(x-stem[0],z-stem[1])<stem[2])return true;
-  }
-  return false;
-}
-function segmentClear(a,b){
-  var n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.6);
-  for(var i=1;i<n;i++)if(navBlocked(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n))return false;
-  return true;
-}
-function groundPath(start,end){
-  if(segmentClear(start,end))return [end];
-  var step=1.5,x0=Math.floor((Math.min(start[0],end[0])-12)/step),x1=Math.ceil((Math.max(start[0],end[0])+12)/step);
-  var z0=Math.floor((Math.min(start[1],end[1])-12)/step),z1=Math.ceil((Math.max(start[1],end[1])+12)/step);
-  var w=x1-x0+1,count=w*(z1-z0+1),prev=new Int32Array(count),queue=new Int32Array(count);
-  prev.fill(-1);
-  function key(ix,iz){return (iz-z0)*w+ix-x0;}
-  function point(k){return [(x0+k%w)*step,(z0+Math.floor(k/w))*step];}
-  var sx=Math.round(start[0]/step),sz=Math.round(start[1]/step),ex=Math.round(end[0]/step),ez=Math.round(end[1]/step);
-  var source=key(sx,sz),goal=key(ex,ez),head=0,tail=0;
-  if(navBlocked(sx*step,sz*step)||!segmentClear(start,[sx*step,sz*step])){
-    var startBest=Infinity;
-    for(var ax=sx-2;ax<=sx+2;ax++)for(var az=sz-2;az<=sz+2;az++){
-      var ad=Math.hypot(ax*step-start[0],az*step-start[1]);
-      if(ad<startBest&&!navBlocked(ax*step,az*step)&&segmentClear(start,[ax*step,az*step])){startBest=ad;source=key(ax,az);}
-    }
-    if(startBest===Infinity)return null;
-  }
-  if(navBlocked(ex*step,ez*step)||!segmentClear([ex*step,ez*step],end)){
-    var best=Infinity;
-    for(var gx=ex-2;gx<=ex+2;gx++)for(var gz=ez-2;gz<=ez+2;gz++){
-      var d=Math.hypot(gx*step-end[0],gz*step-end[1]);
-      if(d<best&&!navBlocked(gx*step,gz*step)&&segmentClear([gx*step,gz*step],end)){best=d;goal=key(gx,gz);}
-    }
-    if(best===Infinity)return null;
-  }
-  queue[tail++]=source;prev[source]=source;
-  var dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
-  while(head<tail&&prev[goal]===-1){
-    var here=queue[head++],ix=x0+here%w,iz=z0+Math.floor(here/w);
-    for(var di=0;di<dirs.length;di++){
-      var dir=dirs[di],nx=ix+dir[0],nz=iz+dir[1];
-      if(nx<x0||nx>x1||nz<z0||nz>z1)continue;
-      var next=key(nx,nz);if(prev[next]!==-1||navBlocked(nx*step,nz*step))continue;
-      if(dir[0]&&dir[1]&&(navBlocked(nx*step,iz*step)||navBlocked(ix*step,nz*step)))continue;
-      if(!segmentClear([ix*step,iz*step],[nx*step,nz*step]))continue;
-      prev[next]=here;queue[tail++]=next;
-    }
-  }
-  if(prev[goal]===-1)return null;
-  var path=[];
-  for(var at=goal;at!==source;at=prev[at])path.push(point(at));
-  path.reverse();path.unshift(point(source));path.push(end);
-  return path;
-}
 function placeAvatar(g,v){
   var r=10.5;
   if(Number.isFinite(v.wx)&&Number.isFinite(v.wz)){
@@ -2471,8 +2344,6 @@ function syncAvatars(){
   }
   if(walkWaypoint&&selfV&&avatars[selfV.id]){
     avatars[selfV.id].userData.tx=walkWaypoint[0];avatars[selfV.id].userData.tz=walkWaypoint[1];
-  }else if(courtyardWalking&&courtyardWaypoint&&selfV&&avatars[selfV.id]){
-    avatars[selfV.id].userData.tx=area.x+courtyardWaypoint.x;avatars[selfV.id].userData.tz=area.z+courtyardWaypoint.z;
   }
   var need=RESIDENTS-residents.length;
   for(var i=0;i<need;i++){
@@ -2586,18 +2457,12 @@ function walkTo(px,py){
     });
     if(next&&best>0){switchArea(next);return;}
   }
-  var nx=Math.max(0,Math.min(1,dx/21+.5));
-  var ny=Math.max(0,Math.min(1,area.id==='courtyard'?(dz-1)/32+.5:(dz+1)/12+.5));
-  if(area.id==='courtyard'&&selfV){moveInCourtyard(hit.z-area.z,hit.x-area.x);return;}
-  if(!selfV)return;
-  var p=resolveSpot(dx,dz,area.id),g=avatars[selfV.id];
-  var path=groundPath([g.position.x,g.position.z],[area.x+p.x,area.z+p.z]);
-  if(path)startWalking(path,null);else showNotice(L().pathBlocked,2200);
+  walkToLocal(dx,dz);
 }
 var walkRoute=[],walkWaypoint=null,walkDestArea=null;
 function startWalking(points,dest){
   if(!selfV||!avatars[selfV.id])return;
-  courtyardRoute=[];courtyardWalking=false;courtyardWaypoint=null;
+  if(selfV.pose!=='stand')act('stand');
   walkRoute=points.slice();walkDestArea=dest;advanceWalkRoute();
 }
 function advanceWalkRoute(){
@@ -2617,6 +2482,7 @@ function advanceWalkRoute(){
     syncAvatars();positionWishTiles();updateSun();applyAreaAudio();updateAreaButtons();fetchLamps();
     sendMove(selfV.x,selfV.y,true,g.position.x,g.position.z);
   }
+  updateAreaButtons();
 }
 function routeBetween(from,to){
   var ids=Object.keys(AREA_ENTRY),dist={},prev={},done={};
@@ -2643,11 +2509,17 @@ function routeBetween(from,to){
 function travelToArea(a){
   if(!selfV||!avatars[selfV.id]||a.id===area.id)return;
   /* 旅行中重复点击同一目标区：不再重启路线（旧版每次点击重置全程，沙弥永远在起点徘徊） */
-  if(((walkDestArea&&walkDestArea.id===a.id)||(courtyardWalking&&area.id===a.id))&&(walkRoute.length||walkWaypoint||courtyardRoute.length||courtyardWaypoint))return;
+  if(walkDestArea&&walkDestArea.id===a.id&&(walkRoute.length||walkWaypoint))return;
   var g=avatars[selfV.id],entry=AREA_ENTRY[area.id];
   var approach=groundPath([g.position.x,g.position.z],entry),route=routeBetween(area.id,a.id);
   if(!approach||!route){showNotice(L().pathBlocked,2200);return;}
-  startWalking(approach.concat(route),a);closeAll();showNotice(L().walkingTo(areaName(a)),2200);
+  var points=approach.slice(),from=entry;
+  for(var i=0;i<route.length;i++){
+    var leg=groundPath(from,route[i]);
+    if(!leg){showNotice(L().pathBlocked,2200);return;}
+    points.push.apply(points,leg);from=route[i];
+  }
+  startWalking(points,a);closeAll();showNotice(L().walkingTo(areaName(a)),2200);
 }
 function moveToHallInterior(){
   if(area.id!=='courtyard'||!selfV)return;
@@ -2663,36 +2535,13 @@ function moveToHallInterior(){
   showNotice(L().allMatsUsed,2500);
 }
 function moveInCourtyard(z,x){
-  if(area.id!=='courtyard'||!selfV)return;
-  walkRoute=[];walkWaypoint=null;walkDestArea=null;
-  var g=avatars[selfV.id],start={x:g.position.x-area.x,z:g.position.z-area.z};
-  var end=resolveSpot(x||0,z,'courtyard'),sr=Math.hypot(start.x,start.z+10.5),er=Math.hypot(end.x,end.z+10.5);
-  courtyardRoute=[];courtyardWaypoint=null;
-  function outerArc(from,to){
-    var a=Math.atan2(from.z+10.5,from.x),b=Math.atan2(to.z+10.5,to.x),d=b-a;
-    while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;
-    courtyardRoute.push({x:Math.cos(a)*9.5,z:-10.5+Math.sin(a)*9.5});
-    var steps=Math.ceil(Math.abs(d)/(Math.PI/8));
-    for(var k=1;k<=steps;k++){var angle=a+d*k/steps;courtyardRoute.push({x:Math.cos(angle)*9.5,z:-10.5+Math.sin(angle)*9.5});}
-  }
-  var outsideDoor={x:0,z:-1},insideDoor={x:0,z:-4.7};
-  if(sr>=7.3&&er<7.3){outerArc(start,outsideDoor);courtyardRoute.push(insideDoor);}
-  else if(sr<7.3&&er>=7.3){courtyardRoute.push(insideDoor,outsideDoor);outerArc(outsideDoor,end);}
-  else if(sr>=7.3&&er>=7.3){
-    var dx=end.x-start.x,dz=end.z-start.z,len=dx*dx+dz*dz;
-    var t=len?Math.max(0,Math.min(1,(-start.x*dx-(start.z+10.5)*dz)/len)):0;
-    if(Math.hypot(start.x+dx*t,start.z+10.5+dz*t)<8.3)outerArc(start,end);
-  }
-  courtyardRoute.push(end);courtyardWalking=true;advanceCourtyardRoute();
+  if(area.id==='courtyard')walkToLocal(x,z);
 }
-var courtyardRoute=[],courtyardWalking=false,courtyardWaypoint=null;
-function advanceCourtyardRoute(){
-  if(!courtyardRoute.length){courtyardWalking=false;courtyardWaypoint=null;updateAreaButtons();return;}
-  var p=courtyardRoute.shift(),nx=p.x/21+.5,ny=(p.z-1)/32+.5;
-  courtyardWaypoint=p;
-  selfV.x=nx;selfV.y=ny;selfV.wx=area.x+p.x;selfV.wz=area.z+p.z;
-  placeAvatar(avatars[selfV.id],selfV);
-  sendMove(nx,ny,true);
+function walkToLocal(x,z){
+  if(!selfV||!avatars[selfV.id])return;
+  var p=resolveSpot(x,z,area.id),g=avatars[selfV.id];
+  var path=groundPath([g.position.x,g.position.z],[area.x+p.x,area.z+p.z]);
+  if(path)startWalking(path,null);else showNotice(L().pathBlocked,2200);
 }
 document.getElementById('btn-enter-hall').onclick=function(){if(selfV&&selfV.y<.3)moveInCourtyard(1,0);else moveToHallInterior();};
 window.addEventListener('resize',function(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
@@ -3456,11 +3305,10 @@ function frame(now){
     sampleAvatarGround(g,t);
     if(t.tx!==undefined){
       var dx=t.tx-g.position.x,dz=t.tz-g.position.z,dist=Math.hypot(dx,dz);
-      var own=g===avatars[selfV&&selfV.id],walking=own&&(courtyardWalking||walkWaypoint);
+      var own=g===avatars[selfV&&selfV.id],walking=own&&!!walkWaypoint;
       var step=walking?Math.min(1,moveDt*3/Math.max(dist,.001)):Math.min(1,dt*3.4);
       g.position.x+=dx*step;g.position.z+=dz*step;
       if(own&&walkWaypoint&&dist<.13)advanceWalkRoute();
-      else if(own&&courtyardWalking&&dist<.13)advanceCourtyardRoute();
       if(walking){
         selfV.wx=g.position.x;selfV.wz=g.position.z;
         selfV.x=Math.max(0,Math.min(1,(g.position.x-area.x)/21+.5));

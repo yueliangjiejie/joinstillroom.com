@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const WebSocket = require('ws');
+let movementNav;
 
 // ── Config from env with defaults ──────────────────────────────
 const CAP = parseInt(process.env.CAP) || 50;
@@ -362,10 +363,16 @@ try {
 }
 let galleryHtml = '';
 let statsHtml = '';
+let guideHtml = '';
 try {
   statsHtml = injectPage(fs.readFileSync(path.join(__dirname, 'public', 'stats.html'), 'utf8'));
 } catch (e) {
   console.warn('stats.html missing; /stats returns 404');
+}
+try {
+  guideHtml = injectPage(fs.readFileSync(path.join(__dirname, 'public', 'guide.html'), 'utf8'));
+} catch (e) {
+  console.warn('guide.html missing; /guide returns 404');
 }
 try {
   galleryHtml = injectPage(fs.readFileSync(path.join(__dirname, 'public', 'gallery.html'), 'utf8'));
@@ -470,6 +477,23 @@ function readHtml(file, cached) {
     return cached;
   }
 }
+// hreflang：?lang= 变体自指 canonical，三语互为替代页，x-default 指向无参数入口
+// （按 Accept-Language 协商）。只挂主页面；/guide 单页三语自 canonical，不挂。
+// 与 CF 版 worker.js 保持同构。若不把 ?lang= 页自指 canonical，Google 会视其为
+// 带参数重复页并忽略 hreflang。
+function langAlt(req, cb) {
+  let p = '/', q = '';
+  try {
+    const u2 = new URL(req.url, 'http://x');
+    p = u2.pathname;
+    q = String(u2.searchParams.get('lang') || '').toLowerCase();
+  } catch (e) {}
+  if (p !== '/' && p !== '/gallery') return null;
+  const tags = ['x-default', 'zh', 'en', 'ko'].map(h =>
+    '<link rel="alternate" hreflang="' + h + '" href="' + cb + p + (h === 'x-default' ? '' : '?lang=' + h) + '">'
+  ).join('\n');
+  return { self: OG_L10N[q] ? cb + p + '?lang=' + q : '', tags };
+}
 function serveHtml(req, res, html) {
   let out = html.replace(/__CANON__/g, canonBase(req))
                 .replace(/__VERIFY_METAS__/g, VERIFY_TAGS);
@@ -484,7 +508,13 @@ function serveHtml(req, res, html) {
              .replace(/__L_LOCALE__/g, escHtml(t.locale))
              .replace(/__L_LANG__/g, escHtml(t.lang));
   }
-  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+  const alt = langAlt(req, canonBase(req));
+  if (alt) {
+    if (alt.self) out = out.replace(/<link rel="canonical"[^>]*>/, '<link rel="canonical" href="' + alt.self + '">\n' + alt.tags);
+    else out = out.replace('</head>', alt.tags + '\n</head>');
+  }
+  // no-store：注入页必须每请求现算（语言/hreflang/canonical），与 CF 版 worker.js 同构
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(out);
 }
 
@@ -522,6 +552,8 @@ function createVisitor(instance) {
     color: COLORS[Math.floor(Math.random() * COLORS.length)],
     x: start ? start.x : 0.5,
     y: start ? start.y : 0.95,
+    wx: ((start ? start.x : 0.5) - .5) * 21,
+    wz: ((start ? start.y : 0.95) - .5) * 32 + 1,
     pose: 'stand'
   };
 }
@@ -621,6 +653,9 @@ const server = http.createServer((req, res) => {
     serveHtml(req, res, readHtml('quiet.html', quietHtml));
   } else if (u.pathname === '/gallery' && req.method === 'GET') {
     if (galleryHtml) serveHtml(req, res, readHtml('gallery.html', galleryHtml));
+  } else if (u.pathname === '/guide' && req.method === 'GET') {
+    if (guideHtml) serveHtml(req, res, readHtml('guide.html', guideHtml));
+    else { res.writeHead(404); res.end('Not found'); }
   } else if (u.pathname === '/stats' && req.method === 'GET') {
     if (statsHtml) serveHtml(req, res, readHtml('stats.html', statsHtml));
     else { res.writeHead(404); res.end('Not found'); }
@@ -666,10 +701,13 @@ const server = http.createServer((req, res) => {
   } else if (u.pathname === '/sitemap.xml' && req.method === 'GET') {
     const cb = canonBase(req);
     res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8' });
-    res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>' + cb + '/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n<url><loc>' + cb + '/gallery</loc><changefreq>hourly</changefreq><priority>0.8</priority></url>\n</urlset>\n');
+    res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>' + cb + '/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n<url><loc>' + cb + '/gallery</loc><changefreq>hourly</changefreq><priority>0.8</priority></url>\n<url><loc>' + cb + '/guide</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>\n</urlset>\n');
   } else if (u.pathname === '/favicon.ico' && req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' });
     res.end(icon192);
+  } else if (u.pathname === '/nav.mjs' && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
+    res.end(fs.readFileSync(path.join(__dirname, 'public', 'nav.mjs')));
   } else if (u.pathname === '/vendor/three.module.js' && req.method === 'GET') {
     const encs = String(req.headers['accept-encoding'] || '').split(',').map(s => s.trim().split(';')[0]);
     if (encs.indexOf('br') >= 0 && threeJsBr) {
@@ -885,11 +923,14 @@ wss.on('connection', (ws, req) => {
             (typeof msg.wx !== 'number' || typeof msg.wz !== 'number' ||
              !isFinite(msg.wx) || !isFinite(msg.wz) || Math.abs(msg.wx) > 160 || Math.abs(msg.wz) > 160)) return;
         if (now - v.lastMove < 100) return;
+        if (msg.wx !== undefined && !movementNav.validMove([v.wx,v.wz],[msg.wx,msg.wz],now-(v.lastNav || now))) return;
         v.x = Math.max(0, Math.min(1, msg.x));
         v.y = Math.max(0, Math.min(1, msg.y));
-        v.wx = msg.wx; v.wz = msg.wz;
+        v.wx = msg.wx === undefined ? (v.x-.5)*21 : msg.wx;
+        v.wz = msg.wz === undefined ? (v.y-.5)*32+1 : msg.wz;
         v.pose = 'stand';
         v.lastMove = now;
+        if (msg.wx !== undefined) v.lastNav = now;
         relay(inst, v, { t: 'move', id: v.id, x: v.x, y: v.y, wx: v.wx, wz: v.wz });
         break;
 
@@ -1024,6 +1065,7 @@ setInterval(() => {
 }, 10000).unref();
 
 // ── Start ──────────────────────────────────────────────────────
-server.listen(PORT, () => {
-  console.log('listening on ' + PORT);
-});
+import('./public/nav.mjs').then(nav => {
+  movementNav = nav;
+  server.listen(PORT, () => { console.log('listening on ' + PORT); });
+}).catch(err => { console.error('navigation layout failed to load', err); process.exitCode = 1; });
