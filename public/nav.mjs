@@ -15,6 +15,40 @@ export const ROAD_LINKS = [
   { a: 'stream', b: 'tea', p: [[-59,4.5],[-59,-50],[-64,-59.5]] },
   { a: 'hall', b: 'tea', p: [[0,-59.5],[0,-51],[-64,-51],[-64,-59.5]] }
 ];
+export const HALL_PAD_X = [-2.75,-1.95,-1.15,1.15,1.95,2.75];
+export const HALL_PAD_Z = [-.375,.625,1.625,2.625];
+export const ROUND_HALL_SCALE = 1.6;
+export const ROUND_HALL_CENTER_Z = -10.5;
+export const ROUND_HALL_MATS = HALL_PAD_Z.flatMap(z => HALL_PAD_X.map(x => [x*ROUND_HALL_SCALE,ROUND_HALL_CENTER_Z+z*ROUND_HALL_SCALE]));
+export const HALL_SEAT_ORDER = [14,15,8,9,20,21,13,16,7,10,19,22,12,17,6,11,18,23,2,3,1,4,0,5];
+export function firstFreeHallSeat(occupied) {
+  return HALL_SEAT_ORDER.find(i => !occupied.has(i)) ?? -1;
+}
+
+export function routeBetween(from,to) {
+  const ids=Object.keys(AREA_ENTRY),dist={},prev={},done={};
+  ids.forEach(id => {dist[id]=Infinity;});dist[from]=0;
+  while (true) {
+    let cur=null;
+    ids.forEach(id => {if(!done[id]&&(cur===null||dist[id]<dist[cur]))cur=id;});
+    if(cur===null||dist[cur]===Infinity||cur===to)break;
+    done[cur]=true;
+    ROAD_LINKS.forEach(link => {
+      const other=link.a===cur?link.b:link.b===cur?link.a:null;
+      if(!other||done[other])return;
+      let cost=0;for(let i=1;i<link.p.length;i++)cost+=Math.hypot(link.p[i][0]-link.p[i-1][0],link.p[i][1]-link.p[i-1][1]);
+      if(dist[cur]+cost<dist[other]){dist[other]=dist[cur]+cost;prev[other]={id:cur,link};}
+    });
+  }
+  const edges=[];let at=to;
+  while(at!==from&&prev[at]){edges.unshift({from:prev[at].id,link:prev[at].link});at=prev[at].id;}
+  if(at!==from)return null;
+  const route=[];edges.forEach(edge => {
+    const points=edge.link.a===edge.from?edge.link.p:edge.link.p.slice().reverse();
+    route.push(...points.slice(1));
+  });
+  return route;
+}
 const AV_R = .55;
 export const AREA_BLOCK = {
   courtyard: { circles: [[-3.4,-3,.55],[3.4,-3,.55],[-4.3,13,.6],[4.3,13,.6],[-7,5,1.1],[0,-15.46,1.35],[-2.96,-15.38,1.2],[2.96,-15.38,1.2],[-4.96,-13.38,.5],[4.96,-13.38,.5]] },

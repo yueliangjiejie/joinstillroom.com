@@ -158,6 +158,17 @@ async function main() {
     check('name A matches pattern', /^\w+ \w+ \d{2}$/.test(nameA));
     check('name B matches pattern', /^\w+ \w+ \d{2}$/.test(nameB));
 
+    // 同一房间的并发请求由服务端分配蒲团，释放后可再次使用。
+    const seatAWait = wsMessage(A), seatBWait = wsMessage(B);
+    A.send(JSON.stringify({ t: 'seat' })); B.send(JSON.stringify({ t: 'seat' }));
+    const [seatA, seatB] = await Promise.all([seatAWait, seatBWait]);
+    check('hall seats assigned atomically', seatA.t === 'seat' && seatB.t === 'seat' && seatA.seat >= 0 && seatB.seat >= 0 && seatA.seat !== seatB.seat);
+    A.send(JSON.stringify({ t: 'seat', release: true }));
+    const seatAgainWait = wsMessage(A); A.send(JSON.stringify({ t: 'seat' }));
+    const seatAgain = await seatAgainWait;
+    check('released hall seat can be reused', seatAgain.t === 'seat' && seatAgain.seat === seatA.seat);
+    A.send(JSON.stringify({ t: 'seat', release: true })); B.send(JSON.stringify({ t: 'seat', release: true }));
+
     // A act greet reaches B
     console.log('\n--- act greet ---');
     A.send(JSON.stringify({ t: 'act', a: 'greet' }));
@@ -571,6 +582,33 @@ async function main() {
     check('three.js brotli <400KB', threeBr.headers['content-encoding'] === 'br' && threeBr.body.length < 400000);
     const threeRaw = await httpGet(port2, '/vendor/three.module.js');
     check('three.js raw fallback intact', !threeRaw.headers['content-encoding'] && threeRaw.body.length > 1200000);
+
+    // 24 个真实连接占满圆殿，第 25 个必须等待；释放后同一连接可获得座位。
+    const port4 = await getFreePort();
+    const srv4 = spawn(process.execPath, [path.join(__dirname, 'server.js')], {
+      env: { ...process.env, CAP: '50', MAXI: '1', PORT: String(port4) }, stdio: 'ignore'
+    });
+    const seatSockets = [], seatNumbers = [];
+    try {
+      await waitForListening(port4);
+      for (let i = 0; i < 25; i++) {
+        const sock = await wsConnect(port4, 'lotus', 0);
+        seatSockets.push(sock);
+        await wsMessage(sock);
+        const answer = wsMessage(sock);
+        sock.send(JSON.stringify({ t: 'seat' }));
+        seatNumbers.push((await answer).seat);
+      }
+      check('24 hall cushions have distinct owners', new Set(seatNumbers.slice(0,24)).size === 24 && seatNumbers.slice(0,24).every(n => n >= 0));
+      check('25th visitor sees full hall', seatNumbers[24] === -1);
+      seatSockets[0].send(JSON.stringify({ t: 'seat', release: true }));
+      const answer = wsMessage(seatSockets[24]);
+      seatSockets[24].send(JSON.stringify({ t: 'seat' }));
+      check('waiting visitor receives released cushion', (await answer).seat === seatNumbers[0]);
+    } finally {
+      seatSockets.forEach(sock => sock.close());
+      srv4.kill();
+    }
 
     await wsClose(X);
 

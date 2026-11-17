@@ -48,12 +48,20 @@ console.log('PASS: tea skyline has no overlapping polygon hills');
 assert(html.includes("from './nav.mjs'"), '3D scene must load shared navigation');
 assert(!html.includes('courtyardRoute'), 'old courtyard-only route must be removed');
 {
-  const pad = [-4.4, -8];
+  const pad = nav.ROUND_HALL_MATS[14];
   const path = nav.groundPath(nav.AREA_ENTRY.courtyard, pad);
-  assert(path && path.length > 2, 'entrance must reach a hall cushion');
+  assert(path && path.length > 0, 'entrance must reach a hall cushion');
   let from = nav.AREA_ENTRY.courtyard;
   for (const point of path) { assert(nav.segmentClear(from, point), 'hall route crosses an obstacle'); from = point; }
-  assert(path.some(p => Math.abs(p[0]) < 2.6 && p[1] < -2.5 && p[1] > -4.5), 'hall route misses the doorway');
+  assert(nav.segmentClear([0,-3.5],[-.95,-3.5]), 'hall doorway must remain open');
+  assert.strictEqual(nav.ROUND_HALL_MATS.length, 24, 'round hall must have 24 cushion targets');
+  for (const mat of nav.ROUND_HALL_MATS) {
+    assert(!nav.navBlocked(...mat), 'cushion target is obstructed');
+    assert(nav.groundPath(nav.AREA_ENTRY.courtyard, mat), 'cushion cannot be reached through the doorway');
+  }
+  const occupied = new Set();
+  for (let i=0;i<24;i++) { const seat=nav.firstFreeHallSeat(occupied); assert(!occupied.has(seat) && seat>=0);occupied.add(seat); }
+  assert.strictEqual(nav.firstFreeHallSeat(occupied), -1, 'full hall must reject a 25th seat');
   assert.strictEqual(nav.groundPath([-59, 4.5], [-69, 4.5]), null, 'water must be blocked');
   for (const link of nav.ROAD_LINKS) {
     let last = link.p[0];
@@ -64,6 +72,13 @@ assert(!html.includes('courtyardRoute'), 'old courtyard-only route must be remov
       for (const p of leg) { assert(nav.segmentClear(here, p), 'road crosses an obstacle'); here = p; }
       last = point;
     }
+  }
+  for (const fromArea of Object.keys(nav.AREA_ENTRY)) for (const toArea of Object.keys(nav.AREA_ENTRY)) {
+    if (fromArea===toArea) continue;
+    let here=nav.AREA_ENTRY[fromArea];
+    const route=nav.routeBetween(fromArea,toArea);
+    assert(route, `${fromArea} cannot reach ${toArea}`);
+    for (const point of route) { assert(nav.groundPath(here,point), `${fromArea} to ${toArea} has a blocked segment`); here=point; }
   }
   assert(nav.BAMBOO_STEMS.every(s => nav.navBlocked(s[0], s[1])), 'visible bamboo must block walking');
   assert(nav.validMove([0, 15.5], [0, 15.2], 100), 'normal step must be accepted');

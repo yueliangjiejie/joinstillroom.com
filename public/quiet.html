@@ -196,7 +196,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <script type="module">
 import * as THREE from './vendor/three.module.js';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
-import { AREA_POS, AREA_ENTRY, ROAD_LINKS, AREA_BLOCK, BAMBOO_STEMS, resolveSpot, groundPath } from './nav.mjs';
+import { AREA_POS, AREA_ENTRY, ROAD_LINKS, AREA_BLOCK, BAMBOO_STEMS, HALL_PAD_X, HALL_PAD_Z, ROUND_HALL_SCALE, ROUND_HALL_CENTER_Z, ROUND_HALL_MATS, resolveSpot, groundPath, routeBetween } from './nav.mjs';
 /* GLB 加载统一走静态 import 的 GLTFLoader；importGLTF() 为兼容 shim——
    根因 2026-11-13：本页动态 import('./vendor/loaders/GLTFLoader.js') 在浏览器中静默不 resolve
    （柱/窗/桥四处全部卡死，程序 fallback 一直兜底），静态模块图加载无此问题 */
@@ -810,8 +810,6 @@ function tower9(cx,cz){
 /* ── 观音禅寺基准样板区构件（Phase 2 一期，依据 temple/design-refs/视觉规范-青秀山观音禅寺基准-v1.md） ── */
 /* 正面可进入的圆形三重檐大殿；低台基与庭院地面衔接 */
 var palaceEntry=null;
-var HALL_PAD_X=[-2.75,-1.95,-1.15,1.15,1.95,2.75];
-var HALL_PAD_Z=[-.375,.625,1.625,2.625];
 function roundPalace(cx,cz){
   var R=5.9,i,a,L=0,firstChild=scene.children.length,windowBays=[],columnFallback=[];
   cyl(6.5,6.8,.08,0xe0e0d0,cx,.02,cz,scene,20);
@@ -911,7 +909,7 @@ function roundPalace(cx,cz){
   hangLantern(cx+3.3,5.6+L,cz+6.2);
   var hall=new THREE.Group(),parts=scene.children.slice(firstChild);
   parts.forEach(function(o){scene.remove(o);o.position.x-=cx;o.position.z-=cz;hall.add(o);});
-  hall.position.set(cx,0,cz);hall.scale.set(1.6,1,1.6);scene.add(hall);
+  hall.position.set(cx,0,cz);hall.scale.set(ROUND_HALL_SCALE,1,ROUND_HALL_SCALE);scene.add(hall);
   loadPalaceParts(hall,windowBays,columnFallback);
 }
 function loadPalaceParts(hall,windowBays,columnFallback){
@@ -1261,7 +1259,7 @@ function buildArea(a){
     soil.rotation.x=-Math.PI/2;soil.position.set(x,.01,z);scene.add(soil);
     stonePath(x,z);
     /* 主路由牌坊直达可进入的圆殿，前院保持畅通 */
-    roundPalace(x,z-10.5);
+    roundPalace(x,z+ROUND_HALL_CENTER_Z);
     entranceGate(x,z+13);
     box(3.6,.08,5.4,0xc7c6b6,x,.04,z-3.4,scene);
     /* 九层塔：东南侧地标（龙象塔取意，素色） */
@@ -2459,11 +2457,23 @@ function walkTo(px,py){
   }
   walkToLocal(dx,dz);
 }
-var walkRoute=[],walkWaypoint=null,walkDestArea=null;
-function startWalking(points,dest){
-  if(!selfV||!avatars[selfV.id])return;
+var walkRoute=[],walkWaypoint=null,walkDestArea=null,hallSeat=null,hallSeatPending=false;
+function releaseHallSeat(){
+  if(hallSeat!==null||hallSeatPending)send({t:'seat',release:true});
+  hallSeat=null;hallSeatPending=false;
+}
+function stopWalking(){
+  if(!walkWaypoint&&!walkRoute.length)return;
+  walkRoute=[];walkWaypoint=null;walkDestArea=null;releaseHallSeat();
+  if(selfV&&avatars[selfV.id]){var g=avatars[selfV.id];g.userData.tx=g.position.x;g.userData.tz=g.position.z;}
+}
+function startWalking(points,dest,keepSeat){
+  if(!selfV||!avatars[selfV.id])return false;
+  if(!ws||ws.readyState!==1){showNotice(L().dropped,2200);return false;}
+  if(!keepSeat)releaseHallSeat();
   if(selfV.pose!=='stand')act('stand');
   walkRoute=points.slice();walkDestArea=dest;advanceWalkRoute();
+  return true;
 }
 function advanceWalkRoute(){
   var g=avatars[selfV&&selfV.id];if(!g)return;
@@ -2484,28 +2494,6 @@ function advanceWalkRoute(){
   }
   updateAreaButtons();
 }
-function routeBetween(from,to){
-  var ids=Object.keys(AREA_ENTRY),dist={},prev={},done={};
-  ids.forEach(function(id){dist[id]=Infinity;});dist[from]=0;
-  while(true){
-    var cur=null;ids.forEach(function(id){if(!done[id]&&(cur===null||dist[id]<dist[cur]))cur=id;});
-    if(cur===null||dist[cur]===Infinity||cur===to)break;
-    done[cur]=true;
-    ROAD_LINKS.forEach(function(link){
-      var other=link.a===cur?link.b:link.b===cur?link.a:null;
-      if(!other||done[other])return;
-      var cost=0;for(var i=1;i<link.p.length;i++)cost+=Math.hypot(link.p[i][0]-link.p[i-1][0],link.p[i][1]-link.p[i-1][1]);
-      if(dist[cur]+cost<dist[other]){dist[other]=dist[cur]+cost;prev[other]={id:cur,link:link};}
-    });
-  }
-  var edges=[],at=to;while(at!==from&&prev[at]){edges.unshift({from:prev[at].id,to:at,link:prev[at].link});at=prev[at].id;}
-  if(at!==from)return null;
-  var route=[];edges.forEach(function(edge){
-    var points=edge.link.a===edge.from?edge.link.p:edge.link.p.slice().reverse();
-    route.push.apply(route,points.slice(1));
-  });
-  return route;
-}
 function travelToArea(a){
   if(!selfV||!avatars[selfV.id]||a.id===area.id)return;
   /* 旅行中重复点击同一目标区：不再重启路线（旧版每次点击重置全程，沙弥永远在起点徘徊） */
@@ -2519,29 +2507,24 @@ function travelToArea(a){
     if(!leg){showNotice(L().pathBlocked,2200);return;}
     points.push.apply(points,leg);from=route[i];
   }
-  startWalking(points,a);closeAll();showNotice(L().walkingTo(areaName(a)),2200);
+  if(startWalking(points,a)){closeAll();showNotice(L().walkingTo(areaName(a)),2200);}
 }
 function moveToHallInterior(){
   if(area.id!=='courtyard'||!selfV)return;
-  var pads=[],used={},visitors=Object.keys(peers).map(function(id){return peers[id]});
-  for(var row=0;row<4;row++)for(var col=0;col<6;col++)pads.push({x:HALL_PAD_X[col]*1.6,z:-10.5+HALL_PAD_Z[row]*1.6});
-  visitors.forEach(function(v){
-    var x=(v.x-.5)*21,z=(v.y-.5)*32+1,best=-1,dist=1.1;
-    pads.forEach(function(p,i){var d=Math.hypot(p.x-x,p.z-z);if(d<dist){dist=d;best=i;}});
-    if(best>=0)used[best]=true;
-  });
-  var order=[14,15,8,9,20,21,13,16,7,10,19,22,12,17,6,11,18,23,2,3,1,4,0,5];
-  for(var i=0;i<order.length;i++)if(!used[order[i]]){var p=pads[order[i]];moveInCourtyard(p.z,p.x);return;}
-  showNotice(L().allMatsUsed,2500);
+  if(!ws||ws.readyState!==1){showNotice(L().dropped,2200);return;}
+  if(hallSeatPending)return;
+  if(hallSeat!==null){var mat=ROUND_HALL_MATS[hallSeat];walkToLocal(mat[0],mat[1],true);return;}
+  hallSeatPending=true;send({t:'seat'});
 }
 function moveInCourtyard(z,x){
   if(area.id==='courtyard')walkToLocal(x,z);
 }
-function walkToLocal(x,z){
-  if(!selfV||!avatars[selfV.id])return;
+function walkToLocal(x,z,keepSeat){
+  if(!selfV||!avatars[selfV.id])return false;
   var p=resolveSpot(x,z,area.id),g=avatars[selfV.id];
   var path=groundPath([g.position.x,g.position.z],[area.x+p.x,area.z+p.z]);
-  if(path)startWalking(path,null);else showNotice(L().pathBlocked,2200);
+  if(path)return startWalking(path,null,keepSeat);
+  showNotice(L().pathBlocked,2200);return false;
 }
 document.getElementById('btn-enter-hall').onclick=function(){if(selfV&&selfV.y<.3)moveInCourtyard(1,0);else moveToHallInterior();};
 window.addEventListener('resize',function(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
@@ -2683,12 +2666,20 @@ function connect(){
   ws.onmessage=function(ev){
     var m;try{m=JSON.parse(ev.data)}catch(e){return;}
     if(m.t==='welcome'){
+      walkRoute=[];walkWaypoint=null;walkDestArea=null;hallSeat=null;hallSeatPending=false;pendingFinal=null;lastMoveSent=0;
       selfV=m.self;peers={};m.peers.forEach(function(p){peers[p.id]=p});
       cap=m.cap;inst=m.inst;currentRoom=m.room;merit=m.merit;backoff=1;
       var q=new URLSearchParams(location.search);q.set('room',m.room);q.set('inst',String(m.inst));
       history.replaceState(null,'',location.pathname+'?'+q.toString());
       syncAvatars();
       fetchLamps();
+    } else if(m.t==='seat'){
+      if(!hallSeatPending){if(Number.isInteger(m.seat)&&m.seat>=0)send({t:'seat',release:true});return;}
+      hallSeatPending=false;
+      if(!Number.isInteger(m.seat)||m.seat<0||m.seat>=ROUND_HALL_MATS.length){showNotice(L().allMatsUsed,2500);return;}
+      hallSeat=m.seat;
+      var mat=ROUND_HALL_MATS[m.seat];
+      if(!walkToLocal(mat[0],mat[1],true))releaseHallSeat();
     } else if(m.t==='join'){peers[m.peer.id]=m.peer;syncAvatars();}
     else if(m.t==='leave'){delete peers[m.id];syncAvatars();}
     else if(m.t==='move'){var p=peers[m.id];if(p){p.x=m.x;p.y=m.y;p.wx=m.wx;p.wz=m.wz;p.pose='stand';placeAvatar(avatars[m.id],p);}}
@@ -2713,6 +2704,8 @@ function connect(){
   };
   ws.onclose=function(ev){
     if(pingTimer){clearInterval(pingTimer);pingTimer=null;}
+    walkRoute=[];walkWaypoint=null;walkDestArea=null;hallSeat=null;hallSeatPending=false;pendingFinal=null;
+    if(selfV&&avatars[selfV.id]){var g=avatars[selfV.id];g.userData.tx=g.position.x;g.userData.tz=g.position.z;}
     if(ev.code===4004){var q=new URLSearchParams(location.search);q.delete('room');q.delete('inst');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q.toString():''));}
     scheduleReconnect(ev.code);
   };
@@ -2882,7 +2875,7 @@ function nearestPeer(){
   for(var id in peers){var p=peers[id],d=Math.hypot(p.x-selfV.x,p.y-selfV.y);if(d<bd){bd=d;best=p;}}
   return best;
 }
-function act(a,to,c){var o={t:'act',a:a};if(to)o.to=to;if(c!==undefined&&c!==null)o.c=c;send(o);if(selfV){if(a==='bow')selfV.pose='bow';if(a==='stand')selfV.pose='stand';if(a==='beads')selfV.pose='beads';placeAvatar(avatars[selfV.id],selfV);}applyLang();}
+function act(a,to,c){if(a==='bow'||a==='beads'||a==='greet')stopWalking();var o={t:'act',a:a};if(to)o.to=to;if(c!==undefined&&c!==null)o.c=c;send(o);if(selfV){if(a==='bow')selfV.pose='bow';if(a==='stand')selfV.pose='stand';if(a==='beads')selfV.pose='beads';placeAvatar(avatars[selfV.id],selfV);}applyLang();}
 
 document.getElementById('btn-greet').onclick=function(){initAudio();act('greet');showBubble(selfV?selfV.id:'');tone(660,.28,'sine',.10);};
 document.getElementById('btn-sit').onclick=function(){
@@ -3063,6 +3056,12 @@ function drawMap(cv){
     g.beginPath();link.p.forEach(function(p,i){var q=mapPos({x:p[0],z:p[1]});if(i)g.lineTo(q.x,q.y);else g.moveTo(q.x,q.y);});g.stroke();
   });
   g.setLineDash([]);
+  var player=selfV&&avatars[selfV.id];
+  if(player&&walkWaypoint){
+    g.strokeStyle='#e8c88a';g.lineWidth=2;g.beginPath();
+    var routePoints=[[player.position.x,player.position.z],walkWaypoint].concat(walkRoute);
+    routePoints.forEach(function(p,i){var q=mapPos({x:p[0],z:p[1]});if(i)g.lineTo(q.x,q.y);else g.moveTo(q.x,q.y);});g.stroke();
+  }
   AREAS.forEach(function(a){
     var p=mapPos(a),cur=a.id===area.id;
     g.fillStyle=cur?'rgba(232,200,138,.2)':'rgba(127,216,220,.09)';
@@ -3074,6 +3073,11 @@ function drawMap(cv){
     g.fillText(areaName(a),p.x,p.y);
     if(cur){g.fillStyle='#f0dcae';g.beginPath();g.arc(p.x,p.y-15,2.6,0,Math.PI*2);g.fill();}
   });
+  if(player){
+    var here=mapPos({x:player.position.x,z:player.position.z});
+    g.fillStyle='#f0dcae';g.strokeStyle='#17272b';g.lineWidth=2;
+    g.beginPath();g.arc(here.x,here.y,5.5,0,Math.PI*2);g.fill();g.stroke();
+  }
 }
 function renderMap(){
   var el=document.getElementById('map-list');el.innerHTML='';
@@ -3191,9 +3195,12 @@ sw.onchange=function(){settings.chime=sw.checked;saveSettings();};
 document.getElementById('lang-select').onchange=function(){setLang(this.value);};
 
 /* ─────────────── LOOP ─────────────── */
-var last=performance.now(),lastResidentLayout=0;
+var last=performance.now(),lastResidentLayout=0,lastMapDraw=0;
 function frame(now){
   var elapsed=Math.max(0,(now-last)/1000),dt=Math.min(.05,elapsed),moveDt=Math.min(.25,elapsed);last=now;
+  if(now-lastMapDraw>250&&!document.getElementById('panel-map').classList.contains('hidden')){
+    var mapCanvas=document.getElementById('map-canvas');if(mapCanvas)drawMap(mapCanvas);lastMapDraw=now;
+  }
   if(now-lastResidentLayout>500){layoutResidents();lastResidentLayout=now;}
   /* 天空/星星/月亮向目标时段插值，切换不跳变 */
   if(!skySettled){

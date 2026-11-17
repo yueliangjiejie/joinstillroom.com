@@ -1,5 +1,5 @@
 'use strict';
-import { resolveSpot, validMove } from '../../public/nav.mjs';
+import { resolveSpot, validMove, firstFreeHallSeat } from '../../public/nav.mjs';
 // 方寸之间 · Durable Object 房间引擎（自 server.js 移植，wire 协议逐条一致）
 //
 // 休眠安全 v2（2026-11-11 线上断线修复）：
@@ -362,6 +362,19 @@ export class Engine {
     const v = m.v;
 
     switch (msg.t) {
+      case 'seat': {
+        if (msg.release === true) { v.seat = null; this.sync(ws,m); return; }
+        const occupied = new Set();
+        for (const other of this.socksOf(m.room,m.inst,true)) {
+          if (other === ws) continue;
+          const peer = this.metaOf(other);
+          if (peer && Number.isInteger(peer.v.seat) && peer.v.seat >= 0) occupied.add(peer.v.seat);
+        }
+        if (!Number.isInteger(v.seat) || v.seat < 0 || occupied.has(v.seat)) v.seat = firstFreeHallSeat(occupied);
+        this.sync(ws,m);
+        ws.send(JSON.stringify({t:'seat',seat:v.seat}));
+        break;
+      }
       case 'move':
         if (typeof msg.x !== 'number' || typeof msg.y !== 'number' || !isFinite(msg.x) || !isFinite(msg.y)) return;
         if ((msg.wx !== undefined || msg.wz !== undefined) &&

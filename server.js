@@ -916,6 +916,13 @@ wss.on('connection', (ws, req) => {
     if (!msg || typeof msg.t !== 'string') return;
 
     switch (msg.t) {
+      case 'seat': {
+        if (msg.release === true) { v.seat = null; break; }
+        const occupied = new Set(Object.values(inst).filter(peer => peer !== v && Number.isInteger(peer.seat) && peer.seat >= 0).map(peer => peer.seat));
+        if (!Number.isInteger(v.seat) || v.seat < 0 || occupied.has(v.seat)) v.seat = movementNav.firstFreeHallSeat(occupied);
+        ws.send(JSON.stringify({ t: 'seat', seat: v.seat }));
+        break;
+      }
       case 'move':
         if (typeof msg.x !== 'number' || typeof msg.y !== 'number' ||
             !isFinite(msg.x) || !isFinite(msg.y)) return;
