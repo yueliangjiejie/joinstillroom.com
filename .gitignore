@@ -7,7 +7,9 @@ data/
 .env*
 .dev.vars*
 *.log
+cf/.visit-baseline.json
 source-assets/
+assets/lux3d-test/
 public/assets/models/*
 !public/assets/models/paifang-10-compact.glb
 !public/assets/models/gj6-column.glb
