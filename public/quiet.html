@@ -802,18 +802,6 @@ function tower9(cx,cz){
 /* ── 观音禅寺基准样板区构件（Phase 2 一期，依据 temple/design-refs/视觉规范-青秀山观音禅寺基准-v1.md） ── */
 /* 正面可进入的圆形三重檐大殿；低台基与庭院地面衔接 */
 var palaceEntry=null;
-function roundRoofRibs(cx,cz,topR,baseR,topY,bottomY){
-  var dr=baseR-topR,dy=topY-bottomY,length=Math.hypot(dr,dy),dummy=new THREE.Object3D();
-  var rib=new THREE.InstancedMesh(new THREE.BoxGeometry(.065,.055,length),M(0x30373d,{roughness:.85}),20);
-  var axis=new THREE.Vector3(0,0,1),dir=new THREE.Vector3();
-  for(var i=0;i<20;i++){
-    var a=i*Math.PI/10;
-    dir.set(Math.cos(a)*dr,dy,Math.sin(a)*dr).normalize();
-    dummy.position.set(cx+Math.cos(a)*(topR+baseR)/2,(topY+bottomY)/2+.035,cz+Math.sin(a)*(topR+baseR)/2);
-    dummy.quaternion.setFromUnitVectors(axis,dir);dummy.updateMatrix();rib.setMatrixAt(i,dummy.matrix);
-  }
-  rib.instanceMatrix.needsUpdate=true;scene.add(rib);
-}
 function roundPalace(cx,cz){
   var R=5.9,i,a,L=0,firstChild=scene.children.length,windowBays=[],columnFallback=[];
   cyl(6.5,6.8,.08,0xe0e0d0,cx,.02,cz,scene,20);
@@ -894,7 +882,6 @@ function roundPalace(cx,cz){
   box(3.4,.5,.34,0x6d1f1a,cx,4.95+L,cz+4.42,scene);
   /* 三重檐（锥台屋面）与檐下深色斗拱层带 */
   cyl(2.4,7.0,1.6,0x464b52,cx,6.35+L,cz,scene,20);
-  roundRoofRibs(cx,cz,2.4,7,7.15+L,5.55+L);
   cyl(7.15,7.15,.3,0x4d3833,cx,5.68+L,cz,scene,20);
   cyl(3.45,3.75,2.3,0xebeee8,cx,7.5+L,cz,scene,20);
   for(i=0;i<10;i++){
@@ -902,11 +889,9 @@ function roundPalace(cx,cz){
     cyl(.17,.2,2.2,0xa64036,cx+Math.cos(a)*3.85,7.5+L,cz+Math.sin(a)*3.85,scene,8);
   }
   cyl(1.75,5.0,1.4,0x464b52,cx,9.3+L,cz,scene,20);
-  roundRoofRibs(cx,cz,1.75,5,10+L,8.6+L);
   cyl(5.15,5.15,.28,0x4d3833,cx,8.7+L,cz,scene,20);
   cyl(2.35,2.55,1.9,0xa64036,cx,10.75+L,cz,scene,20);
   cyl(.95,3.7,1.25,0x464b52,cx,12.2+L,cz,scene,20);
-  roundRoofRibs(cx,cz,.95,3.7,12.825+L,11.575+L);
   cyl(3.85,3.85,.26,0x4d3833,cx,11.63+L,cz,scene,20);
   /* 金宝顶（全场最大金饰，规范 §三 金色使用规则） */
   cyl(.16,.24,1.05,0xe18a3b,cx,13.35+L,cz,scene,10);
