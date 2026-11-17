@@ -496,9 +496,9 @@ async function main() {
     // 否则爬虫看到的分享卡片永远退回中文，韩语主战场失效）。
     const koHome = await httpGet(port2, '/?lang=ko');
     const koBody = koHome.body.toString();
-    check('ko share card injected server-side', koBody.indexOf('<title>고요한 방 · 아무도 말하지 않는 조용한 공간</title>') >= 0 && koBody.indexOf('__L_') < 0);
+    check('ko share card injected server-side', koBody.indexOf('<title>고요한 방 · 온라인 사찰 명상 공간</title>') >= 0 && koBody.indexOf('__L_') < 0);
     const zhHome = await httpGet(port2, '/?lang=zh');
-    check('zh share card injected server-side', zhHome.body.toString().indexOf('<title>方寸之间 · 一处不说话的安静房间</title>') >= 0);
+    check('zh share card injected server-side', zhHome.body.toString().indexOf('<title>方寸之间 · 线上寺院静坐空间</title>') >= 0);
     const sitemapResp = await httpGet(port2, '/sitemap.xml');
     check('sitemap.xml 200 urlset', sitemapResp.status === 200 && sitemapResp.body.toString().indexOf('<urlset') >= 0 && sitemapResp.body.toString().indexOf('<loc>http://localhost:' + port2 + '/</loc>') >= 0);
     check('sitemap includes gallery', sitemapResp.body.toString().indexOf('<loc>http://localhost:' + port2 + '/gallery</loc>') >= 0);

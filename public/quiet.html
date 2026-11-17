@@ -26,7 +26,7 @@
 __VERIFY_METAS__
 <link rel="apple-touch-icon" href="/icon-192.png">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"方寸之间","alternateName":["方寸之间","Stillroom"],"description":"一处可以和不认识的人一起安静待着的线上空间。没有聊天框，不用注册。","applicationCategory":"HealthApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"},"inLanguage":["zh","en","ko"],"featureList":["多人安静共处","呼吸练习","留灯与心事牌","节气短语","共创作画墙","三语界面"]}
+{"@context":"https://schema.org","@type":"WebApplication","name":"方寸之间","alternateName":["方寸之间","Stillroom"],"description":"走进线上寺院庭院与圆殿，选一方蒲团静坐。没有聊天框，不用注册。","applicationCategory":"LifestyleApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"},"inLanguage":["zh","en","ko"],"featureList":["圆殿静坐","多人安静共处","呼吸练习","留灯与心事牌","共创作画墙","三语界面"]}
 </script>
 <script>
 /* 弱网安全网：2G/省流模式直接回退 2D 版（经典内联脚本，先于 3D 模块下载执行） */
@@ -66,9 +66,6 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0d1519;font-family:
 .slider-row input[type=text]:focus{border-color:rgba(232,200,138,.5)}
 select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,216,220,.26);border-radius:8px;padding:4px 8px;font-size:14px;font-family:inherit}
 #breath-overlay{position:fixed;inset:0;background:rgba(8,16,20,.95);z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow-y:auto;padding:16px 0}
-#ai-bubble{position:fixed;top:74px;left:50%;transform:translateX(-50%);z-index:15;padding:10px 22px;border:1px solid rgba(232,200,138,.5);border-radius:999px;color:#e8dcc0;font-size:13px;background:rgba(10,20,26,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);white-space:nowrap;cursor:pointer;box-shadow:0 4px 18px rgba(3,12,16,.45);animation:aibob 3s ease-in-out infinite}
-@keyframes aibob{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-6px)}}
-@media(max-width:600px){#ai-bubble{font-size:12px;top:64px;max-width:86vw;white-space:normal;text-align:center}}
 #breath-canvas{touch-action:manipulation;margin:8px 0}
 #breath-phase{color:#e8c88a;font-size:20px;letter-spacing:.3em;text-indent:.3em}
 #breath-stats{color:#b9d4d6;font-size:14px;margin:4px 0 10px}
@@ -136,7 +133,6 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <button class="btn" id="btn-support">支持</button>
 </div>
 <button class="btn" style="margin-top:12px" id="btn-more-close">关闭</button></div>
-<div id="ai-bubble" class="hidden">✦ 欢迎你的到来，可选择 AI 为你写今晚的引导词</div>
 <div id="hint">点地面走过去 · 拖动转视角 · 滚轮远近</div>
 <div id="season-tag"></div>
 <div id="panel-map" class="panel glass hidden"><h3 id="map-title">去哪里坐坐</h3><div id="map-list"></div><button class="btn" style="margin-top:12px" id="btn-map-close">关闭</button></div>
@@ -324,7 +320,7 @@ var NAME_B_KO = {Wind:'바람',Wave:'물결',Pine:'소나무',Bird:'새',River:'
 /* ─────────────── I18N ─────────────── */
 var LANGS = {
   zh:{
-    title:'方寸之间 · 一处不说话的安静房间', desc:'一处可以和不认识的人一起安静待着的线上空间。没有聊天框，不用注册。',
+    title:'方寸之间 · 线上寺院静坐空间', desc:'从塔影坪走进圆殿，选一方蒲团静坐。也可以在庭院自由走走；不用注册，没有聊天框。',
     roomNo:function(n){return '第 '+(n+1)+' 间'}, online:function(n,c){return n+' / '+c}, together:function(n){return '同在 · '+n},
     map:'地图', people:'在场', rooms:'房间', settings:'设置', support:'支持', back:'返回', close:'关闭',
     greet:'致意', sit:'静坐', standUp:'起身', enterHall:'入殿', leaveHall:'回前院', allMatsUsed:'殿内坐垫已满，先在前院坐坐', breath:'呼吸', lamp:'留灯', chime:'轻音', release:'放下', photo:'留影',
@@ -334,8 +330,7 @@ var LANGS = {
     sendRelease:'让它散去', writeRelease:'写下心事，让它慢慢散去…',
     lampPickTitle:'留一盏什么颜色的灯', releaseOr:'或者挑一句，留一块牌子在这里，在场的人都看得见',
     wishPhrases:['会过去的','先深呼吸','明天再想','已经很好了','慢慢来','没关系的','吃顿好的','早点睡'],
-    enter:'进来坐坐', entered:'今天也来坐一会儿',
-    aiBubble:'✦ 欢迎你的到来，可选择 AI 为你写今晚的引导词',
+    enter:'走进庭院', entered:'塔影坪 → 圆殿 → 蒲团 · 也可打开地图选路',
     visitBack:function(n){return '你来过 '+n+' 次，今天也来坐一会儿'},
     milestone7:'第 7 次来，这里认得你了',
     milestone30:'来过 30 次了，谢谢你一直在',
@@ -344,7 +339,7 @@ var LANGS = {
     stayedFor:function(n){return '刚才安静了 '+n+' 分钟'},
     shareLine:function(n){return '此刻 '+n+' 人安静待着'},
     paintTitle:'给这幅画添一笔', paintDone:'画上了一笔', paintUsed:'这次已经画过了，下次再来添',
-    sourceNote:'本作品为虚拟文化空间，场景取材自南宁青秀山风景区与山中寺院（观音禅寺）公开资料，与景区及寺院官方无关。',
+    sourceNote:'本作品为虚拟文化空间，场景借鉴南宁景区的山林与寺院建筑意象，与景区及寺院官方无关。',
     disciples:{tangseng:'唐僧',wukong:'孙悟空',bajie:'猪八戒',shaseng:'沙僧'}, horse:'白龙马',
     supportTitle:'支持方寸之间', supportFree:'所有功能永久免费，不设付费墙。',
     supportText:'方寸之间对所有人免费开放。如果它给过你一刻安静，可以请我们喝杯热茶，帮我们分担一点服务器费用。',
@@ -354,8 +349,8 @@ var LANGS = {
     statsLink:'查看到访日历',
     codeBad:'兑换码不对', renamePh:'我的名字（1-12 字）', renameBtn:'改名', renameOk:'名字已更新',
     outfitNote:'想在这个房间被叫什么，就改成什么。',
-    hint:'点地面走过去 · 拖动转视角 · 滚轮远近',
-    hint2:'下面的动作都是可选的，什么都不做也可以',
+    hint:'点地面或地图前往圆殿 · 拖动转视角',
+    hint2:'入殿后选一方蒲团，静坐多久都可以',
     report:'需要反馈或举报，请写信到 ', otherTab:'这个安静房间已经在另一个标签页打开了',
     guideLine:'想先了解这里？<a href="/guide">使用指南</a>',
     hallFull:'房间满了，稍等一会儿再来', dropped:'连接断开了，正在重新回来…',
@@ -377,7 +372,7 @@ var LANGS = {
     empty:'还没有别人，先坐一会儿', noRoom:'暂时没有房间'
   },
   en:{
-    title:'Stillroom · A quiet room where nobody talks', desc:'An online space to sit quietly alongside people you do not know. No chat box, no sign-up.',
+    title:'Stillroom · A quiet online temple', desc:'Walk from the courtyard into the round hall, choose a mat, and sit quietly. Wander the garden too. No sign-up or chat.',
     roomNo:function(n){return 'Room '+(n+1)}, online:function(n,c){return n+' / '+c}, together:function(n){return 'Together · '+n},
     map:'Map', people:'Here', rooms:'Rooms', settings:'Settings', support:'Support', back:'Back', close:'Close',
     greet:'Greet', sit:'Settle', standUp:'Stand up', enterHall:'Enter hall', leaveHall:'Courtyard', allMatsUsed:'The hall mats are occupied. Rest in the courtyard for now.', breath:'Breathe', lamp:'Leave a light', chime:'Soft chime', release:'Let go', photo:'Photo',
@@ -387,8 +382,7 @@ var LANGS = {
     sendRelease:'Let it go', writeRelease:'Write it down, then let it drift away…',
     lampPickTitle:'Pick a color for your light', releaseOr:'Or pick a line and leave it here, visible to everyone present',
     wishPhrases:['This will pass','Breathe first','Tomorrow is another day','This is enough','Slowly is fine','It is okay','Eat something warm','Sleep early'],
-    enter:'Enter Stillroom', entered:'Back for a quiet while',
-    aiBubble:'✦ Welcome. AI can write tonight\'s guidance lines for you.',
+    enter:'Enter the garden', entered:'Courtyard → round hall → meditation mat · or choose a path on the map',
     visitBack:function(n){return 'You have been here '+n+' times'},
     milestone7:'7th visit. This place knows you now',
     milestone30:'30 visits. Thank you for staying around',
@@ -397,7 +391,7 @@ var LANGS = {
     stayedFor:function(n){return 'Quiet for '+n+' minutes just now'},
     shareLine:function(n){return n+' people sitting quietly right now'},
     paintTitle:'Add a stroke to this painting', paintDone:'A stroke added', paintUsed:'Already painted this time. Come back for the next one',
-    sourceNote:'A virtual cultural space inspired by public materials about Qingxiu Mountain in Nanning and the Guanyin Temple on its grounds. Not affiliated with the scenic area or the temple.',
+    sourceNote:'A virtual cultural space inspired by the mountain and temple architecture of a Nanning scenic area. Not affiliated with the scenic area or any temple.',
     disciples:{tangseng:'Tang Sanzang',wukong:'Sun Wukong',bajie:'Zhu Bajie',shaseng:'Sha Wujing'}, horse:'White Dragon Horse',
     supportTitle:'Support Stillroom', supportFree:'Every feature stays free. No paywalls, ever.',
     supportText:'Stillroom is free for everyone. If it gave you a moment of quiet, you can buy us a warm tea and help cover the servers.',
@@ -407,8 +401,8 @@ var LANGS = {
     statsLink:'Visit calendar',
     codeBad:'Invalid code', renamePh:'Your name (1-12 chars)', renameBtn:'Rename', renameOk:'Name updated',
     outfitNote:'Pick the name you want to be called in this room.',
-    hint:'Tap the ground to walk · drag to look around · scroll to zoom',
-    hint2:'The actions below are optional. Doing nothing is fine too.',
+    hint:'Tap the ground or map to reach the round hall · drag to look around',
+    hint2:'Choose a mat inside the hall and sit for as long as you like.',
     report:'To report abuse, write to ', otherTab:'This quiet room is already open in another tab',
     guideLine:'New here? <a href="/guide">Guide</a>',
     hallFull:'The room is full, please try again shortly', dropped:'Connection lost, finding my way back…',
@@ -430,7 +424,7 @@ var LANGS = {
     empty:'Nobody else yet. Sit for a while.', noRoom:'No rooms right now'
   },
   ko:{
-    title:'고요한 방 · 아무도 말하지 않는 조용한 공간', desc:'모르는 사람들과 함께 조용히 머무는 온라인 공간. 채팅창도, 가입도 없습니다.',
+    title:'고요한 방 · 온라인 사찰 명상 공간', desc:'마당에서 원형 법당으로 걸어가 방석을 골라 조용히 앉아 보세요. 정원을 거닐어도 좋아요. 가입이나 채팅은 없습니다.',
     roomNo:function(n){return (n+1)+'번 방'}, online:function(n,c){return n+' / '+c}, together:function(n){return '함께 · '+n},
     map:'지도', people:'함께', rooms:'방', settings:'설정', support:'후원', back:'돌아가기', close:'닫기',
     greet:'인사', sit:'앉기', standUp:'일어나기', enterHall:'법당으로', leaveHall:'앞마당', allMatsUsed:'법당의 방석이 모두 찼어요. 앞마당에서 쉬어가세요.', breath:'호흡', lamp:'등불 남기기', chime:'작은 소리', release:'놓아보내기', photo:'사진',
@@ -440,8 +434,7 @@ var LANGS = {
     sendRelease:'흩어지게 하기', writeRelease:'마음을 적고, 천천히 흩어지게 하세요…',
     lampPickTitle:'등불 색을 고르세요', releaseOr:'또는 한마디를 골라 이곳에 남겨 주세요. 함께 있는 사람에게 보여요',
     wishPhrases:['지나갈 거예요','숨을 고르고','내일 생각은 내일에','이 정도면 충분해요','천천히 해도 괜찮아요','괜찮아요','따뜻한 거 먹기','일찍 자기'],
-    enter:'고요한 방 들어가기', entered:'오늘도 잠시 앉아 있어요',
-    aiBubble:'✦ 어서 오세요. AI가 오늘 밤의 안내 문구를 써 드려요.',
+    enter:'정원으로 들어가기', entered:'마당 → 원형 법당 → 방석 · 지도에서 길을 고를 수도 있어요',
     visitBack:function(n){return '여기 '+n+'번 왔어요'},
     milestone7:'7번째 방문이에요. 이제 이곳이 당신을 알아요',
     milestone30:'30번 왔어요. 늘 와줘서 고마워요',
@@ -450,7 +443,7 @@ var LANGS = {
     stayedFor:function(n){return '방금 '+n+'분 동안 조용히 있었어요'},
     shareLine:function(n){return '지금 '+n+'명이 조용히 함께 있어요'},
     paintTitle:'그림에 한 획 더하기', paintDone:'한 획 그렸어요', paintUsed:'이번에는 이미 그렸어요. 다음에 또 와요',
-    sourceNote:'본 작품은 난닝 칭슈산과 그 산중 관음선사(观音禅寺)의 공개 자료에서 영감을 얻은 가상 문화 공간입니다. 관광지 및 사찰 공식과는 무관합니다.',
+    sourceNote:'본 작품은 난닝 관광지의 산림과 사찰 건축에서 영감을 얻은 가상 문화 공간입니다. 관광지 및 사찰 공식과는 무관합니다.',
     disciples:{tangseng:'당승',wukong:'손오공',bajie:'저팔계',shaseng:'사오정'}, horse:'백룡마',
     supportTitle:'고요한 방 후원', supportFree:'모든 기능은 영원히 무료입니다.',
     supportText:'고요한 방은 모두에게 무료입니다. 잠시의 고요를 얻었다면, 따뜻한 차 한 잔으로 서버 비용을 도와주실 수 있어요.',
@@ -460,8 +453,8 @@ var LANGS = {
     statsLink:'방문 달력 보기',
     codeBad:'코드가 맞지 않아요', renamePh:'내 이름 (1-12자)', renameBtn:'이름 바꾸기', renameOk:'이름을 바꿨어요',
     outfitNote:'이 방에서 불리고 싶은 이름으로 바꾸세요.',
-    hint:'바닥을 눌러 걷기 · 드래그로 둘러보기 · 스크롤로 확대',
-    hint2:'아래 동작은 선택이에요. 아무것도 하지 않아도 괜찮아요',
+    hint:'바닥이나 지도를 눌러 원형 법당으로 가기 · 드래그로 둘러보기',
+    hint2:'법당 안에서 방석을 골라 원하는 만큼 앉아 있어요.',
     report:'불편한 일이 있으면 이곳으로 알려주세요 ', otherTab:'이 조용한 방은 다른 탭에서 이미 열려 있어요',
     guideLine:'처음이세요? <a href="/guide">가이드</a>',
     hallFull:'방이 가득 찼어요. 잠시 후 다시 와주세요', dropped:'연결이 끊어졌어요. 다시 돌아오는 중…',
@@ -592,7 +585,6 @@ function applyLang(){
   document.getElementById('intro-title').textContent=d.title.split(' · ')[0];
   document.getElementById('intro-desc').textContent=d.desc;
   document.getElementById('intro-sub').textContent=d.entered;
-  document.getElementById('ai-bubble').textContent=d.aiBubble;
   document.getElementById('hint').textContent=d.hint;
   document.getElementById('report-line').textContent=d.report+CONTACT;
   document.getElementById('guide-line').innerHTML=d.guideLine;
@@ -810,6 +802,18 @@ function tower9(cx,cz){
 /* ── 观音禅寺基准样板区构件（Phase 2 一期，依据 temple/design-refs/视觉规范-青秀山观音禅寺基准-v1.md） ── */
 /* 正面可进入的圆形三重檐大殿；低台基与庭院地面衔接 */
 var palaceEntry=null;
+function roundRoofRibs(cx,cz,topR,baseR,topY,bottomY){
+  var dr=baseR-topR,dy=topY-bottomY,length=Math.hypot(dr,dy),dummy=new THREE.Object3D();
+  var rib=new THREE.InstancedMesh(new THREE.BoxGeometry(.065,.055,length),M(0x30373d,{roughness:.85}),20);
+  var axis=new THREE.Vector3(0,0,1),dir=new THREE.Vector3();
+  for(var i=0;i<20;i++){
+    var a=i*Math.PI/10;
+    dir.set(Math.cos(a)*dr,dy,Math.sin(a)*dr).normalize();
+    dummy.position.set(cx+Math.cos(a)*(topR+baseR)/2,(topY+bottomY)/2+.035,cz+Math.sin(a)*(topR+baseR)/2);
+    dummy.quaternion.setFromUnitVectors(axis,dir);dummy.updateMatrix();rib.setMatrixAt(i,dummy.matrix);
+  }
+  rib.instanceMatrix.needsUpdate=true;scene.add(rib);
+}
 function roundPalace(cx,cz){
   var R=5.9,i,a,L=0,firstChild=scene.children.length,windowBays=[],columnFallback=[];
   cyl(6.5,6.8,.08,0xe0e0d0,cx,.02,cz,scene,20);
@@ -890,6 +894,7 @@ function roundPalace(cx,cz){
   box(3.4,.5,.34,0x6d1f1a,cx,4.95+L,cz+4.42,scene);
   /* 三重檐（锥台屋面）与檐下深色斗拱层带 */
   cyl(2.4,7.0,1.6,0x464b52,cx,6.35+L,cz,scene,20);
+  roundRoofRibs(cx,cz,2.4,7,7.15+L,5.55+L);
   cyl(7.15,7.15,.3,0x4d3833,cx,5.68+L,cz,scene,20);
   cyl(3.45,3.75,2.3,0xebeee8,cx,7.5+L,cz,scene,20);
   for(i=0;i<10;i++){
@@ -897,9 +902,11 @@ function roundPalace(cx,cz){
     cyl(.17,.2,2.2,0xa64036,cx+Math.cos(a)*3.85,7.5+L,cz+Math.sin(a)*3.85,scene,8);
   }
   cyl(1.75,5.0,1.4,0x464b52,cx,9.3+L,cz,scene,20);
+  roundRoofRibs(cx,cz,1.75,5,10+L,8.6+L);
   cyl(5.15,5.15,.28,0x4d3833,cx,8.7+L,cz,scene,20);
   cyl(2.35,2.55,1.9,0xa64036,cx,10.75+L,cz,scene,20);
   cyl(.95,3.7,1.25,0x464b52,cx,12.2+L,cz,scene,20);
+  roundRoofRibs(cx,cz,.95,3.7,12.825+L,11.575+L);
   cyl(3.85,3.85,.26,0x4d3833,cx,11.63+L,cz,scene,20);
   /* 金宝顶（全场最大金饰，规范 §三 金色使用规则） */
   cyl(.16,.24,1.05,0xe18a3b,cx,13.35+L,cz,scene,10);
@@ -2540,15 +2547,22 @@ var AREA_AUDIO={
   terrace:{f:950,g:.055,d:[116,174.6]},
   tea:{f:520,g:.032,d:[104,156.8]}
 };
+var lastAudioZone=null;
+function soundZone(){
+  if(area.id!=='courtyard')return area.id;
+  var g=selfV&&avatars[selfV.id];
+  return g&&Math.hypot(g.position.x-area.x,g.position.z-area.z-ROUND_HALL_CENTER_Z)<6.5?'hall':'courtyard';
+}
 function applyAreaAudio(){
   if(!audio||!audioRefs)return;
-  var aa=AREA_AUDIO[area.id]||AREA_AUDIO.courtyard,t=audio.currentTime;
+  var zone=soundZone(),aa=AREA_AUDIO[zone]||AREA_AUDIO.courtyard,t=audio.currentTime;
+  lastAudioZone=zone;
   try{
     audioRefs.bp.frequency.setTargetAtTime(aa.f,t,.8);
     audioRefs.ag.gain.setTargetAtTime(aa.g,t,.8);
     audioRefs.d1.frequency.setTargetAtTime(aa.d[0],t,.8);
     audioRefs.d2.frequency.setTargetAtTime(aa.d[1],t,.8);
-    if(audioRefs.wet)audioRefs.wet.gain.setTargetAtTime(area.id==='courtyard'?.42:.3,t,.8); /* 殿内湿量大 */
+    if(audioRefs.wet)audioRefs.wet.gain.setTargetAtTime(zone==='hall'?.48:.24,t,.8);
   }catch(e){}
 }
 function initAudio(){
@@ -2585,6 +2599,7 @@ function initAudio(){
     }catch(e){}
     var notes=[220,261.63,293.66,329.63,392,329.63,293.66,261.63],noteIndex=0;
     function softNote(){
+      setTimeout(softNote,4200+Math.random()*6800);
       if(!audio||!settings.ambient||audio.state!=='running')return;
       if(Math.random()<.16)return; /* 偶发休止：去掉机械的固定节拍感 */
       var t=audio.currentTime,n=audio.createOscillator(),env=audio.createGain();
@@ -2593,11 +2608,11 @@ function initAudio(){
       env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(vol,t+.35+Math.random()*.3);
       env.gain.setValueAtTime(vol,t+1.1+Math.random()*.5);env.gain.linearRampToValueAtTime(0,t+2.6+Math.random()*.8);
       n.connect(env);env.connect(audioGains.ambient);n.start(t);n.stop(t+3.6);
-      setTimeout(softNote,4200+Math.random()*6800); /* 4.2~11s 随机间隔 */
     }
     setTimeout(softNote,2200);
     /* 偶发鸟鸣：双音滑啁啾，6~14s 随机触发，音量很低（远处树梢感） */
     function birdChirp(){
+      setTimeout(birdChirp,6000+Math.random()*8000);
       if(!audio||!settings.ambient||audio.state!=='running')return;
       var t=audio.currentTime,base=1900+Math.random()*700;
       for(var ci=0;ci<2;ci++){
@@ -2608,11 +2623,11 @@ function initAudio(){
         cg.gain.setValueAtTime(0,ct);cg.gain.linearRampToValueAtTime(.009,ct+.03);cg.gain.exponentialRampToValueAtTime(.0001,ct+.16);
         c.connect(cg);cg.connect(audioGains.ambient);c.start(ct);c.stop(ct+.2);
       }
-      setTimeout(birdChirp,6000+Math.random()*8000);
     }
     setTimeout(birdChirp,9000);
     /* 偶发远钟：泛音列缓慢衰减，40~90s 一次，几乎不可闻但让安静「活」 */
     function farBell(){
+      setTimeout(farBell,40000+Math.random()*50000);
       if(!audio||!settings.ambient||audio.state!=='running')return;
       var t=audio.currentTime,partials=[[196,.016],[542,.008],[1058,.004]];
       partials.forEach(function(pp,pi){
@@ -2622,7 +2637,6 @@ function initAudio(){
         bg.gain.exponentialRampToValueAtTime(.0001,t+5.5-pi*1.4);
         b.connect(bg);bg.connect(audioGains.ambient);b.start(t);b.stop(t+6);
       });
-      setTimeout(farBell,40000+Math.random()*50000);
     }
     setTimeout(farBell,30000);
     applyAudio();applyAreaAudio();
@@ -3319,26 +3333,31 @@ function frame(now){
     var targetSit=(t.pose==='bow'||t.pose==='beads')?1:0;
     t.sit+=(targetSit-t.sit)*Math.min(1,dt*6);
     if(t.standGLB){
-      /* 沙弥造型为站立合手态：静坐=站禅，GLB 常显、程序体常隐（含蒲团） */
+      /* 站姿 GLB 没有坐姿骨骼；打坐时切换到盘腿程序体。 */
       if(t.glowLight)t.glowLight.intensity=.45+.25*Math.sin(now*.0015+id.length);
     }
     setAvatarPose(g,t.sit);
+    if(t.standGLB&&t.procParts){
+      var seated=t.sit>.45;
+      t.glbHolder.visible=!seated;
+      t.procParts.forEach(function(part){part.visible=seated;});
+    }
     if(t.standGLB){
-      /* 沙弥 GLB：移动时转身面向前进方向（模型 +Z 为正面），静止回落场景朝向 */
+      /* 沙弥 GLB：移动时转身面向前进方向（模型 +Z 为正面）。 */
       if(t.tx!==undefined&&t.mv>.08&&Math.hypot(t.tx-g.position.x,t.tz-g.position.z)>.05){
         var wYaw=Math.atan2(t.tx-g.position.x,t.tz-g.position.z);
         var dyw=wYaw-g.rotation.y;dyw=Math.atan2(Math.sin(dyw),Math.cos(dyw));
         g.rotation.y+=dyw*Math.min(1,dt*10);
         t.idleYaw=false;
-      }else if(targetSit&&Math.hypot(g.position.x,g.position.z+10.5)<6.7){
-        /* 打坐归位朝向：仅近塔处转身面向中心；其余静止保持最后朝向 */
+      }else if(targetSit&&area.id==='courtyard'&&Math.hypot(g.position.x-area.x,g.position.z-area.z-ROUND_HALL_CENTER_Z)<6.7){
+        /* 圆殿打坐朝向北侧背景墙。 */
         var dyi=Math.PI-g.rotation.y;dyi=Math.atan2(Math.sin(dyi),Math.cos(dyi));
         g.rotation.y+=dyi*Math.min(1,dt*4);
       }
       /* bob 只向上不穿地：脚掌贴地 + 抬起 */
       g.position.y=t.gyS+(Math.sin(now*(.002+.009*t.mv)+id.length)*.5+.5)*(.016+.02*t.mv)*(1-t.sit*.85)+.008;
     }else{
-      g.rotation.y=targetSit&&Math.hypot(g.position.x,g.position.z+10.5)<6.7?Math.PI:0;
+      g.rotation.y=targetSit&&area.id==='courtyard'&&Math.hypot(g.position.x-area.x,g.position.z-area.z-ROUND_HALL_CENTER_Z)<6.7?Math.PI:0;
       g.position.y=t.gyS+Math.sin(now*(.002+.009*t.mv)+id.length)*(.016+.02*t.mv)*(1-t.sit*.85);
     }
     g.rotation.x=t.standGLB?0:t.mv*.07*(1-t.sit);
@@ -3457,6 +3476,7 @@ function frame(now){
   camTarget.lerp(desired,Math.min(1,dt*((selfV&&avatars[selfV.id]&&(avatars[selfV.id].userData.mv||0)>.4)?4:2.2)));
   updateCamera();
   if(pendingFinal&&now-lastMoveSent>=100)sendMove(pendingFinal.x,pendingFinal.y,true,pendingFinal.wx,pendingFinal.wz);
+  if(audio&&audioRefs&&soundZone()!==lastAudioZone)applyAreaAudio();
   renderer.render(scene,camera);
   requestAnimationFrame(frame);
 }
@@ -3472,22 +3492,7 @@ document.getElementById('btn-enter').onclick=function(){
   try{localStorage.setItem('stillroom-entered','1')}catch(e){}
   introEl.classList.add('off');
   setTimeout(function(){var h=document.getElementById('hint');if(h)h.textContent=L().hint2||h.textContent;},16000);
-  setTimeout(showAiBubble,3000);
 };
-/* 进入画面后的 AI 气泡：首访浮现一次，12s 自动隐藏，点击直达 AI 生成面板 */
-var aiBubbleDone=false;
-function showAiBubble(){
-  if(aiBubbleDone)return;aiBubbleDone=true;
-  var b=document.getElementById('ai-bubble');
-  b.classList.remove('hidden');
-  setTimeout(function(){b.classList.add('hidden');},12000);
-  b.onclick=function(){
-    b.classList.add('hidden');
-    initAudio();
-    renderMedSets();
-    panel('panel-medset',true);
-  };
-}
 
 /* ─────────────── BOOT ─────────────── */
 window.__stillroom={

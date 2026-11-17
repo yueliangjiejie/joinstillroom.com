@@ -293,7 +293,7 @@ const icon512 = makeIconPng(512);
 const manifestJson = JSON.stringify({
   name: '方寸之间 · Stillroom',
   short_name: '方寸之间',
-  description: '一处可以和不认识的人一起安静待着的线上空间。',
+  description: '走进线上寺院庭院与圆殿，选一方蒲团静坐。',
   start_url: '/',
   display: 'standalone',
   background_color: '#14100c',
@@ -434,21 +434,21 @@ const DEFAULT_LANG = String(process.env.DEFAULT_LANG || 'ko').toLowerCase().slic
 const OG_L10N = {
   zh: {
     lang: 'zh-CN', site: '方寸之间', locale: 'zh_CN', localeAlt: 'ko_KR',
-    title: '方寸之间 · 一处不说话的安静房间',
-    desc: '一处可以和不认识的人一起安静待着的线上空间。没有聊天框，不用注册。',
-    descOg: '一处可以和不认识的人一起安静待着的线上空间。'
+    title: '方寸之间 · 线上寺院静坐空间',
+    desc: '从塔影坪走进圆殿，选一方蒲团静坐。也可以在庭院自由走走；不用注册，没有聊天框。',
+    descOg: '走进线上寺院的圆殿，选一方蒲团静坐。'
   },
   en: {
     lang: 'en', site: 'Stillroom', locale: 'en_US', localeAlt: 'ko_KR',
-    title: 'Stillroom · A quiet room where nobody talks',
-    desc: 'A quiet online space where you sit with strangers. No chat box, no sign-up.',
-    descOg: 'A quiet online space where you sit with strangers.'
+    title: 'Stillroom · A quiet online temple',
+    desc: 'Walk from the courtyard into the round hall, choose a mat, and sit quietly. No sign-up or chat.',
+    descOg: 'Walk into the round hall, choose a mat, and sit quietly.'
   },
   ko: {
     lang: 'ko', site: '고요한 방', locale: 'ko_KR', localeAlt: 'zh_CN',
-    title: '고요한 방 · 아무도 말하지 않는 조용한 공간',
-    desc: '낯선 사람들과 함께 조용히 앉아 있을 수 있는 온라인 공간. 채팅창도, 회원가입도 없습니다.',
-    descOg: '낯선 사람들과 함께 조용히 앉아 있을 수 있는 온라인 공간.'
+    title: '고요한 방 · 온라인 사찰 명상 공간',
+    desc: '마당에서 원형 법당으로 걸어가 방석을 골라 조용히 앉아 보세요. 가입이나 채팅은 없습니다.',
+    descOg: '원형 법당에서 방석을 골라 조용히 앉아 보세요.'
   }
 };
 function reqLang(req) {
