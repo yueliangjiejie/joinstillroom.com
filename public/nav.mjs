@@ -101,6 +101,17 @@ export function resolveSpot(lx,lz,areaId) {
   return {x,z:y};
 }
 
+// Keep new visitors inside the gate. The default camera sits behind them;
+// spawning near the gate put the camera inside its roof and blocked the scene.
+export function courtyardSpawn(occupied) {
+  for (const z of [0,1.5,3,4.5]) for (const col of [0,-1,1,-2,2,-3,3,-4,4,-5,5,-6,6,-7,7]) {
+    const spot=resolveSpot(col*1.3,z,'courtyard');
+    if (navBlocked(spot.x,spot.z)) continue;
+    if (occupied.every(p => Math.hypot(p[0]-spot.x,p[1]-spot.z)>1.1)) return spot;
+  }
+  return resolveSpot(0,0,'courtyard');
+}
+
 export function navBlocked(x,z) {
   if (Math.abs(x)>120 || Math.abs(z)>120) return true;
   for (const [id,pos] of Object.entries(AREA_POS)) {

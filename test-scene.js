@@ -48,6 +48,18 @@ console.log('PASS: tea skyline has no overlapping polygon hills');
 assert(html.includes("from './nav.mjs'"), '3D scene must load shared navigation');
 assert(!html.includes('courtyardRoute'), 'old courtyard-only route must be removed');
 {
+  const cameraDistance = match(/var camYaw=0,camPitch=\.22,camDist=([^;]+);/, 'default camera distance')[0];
+  const occupied=[];
+  for (let i=0;i<50;i++) {
+    const spot=nav.courtyardSpawn(occupied);
+    assert(!nav.navBlocked(spot.x,spot.z), 'visitor spawned inside an obstacle');
+    assert(occupied.every(p => Math.hypot(p[0]-spot.x,p[1]-spot.z)>1.1), 'visitor spawn overlaps another visitor');
+    assert(spot.z+Math.cos(.22)*cameraDistance<12, 'default camera enters the gate roof');
+    occupied.push([spot.x,spot.z]);
+  }
+  console.log('PASS: 50 visitors spawn separately with a clear default camera');
+}
+{
   const pad = nav.ROUND_HALL_MATS[14];
   const path = nav.groundPath(nav.AREA_ENTRY.courtyard, pad);
   assert(path && path.length > 0, 'entrance must reach a hall cushion');

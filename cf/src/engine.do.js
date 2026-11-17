@@ -1,5 +1,5 @@
 'use strict';
-import { resolveSpot, validMove, firstFreeHallSeat } from '../../public/nav.mjs';
+import { courtyardSpawn, resolveSpot, validMove, firstFreeHallSeat } from '../../public/nav.mjs';
 // 方寸之间 · Durable Object 房间引擎（自 server.js 移植，wire 协议逐条一致）
 //
 // 休眠安全 v2（2026-11-11 线上断线修复）：
@@ -317,7 +317,7 @@ export class Engine {
     const ws = pair[1];
     const ip = req.headers.get('cf-connecting-ip') || 'x';
     this.ctx.acceptWebSocket(ws, ['r:' + roomId + ':' + inst]);
-    const v = this.createVisitor(roomId, ip);
+    const v = this.createVisitor(roomId, inst, ip);
     const m = { room: roomId, v, inst, frames: [], lastMove: 0, countTimes: [], painted: false };
     this.sync(ws, m);
     // welcome + join
@@ -331,7 +331,7 @@ export class Engine {
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
 
-  createVisitor(roomId, ip) {
+  createVisitor(roomId, inst, ip) {
     vid++;
     const used = new Set();
     for (let i = 0; i < MAXI; i++) for (const o of this.ctx.getWebSockets('r:' + roomId + ':' + i)) { const a = this.safeAtt(o); if (a && a.v) used.add(a.v.name); }
@@ -339,7 +339,8 @@ export class Engine {
     do {
       name = NAME_FIRST[(Math.random() * 10) | 0] + ' ' + NAME_SECOND[(Math.random() * 10) | 0] + ' ' + String((Math.random() * 100) | 0).padStart(2, '0');
     } while (used.has(name));
-    const spot = resolveSpot((Math.random()-.5)*14.7, (Math.random()-.5)*14.4+6.6, 'courtyard');
+    const occupied = this.socksOf(roomId, inst, true).map(o => this.metaOf(o)).filter(Boolean).map(m => [m.v.wx,m.v.wz]);
+    const spot = courtyardSpawn(occupied);
     return { id: 'v' + WAKE + '-' + vid + '-' + ip.length, name, color: COLORS[(Math.random() * COLORS.length) | 0], x: spot.x/21+.5, y: (spot.z-1)/32+.5, wx: spot.x, wz: spot.z, pose: 'stand' };
   }
   strip(v) { return { id: v.id, name: v.name, color: v.color, x: v.x, y: v.y, wx: v.wx, wz: v.wz, pose: v.pose }; }

@@ -534,26 +534,15 @@ function genName(instance) {
 
 function createVisitor(instance) {
   visitorCounter++;
-  const entryCols = [0, -1, 1, -2, 2, -3, 3];
-  const entryRows = [16, 14.5, 9, 7.5, 6, 4.5, 3];
-  let start = null;
-  for (const z of entryRows) {
-    for (const col of entryCols) {
-      const x = 0.5 + col * 1.6 / 21, y = 0.5 + (z - 1) / 32;
-      if (Object.values(instance).every(v => Math.hypot((v.x - x) * 21, (v.y - y) * 32) > 1.3)) {
-        start = { x, y }; break;
-      }
-    }
-    if (start) break;
-  }
+  const spot = movementNav.courtyardSpawn(Object.values(instance).map(v => [v.wx,v.wz]));
   return {
     id: 'v' + visitorCounter,
     name: genName(instance),
     color: COLORS[Math.floor(Math.random() * COLORS.length)],
-    x: start ? start.x : 0.5,
-    y: start ? start.y : 0.95,
-    wx: ((start ? start.x : 0.5) - .5) * 21,
-    wz: ((start ? start.y : 0.95) - .5) * 32 + 1,
+    x: spot.x / 21 + .5,
+    y: (spot.z - 1) / 32 + .5,
+    wx: spot.x,
+    wz: spot.z,
     pose: 'stand'
   };
 }
