@@ -146,7 +146,8 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <div class="slider-row"><input type="text" id="name-input" maxlength="12" placeholder="我的名字" style="flex:1"><button class="btn" id="btn-rename">改名字</button></div>
 <p class="note" id="outfit-note"></p><button class="btn" style="margin-top:10px" id="btn-outfit-close">关闭</button></div>
 <div id="panel-support" class="panel glass hidden"><h3 id="support-title">支持方寸之间</h3><p class="note" id="support-text" style="font-size:13px;line-height:1.9"></p><div id="support-links" style="display:flex;flex-direction:column;gap:8px;margin-top:12px"></div>
-<div id="tea-zone" style="margin-top:14px;border-top:1px solid rgba(127,216,220,.16);padding-top:12px;display:none"><div class="slider-row"><label id="tea-title">请喝一杯茶</label><button class="btn" id="btn-tea" style="flex:1">¥6 · 请茶</button></div><p class="note" id="tea-note" style="font-size:12px"></p><button class="btn" id="btn-tea-check" style="display:none;margin-top:8px">我已支付，查一下</button></div><p class="note" id="support-free"></p><button class="btn" style="margin-top:10px" id="btn-support-close">关闭</button></div>
+<div id="tea-zone" style="margin-top:14px;border-top:1px solid rgba(127,216,220,.16);padding-top:12px;display:none"><div class="slider-row"><label id="tea-title">请喝一杯茶</label><button class="btn" id="btn-tea" style="flex:1">¥6 · 请茶</button></div><p class="note" id="tea-note" style="font-size:12px"></p><button class="btn" id="btn-tea-check" style="display:none;margin-top:8px">我已支付，查一下</button></div>
+<div id="tea-qr" style="display:none;margin-top:10px;text-align:center"><img id="tea-qr-img" alt="qr" style="max-width:200px;border-radius:8px;background:#fff;padding:6px"><div class="note" id="tea-scan-note" style="margin-top:6px;font-size:12px"></div></div></div><p class="note" id="support-free"></p><button class="btn" style="margin-top:10px" id="btn-support-close">关闭</button></div>
 <div id="panel-settings" class="panel glass hidden"><h3 id="settings-title">设置</h3>
 <div class="slider-row"><label id="label-ambient">环境音</label><input type="range" id="slider-ambient" min="0" max="1" step="0.01"></div>
 <div class="slider-row"><label id="label-rain">雨声</label><input type="range" id="slider-rain" min="0" max="1" step="0.01"></div>
@@ -345,7 +346,7 @@ var LANGS = {
     sourceNote:'本作品为虚拟文化空间，场景借鉴南宁景区的山林与寺院建筑意象，与景区及寺院官方无关。',
     disciples:{tangseng:'唐僧',wukong:'孙悟空',bajie:'猪八戒',shaseng:'沙僧'}, horse:'白龙马',
     supportTitle:'支持方寸之间', supportFree:'所有功能永久免费，不设付费墙。',
-    teaTitle:'请喝一杯茶', teaBtn:'¥6 · 请茶', teaNoteUn:'一份小小的心意。买断制，付款后名牌旁会多一只茶杯（🍵）。', teaNoteOk:'谢谢你的茶 🍵 名牌上的茶杯已点亮。', teaCheck:'我已支付，查一下', teaPending:'查询中…', teaFail:'查询没成功，稍后再试试。',
+    teaTitle:'请喝一杯茶', teaBtn:'¥6 · 请茶', teaNoteUn:'一份小小的心意。买断制，付款后名牌旁会多一只茶杯（🍵）。', teaNoteOk:'谢谢你的茶 🍵 名牌上的茶杯已点亮。', teaCheck:'我已支付，查一下', teaScan:'电脑付不了？用手机支付宝扫这个码', teaOpen:'正在唤起支付宝…', teaPending:'查询中…', teaFail:'查询没成功，稍后再试试。',
     supportText:'方寸之间对所有人免费开放。如果它给过你一刻安静，可以请我们喝杯热茶，帮我们分担一点服务器费用。',
     viaAfdian:'通过爱发电支持', viaPaypal:'通过 PayPal 支持',
     viaWatcha:'通过观猹 · 爱猹收支持', viaOther:'打开支持渠道',
@@ -398,7 +399,7 @@ var LANGS = {
     sourceNote:'A virtual cultural space inspired by the mountain and temple architecture of a Nanning scenic area. Not affiliated with the scenic area or any temple.',
     disciples:{tangseng:'Tang Sanzang',wukong:'Sun Wukong',bajie:'Zhu Bajie',shaseng:'Sha Wujing'}, horse:'White Dragon Horse',
     supportTitle:'Support Stillroom', supportFree:'Every feature stays free. No paywalls, ever.',
-    teaTitle:'Buy us a tea', teaBtn:'¥6 · Tea', teaNoteUn:'A small one-time thank-you. Your name tag gains a tea cup (🍵).', teaNoteOk:'Thanks for the tea 🍵 Your cup is lit.', teaCheck:'I have paid — check', teaPending:'Checking…', teaFail:'Check failed, try again later.',
+    teaTitle:'Buy us a tea', teaBtn:'¥6 · Tea', teaNoteUn:'A small one-time thank-you. Your name tag gains a tea cup (🍵).', teaNoteOk:'Thanks for the tea 🍵 Your cup is lit.', teaCheck:'I have paid — check', teaScan:'Scan this with Alipay on your phone', teaOpen:'Opening Alipay…', teaPending:'Checking…', teaFail:'Check failed, try again later.',
     supportText:'Stillroom is free for everyone. If it gave you a moment of quiet, you can buy us a warm tea and help cover the servers.',
     viaAfdian:'Support via Afdian', viaPaypal:'Support via PayPal',
     viaWatcha:'Support via Guancha', viaOther:'Open support page',
@@ -451,7 +452,7 @@ var LANGS = {
     sourceNote:'본 작품은 난닝 관광지의 산림과 사찰 건축에서 영감을 얻은 가상 문화 공간입니다. 관광지 및 사찰 공식과는 무관합니다.',
     disciples:{tangseng:'당승',wukong:'손오공',bajie:'저팔계',shaseng:'사오정'}, horse:'백룡마',
     supportTitle:'고요한 방 후원', supportFree:'모든 기능은 영원히 무료입니다.',
-    teaTitle:'차 한 잔 사주기', teaBtn:'¥6 · 차', teaNoteUn:'일회성 작은 감사 표시입니다. 결제 후 이름표에 찻잔(🍵)이 생겨요.', teaNoteOk:'차 감사합니다 🍵 찻잔이 켜졌어요.', teaCheck:'결제했어요 — 확인', teaPending:'확인 중…', teaFail:'확인에 실패했어요. 잠시 후 다시.',
+    teaTitle:'차 한 잔 사주기', teaBtn:'¥6 · 차', teaNoteUn:'일회성 작은 감사 표시입니다. 결제 후 이름표에 찻잔(🍵)이 생겨요.', teaNoteOk:'차 감사합니다 🍵 찻잔이 켜졌어요.', teaCheck:'결제했어요 — 확인', teaScan:'휴대폰 알리페이로 이 코드를 스캔하세요', teaOpen:'알리페이 여는 중…', teaPending:'확인 중…', teaFail:'확인에 실패했어요. 잠시 후 다시.',
     supportText:'고요한 방은 모두에게 무료입니다. 잠시의 고요를 얻었다면, 따뜻한 차 한 잔으로 서버 비용을 도와주실 수 있어요.',
     viaAfdian:'爱发电로 후원하기', viaPaypal:'PayPal로 후원하기',
     viaWatcha:'관찰(观猹)로 후원하기', viaOther:'후원 페이지 열기',
@@ -585,7 +586,8 @@ function applyLang(){
   document.getElementById('support-title').textContent=d.supportTitle;
   document.getElementById('support-text').textContent=d.supportText;
   document.getElementById('support-free').textContent=d.supportFree;
-  var teaZone=document.getElementById('tea-zone');if(teaZone){document.getElementById('tea-title').textContent=d.teaTitle;document.getElementById('btn-tea').textContent=d.teaBtn;document.getElementById('btn-tea-check').textContent=d.teaCheck;var tn=document.getElementById('tea-note');tn.textContent=teaUnlocked()?d.teaNoteOk:d.teaNoteUn;document.getElementById('btn-tea').style.display=teaUnlocked()?'none':'';document.getElementById('btn-tea-check').style.display='none';}
+  var teaZone=document.getElementById('tea-zone');if(teaZone){document.getElementById('tea-title').textContent=d.teaTitle;document.getElementById('btn-tea').textContent=d.teaBtn;document.getElementById('btn-tea-check').textContent=d.teaCheck;var tn=document.getElementById('tea-note');tn.textContent=teaUnlocked()?d.teaNoteOk:d.teaNoteUn;
+  var sn=document.getElementById('tea-scan-note');if(sn)sn.textContent=d.teaScan;document.getElementById('btn-tea').style.display=teaUnlocked()?'none':'';document.getElementById('btn-tea-check').style.display='none';}
   document.getElementById('btn-support-close').textContent=d.close;
   renderSupportLinks();
   document.getElementById('btn-enter').textContent=d.enter;
@@ -1830,6 +1832,9 @@ function attachCatGLB(g){
           if(!own)o.visible=false;}
       });
       d.glbModel=model;d.glbReady=true;
+      /* 撸猫点击区放大：隐形球罩罩住整只猫（手机也好点中） */
+      var hitP=new THREE.Mesh(new THREE.SphereGeometry(.55,8,6),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+      hitP.position.y=.32;g.add(hitP);
     },undefined,function(){/* 加载失败：保留程序猫 */});
   });
 }
@@ -1845,10 +1850,8 @@ function updateCat(dt,now){
   u.tail.rotation.y=Math.sin(now*.0022)*.5;
   u.tail.rotation.x=Math.sin(now*.0017)*.15;
   if(u.glbReady){
-    /* GLB 猫：撸猫=整体轻扭（刚性网格无耳骨）；平时头尾交给贴图姿态，行走朝向由外层 rotation.y */
-    if(u.twitch&&now-u.twitch<700){
-      u.glbModel.rotation.z=Math.sin((now-u.twitch)*.05)*.16;
-    }else if(u.twitch){u.glbModel.rotation.z=0;if(Math.random()<.003)u.twitch=now-200;}
+    /* GLB 猫：撸猫轻扭与小跑摇摆统一在函数尾部处理（此处仅保留随机再抖的记账） */
+    if(u.twitch&&now-u.twitch>=700&&Math.random()<.003)u.twitch=now-200;
   }else{
   if(u.twitch&&now-u.twitch<700){
     var tw=Math.sin((now-u.twitch)*.05)*.25;
@@ -1882,13 +1885,26 @@ function updateCat(dt,now){
       cat.rotation.y+=diff*Math.min(1,dt*4);
     }
   }
+  var sleeping=catState.phase==='sleep';
   if(resting){
     cat.position.y=(u.gyS||0)+Math.abs(Math.sin(now*.0012))*.012;
-    var squash=Math.max(.0001,1-Math.abs(Math.sin(now*.0004))*.03);
-    cat.scale.y+=(squash-cat.scale.y)*Math.min(1,dt*2);
+    /* 夜晚归巢：蹲伏压低身形读作趴窝；白天驻足只轻微呼吸起伏 */
+    var squash=sleeping?.6:Math.max(.0001,1-Math.abs(Math.sin(now*.0004))*.03);
+    cat.scale.y+=(squash-cat.scale.y)*Math.min(1,dt*(sleeping?1.4:2));
+    if(sleeping)cat.scale.x+=(1.08-cat.scale.x)*Math.min(1,dt*1.2); /* 蹲姿横向略舒展 */
+    else cat.scale.x+=(1-cat.scale.x)*Math.min(1,dt*2);
   }else{
     cat.position.y=(u.gyS||0)+Math.abs(Math.sin(now*.012))*.03;
     cat.scale.y+=(1-cat.scale.y)*Math.min(1,dt*3);
+    cat.scale.x+=(1-cat.scale.x)*Math.min(1,dt*2);
+  }
+  /* GLB 小跑体态：迈步摇摆+俯仰（刚体无腿部骨骼，用体态律动补偿四肢不协调）；撸猫轻扭优先 */
+  if(u.glbModel){
+    var rz=0,rx=0;
+    if(u.twitch&&now-u.twitch<700){rz=Math.sin((now-u.twitch)*.05)*.16;}
+    else if(catState.phase==='walk'){rz=Math.sin(now*.02)*.07;rx=Math.sin(now*.04)*.035;}
+    u.glbModel.rotation.z+=(rz-u.glbModel.rotation.z)*Math.min(1,dt*10);
+    u.glbModel.rotation.x+=(rx-u.glbModel.rotation.x)*Math.min(1,dt*10);
   }
   sampleAvatarGround(cat,u);
 }
@@ -3033,8 +3049,8 @@ function connect(){
     }
     else if(m.t==='paint'){wallSetCell(m.x,m.y,m.c);}
     else if(m.t==='wallmile'){showNotice(L().wallMile(m.n),3000);tone(784,.5,'sine',.12);setTimeout(function(){tone(1046,.7,'sine',.1);},260);}
-    else if(m.t==='renamed'){if(selfV){selfV.name=m.n;refreshLabel(avatars[selfV.id]);renderPeople();}showNotice(L().renameOk,2000);}
-    else if(m.t==='rename'){var rp=peers[m.id];if(rp){rp.name=m.n;refreshLabel(avatars[m.id]);renderPeople();}}
+    else if(m.t==='renamed'){if(selfV){selfV.name=m.n;var ga=avatars[selfV.id];if(ga&&ga.userData)ga.userData.name=m.n;refreshLabel(ga);renderPeople();}showNotice(L().renameOk,2000);}
+    else if(m.t==='rename'){var rp=peers[m.id];if(rp){rp.name=m.n;var gb=avatars[m.id];if(gb&&gb.userData)gb.userData.name=m.n;refreshLabel(gb);renderPeople();}}
     else if(m.t==='merit'){merit=m.merit;refreshTop();}
     else if(m.t==='full'){showNotice(L().hallFull);}
   };
@@ -3402,8 +3418,20 @@ function applyTeaBadge(){
   document.getElementById('btn-tea').onclick=function(){
     var d=L();document.getElementById('tea-note').textContent=d.teaPending;
     teaQuery(function(j){
-      if(j.status==='purchase_required'&&j.url){
-        try{window.open(j.url,'_blank','noopener')}catch(e){location.href=j.url;}
+      if(j.status==='purchase_required'&&(j.url||j.qr)){
+        var mobile=/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+        var qz=document.getElementById('tea-qr');
+        if(mobile&&j.url){
+          document.getElementById('tea-note').textContent=d.teaOpen;
+          try{location.href=j.url;}catch(e){}
+        }else if(j.qr){
+          /* 电脑端：alipays:// 无处理器会白屏 → 展示扫码（qr 为 https 图片，全平台可显示） */
+          document.getElementById('tea-qr-img').src=j.qr;
+          qz.style.display='block';
+          document.getElementById('tea-note').textContent=d.teaScan;
+        }else{
+          document.getElementById('tea-note').textContent=L().teaFail;
+        }
         document.getElementById('btn-tea-check').style.display='';
       }else if(j.status==='granted'){teaApply();}
       else{document.getElementById('tea-note').textContent=L().teaFail;}
@@ -3895,6 +3923,7 @@ window.__stillroom={
   get avatarStates(){return Object.keys(avatars).map(function(k){var g=avatars[k];return {id:k,pose:g.userData.pose,sit:+g.userData.sit.toFixed(3),rotX:+g.rotation.x.toFixed(3),headY:+g.worldToLocal(g.userData.head.getWorldPosition(new THREE.Vector3())).y.toFixed(3),labelY:+g.userData.label.position.y.toFixed(3),seat:+g.userData.seat.scale.x.toFixed(3),ring:g.userData.ring.visible}})},
   get residentStates(){return residents.map(function(g){return {sit:+g.userData.sit.toFixed(3),rotX:+g.rotation.x.toFixed(3),seat:+g.userData.seat.scale.x.toFixed(3)}})},
   get cat(){return cat?{x:+cat.position.x.toFixed(2),z:+cat.position.z.toFixed(2),mode:catState.phase,part:curPart}:null},
+  get catState(){return catState}, /* 调试：猫巡逻相位/等待计时（headless 低帧率下等待期极长，测试需直改） */
   get sceneRef(){return scene},
   get lampColor(){return lampColor},
   get visits(){return visitN},
