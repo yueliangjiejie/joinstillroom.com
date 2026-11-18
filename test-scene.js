@@ -76,6 +76,13 @@ const nav=await import('./public/nav.mjs');
   console.log('PASS: new visitor skin, seated transition and inward palms throughout the gait');
 }
 
+// A round trip along the bridge must clear both banks, but never the water beside it.
+for(const [a,b] of [[[-75,9.5],[-63,9.5]],[[-63,9.5],[-75,9.5]]]){
+  assert(nav.segmentClear(a,b),'stream bridge entrance blocked');
+  assert.deepStrictEqual(nav.groundPath(a,b),[b],'route detours around the bridge');
+}
+for(const z of [8.5,10.5])assert(nav.navBlocked(-69,z),'visitor can walk through a bridge rail');
+
 // The roof must cover the entire 15.4 × 9.4 m tea platform, not just look closed from one camera angle.
 const roof = match(/teaRoofGeo\.setAttribute\('position',new THREE\.Float32BufferAttribute\(\[([\s\S]*?)\],3\)\)/, 'tea roof vertices');
 const indices = match(/teaRoofGeo\.setIndex\(\[([\s\S]*?)\]\)/, 'tea roof faces');

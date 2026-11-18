@@ -194,7 +194,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <script type="module">
 import * as THREE from './vendor/three.module.js';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
-import { AREA_POS, AREA_ENTRY, ROAD_LINKS, AREA_BLOCK, BAMBOO_STEMS, HALL_PAD_X, HALL_PAD_Z, ROUND_HALL_SCALE, ROUND_HALL_CENTER_Z, ROUND_HALL_MATS, resolveSpot, navBlocked, groundPath, routeBetween } from './nav.mjs';
+import { AREA_POS, AREA_ENTRY, ROAD_LINKS, AREA_BLOCK, STREAM_BRIDGE_Z, BAMBOO_STEMS, HALL_PAD_X, HALL_PAD_Z, ROUND_HALL_SCALE, ROUND_HALL_CENTER_Z, ROUND_HALL_MATS, resolveSpot, navBlocked, groundPath, routeBetween } from './nav.mjs';
 /* GLB 加载统一走静态 import 的 GLTFLoader；importGLTF() 为兼容 shim——
    根因 2026-11-13：本页动态 import('./vendor/loaders/GLTFLoader.js') 在浏览器中静默不 resolve
    （柱/窗/桥四处全部卡死，程序 fallback 一直兜底），静态模块图加载无此问题 */
@@ -1389,7 +1389,9 @@ function buildArea(a){
     ground(x,z,new THREE.MeshStandardMaterial({map:grassTex,roughness:1}),30);
     buildWater(x,z);
     for(var s2=0;s2<12;s2++){
-      var rock=ball(.4+Math.random()*.6,0x8b8e86,x-5+(Math.random()-.5)*10,.2,z+(Math.random()-.5)*24,scene,{flatShading:true});
+      var rockZ=z+(Math.random()-.5)*24;
+      if(Math.abs(rockZ-STREAM_BRIDGE_Z)<2.5)continue;
+      var rock=ball(.4+Math.random()*.6,0x8b8e86,x-5+(Math.random()-.5)*10,.2,rockZ,scene,{flatShading:true});
       rock.scale.y=.55;
     }
     palm(x+7,z-8,1.25,1.2);palm(x+8,z+7,1.05,3.9);palm(x+3,z+11,1.15,5.1);
@@ -1644,22 +1646,19 @@ function stoneLantern(x,z,s){
   cyl(.05*s,.07*s,.15*s,0x8d908a,x,1.13*s,z,scene,6);
   lampGlow(x,.81*s,z,0xffe2b0);
 }
-/* 溪畔石拱桥（远端装饰位，不在行走范围内）：v38 起改用用户挑选的 GLB 资产 qiao-31（台阶石拱桥），程序 Torus 拱退役 */
+/* 溪畔石拱桥：台阶直接接岸，桥口留空。 */
 (function(){
-  var x=-69,z=-64+73.5;
-  /* 延迟到页面加载后执行：模块求值期间的动态 import 在部分环境不 resolve（qiao-31 排障教训 2026-11-13） */
   setTimeout(function(){
     importGLTF().then(function(m){
       new m.GLTFLoader().load('/assets/models/qiao-31.glb',function(gltf){
         var root=gltf.scene||(gltf.scenes&&gltf.scenes[0]);
         if(!root)return;
-        root.traverse(function(o){if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
-        root.position.set(x,3.06,z); /* 实测 world bbox：模型枢轴在顶部+节点自带 -0.31 下沉，3.06 使桥底落在岸线（桥体 0.02~3.12） */
-        root.scale.setScalar(4.8);
-        root.rotation.y=0; /* 桥长轴沿 x 跨 9 宽水面：scale4.8→跨度10.1，两端各搭上岸约 0.5 */
-        /* 两岸桥台石：桥端"坐"在岸上，结构成立不泡水 */
-        box(1.5,.55,2.2,0x8d908a,x-5.1,.27,z,scene);
-        box(1.5,.55,2.2,0x8d908a,x+5.1,.27,z,scene);
+        root.traverse(function(o){
+          if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.userData.streamBridge=true;}
+        });
+        root.position.set(AREA_POS.stream[0]-5,3.06,STREAM_BRIDGE_Z);
+        // The stair mesh spans ±0.878 locally. Each end meets the bank of the 9 m stream.
+        root.scale.set(5.25,4.8,4.8);
         scene.add(root);
       },undefined,function(err){console.warn('[glb] qiao-31 load fail',err&&(err.message||err));});
     }).catch(function(err){console.warn('[glb] loader unavailable for qiao-31',err&&(err.message||err));});
@@ -2221,7 +2220,7 @@ var RESIDENT_GLB={
   shaseng:{url:'/assets/models/shaseng-hy.glb',scale:1.34,hip:.62,turn:0,light:0xa8d8c8,ring:true}
 };
 var RESIDENT_GLB_V='20261115b';
-/* ── 脚下地面采样：向下射线取 ≤1.0 的最高朝上面（高台/台阶/木平台/桥上正确站立） ── */
+/* 脚下取最高的朝上表面；石桥台阶可高于普通地面的 1 米上限。 */
 var _gRay=new THREE.Raycaster(),_gDown=new THREE.Vector3(0,-1,0),_gFrom=new THREE.Vector3();
 function groundYAt(x,z){
   _gFrom.set(x,3,z);_gRay.set(_gFrom,_gDown);
@@ -2229,7 +2228,7 @@ function groundYAt(x,z){
   var hits=_gRay.intersectObjects(scene.children,true);
   for(var i=0;i<hits.length;i++){
     var h=hits[i];
-    if(h.point.y>1.0||h.object===walkMarker)continue;
+    if((h.point.y>1.0&&!h.object.userData.streamBridge)||h.object===walkMarker)continue;
     if(h.object.isSprite)continue;
     var p=h.object,skip=false;
     while(p){if(p.userData&&(p.userData.isAvatar||p.userData.isHorse)){skip=true;break;}p=p.parent;}
@@ -2675,7 +2674,7 @@ function walkTo(px,py){
       continue;
     }
     var p=hit.point;
-    if(hit.face.normal.clone().transformDirection(mesh.matrixWorld).y<.65||p.y>.6||
+    if(hit.face.normal.clone().transformDirection(mesh.matrixWorld).y<.65||(p.y>.6&&!mesh.userData.streamBridge)||
        Math.hypot(p.x-player.position.x,p.z-player.position.z)>24||navBlocked(p.x,p.z))return;
     if(Math.hypot(p.x-player.position.x,p.z-player.position.z)<.45){stopWalking();return;}
     walkToWorld(p.x,p.z,false);
