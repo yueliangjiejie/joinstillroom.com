@@ -332,7 +332,7 @@ async function main() {
     console.log('\n--- /api/rooms ---');
     const roomsResp = await httpGet(port1, '/api/rooms');
     check('/api/rooms status 200', roomsResp.status === 200);
-    check('/api/rooms cache-control', roomsResp.headers['cache-control'] === 'public, max-age=5');
+    check('/api/rooms cache-control', roomsResp.headers['cache-control'] === 'no-store');
     const roomsData = JSON.parse(roomsResp.body.toString());
     const lotusRoom = roomsData.find(r => r.id === 'lotus');
     check('lotus has 2 instances', lotusRoom && lotusRoom.instances.length === 2);

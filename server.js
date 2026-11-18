@@ -793,7 +793,7 @@ const server = http.createServer((req, res) => {
     });
     res.writeHead(200, {
       'Content-Type': 'application/json',
-      'Cache-Control': 'public, max-age=5'
+      'Cache-Control': 'no-store'
     });
     res.end(JSON.stringify(result));
   } else if (/^\/[A-Za-z0-9._-]+\.(txt|html)$/.test(u.pathname) && req.method === 'GET') {
