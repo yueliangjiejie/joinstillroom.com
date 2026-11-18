@@ -50,5 +50,11 @@ await engine.webSocketClose(second);
 assert.equal(first.sent.at(-1).id,second.attachment.v.id);
 assert.equal(engine.apiRooms()[0].instances[0].count,1);
 assert.equal((await engine.fetch(new Request('https://example.org/api/rooms'))).headers.get('cache-control'),'no-store');
+engine.visits.u = {'test-device-private':1};
+for(const mode of [null,'1','archive']){
+  const report=await engine.apiVisits(mode);
+  assert.equal((report.today || report.persist).devices,1);
+  assert.ok(!JSON.stringify(report).includes('test-device-private'));
+}
 clearTimeout(engine.saveT);
 console.log('PASS: active membership, legacy duplicate repair and counts across hibernation');

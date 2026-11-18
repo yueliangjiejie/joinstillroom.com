@@ -32,6 +32,13 @@ let WALL_MILES = '100,500,1000'.split(',').map(Number);
    2026-11-13 三次回滚事故后所有写路径必须经 mergeVisits） */
 import { mergeVisits, snapshotVisits, mergeCounts, snapshotCounts } from './visits-core.js';
 
+// Device IDs stay in storage. Only their aggregate belongs in a public report.
+function publicVisits(visits) {
+  if (!visits) return visits;
+  const { u, ...counts } = visits;
+  return { ...counts, devices: Object.keys(u || {}).length };
+}
+
 export class Engine {
   constructor(state, env) {
     this.ctx = state;
@@ -162,7 +169,7 @@ export class Engine {
     try {
       const list = await this.ctx.storage.list({ prefix: 'v:' });
       for (const [k, v] of list) {
-        if (k !== 'v:' + this.todayKey() && v && v.date) days.push(v);
+        if (k !== 'v:' + this.todayKey() && v && v.date) days.push(publicVisits(v));
       }
     } catch (e) {}
     days.sort((a, b) => a.date < b.date ? -1 : 1);
@@ -173,13 +180,13 @@ export class Engine {
         for (const [k, v] of list) arch.push({ k, date: v && v.date, total: v && v.total, h: v && v.h });
       } catch (e) {}
       const p0 = await this.ctx.storage.get('persist');
-      return { arch, persist: p0 && p0.visits };
+      return { arch, persist: publicVisits(p0 && p0.visits) };
     }
     if (debug) {
       const p = await this.ctx.storage.get('persist');
-      return { today: this.visits, days: days.slice(-60), since: '2026-11-13', _mem: this.visits, _persistVisits: p && p.visits, _alarm: await this.ctx.storage.getAlarm(), _persistKeys: JSON.stringify(p && Object.keys(p)) };
+      return { today: publicVisits(this.visits), days: days.slice(-60), since: '2026-11-13', _mem: publicVisits(this.visits), _persistVisits: publicVisits(p && p.visits), _alarm: await this.ctx.storage.getAlarm(), _persistKeys: JSON.stringify(p && Object.keys(p)) };
     }
-    return { today: this.visits, days: days.slice(-60), since: '2026-11-13', feat: this.feat || {} };
+    return { today: publicVisits(this.visits), days: days.slice(-60), since: '2026-11-13', feat: this.feat || {} };
   }
   async rollVisitsArchive() {
     // 跨天归档：前一天的计数写入 storage（v:date），并清理 90 天前的旧档

@@ -188,7 +188,7 @@ function renderToday(v){
   }
   var label=(T.tabs&&T.tabs[heatMode])||heatMode;
   var sum=h.reduce(function(a,b){return a+b;},0);
-  var devs=(lastVisits&&lastVisits.u)?Object.keys(lastVisits.u).length:0;
+  var devs=lastVisits&&lastVisits.devices;
   var devLbl=Q==='zh'?'独立设备':Q==='ko'?'독립 기기':'devices';
   document.getElementById('t-total').textContent=label+' · '+(sum.toFixed(heatMode==='avg'?1:0))+(devs?(' · '+devs+' '+devLbl):'');
 }
