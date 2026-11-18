@@ -43,8 +43,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0d1519;font-family:
 #topbar{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:6px;padding:6px 10px;white-space:nowrap;overflow:hidden;z-index:10;font-size:14px;color:#d7eaec;border-bottom:1px solid rgba(127,216,220,.14)}
 #topbar .spacer{flex:1}
 #area-name{color:#e8c88a;font-weight:500;background:rgba(232,200,138,.10);border:1px solid rgba(232,200,138,.22);border-radius:999px;padding:3px 12px}
-#room-no,#online-count,#together-count{color:#b9d4d6}
-#together-count{color:#e8c88a}
+#room-no,#online-count,#merit-count{color:#b9d4d6}
+#merit-count{color:#e8c88a}
 .btn{padding:7px 11px;font-size:14px;border:1px solid rgba(127,216,220,.26);background:rgba(127,216,220,.07);color:#d7eaec;border-radius:999px;cursor:pointer;white-space:nowrap;font-family:inherit}
 .btn:active{background:rgba(127,216,220,.22)}
 .btn.on{background:rgba(232,200,138,.18);border-color:rgba(232,200,138,.45);color:#f0dcae}
@@ -83,7 +83,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 #walk-stop{position:fixed;left:50%;bottom:calc(63px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:11;min-height:44px;background:#263238;color:#f4dbad;border-color:#92774c}
 #season-tag{position:fixed;right:12px;top:52px;color:rgba(215,234,236,.55);font-size:12px;z-index:9;pointer-events:none;text-align:right;line-height:1.7}
 @media(min-width:601px){#bottombar .btn{padding:8px 15px;background:rgba(127,216,220,.10)}}
-@media(max-width:600px){#topbar{font-size:13px;padding:4px 8px}.btn{font-size:13px;padding:6px 8px}#together-count{font-size:13px}#area-name{display:none}#release-text{width:260px}#hint{bottom:72px;font-size:11px}#season-tag{display:none}}
+@media(max-width:600px){#topbar{font-size:13px;padding:4px 8px}.btn{font-size:13px;padding:6px 8px}#merit-count{font-size:13px}#topbar{flex-wrap:wrap}#release-text{width:260px}#hint{bottom:72px;font-size:11px}#season-tag{display:none}}
 #lamp-swatches{display:flex;gap:10px;flex-wrap:wrap;padding:6px 2px}
 #paint-swatches{display:flex;gap:8px;flex-wrap:wrap;max-width:280px;padding:6px 2px}
 .swatch{width:36px;height:36px;border-radius:50%;border:2px solid rgba(255,255,255,.28);cursor:pointer;box-shadow:0 2px 8px rgba(3,12,16,.45);padding:0}
@@ -107,9 +107,9 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <div id="topbar" class="glass">
 <span id="area-name">庭院</span>
 <span id="room-no">第 1 间</span>
-<span id="online-count">1 / 50</span>
+<span id="online-count">—</span>
 <span class="spacer"></span>
-<span id="together-count">同在 · 0</span>
+<span id="merit-count">—</span>
 <button class="btn" id="btn-map">地图</button>
 <button class="btn" id="btn-people">在场</button>
 <button class="btn" id="btn-rooms">房间</button>
@@ -145,7 +145,8 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <div id="panel-outfit" class="panel glass hidden"><h3 id="outfit-title">改名字</h3>
 <div class="slider-row"><input type="text" id="name-input" maxlength="12" placeholder="我的名字" style="flex:1"><button class="btn" id="btn-rename">改名字</button></div>
 <p class="note" id="outfit-note"></p><button class="btn" style="margin-top:10px" id="btn-outfit-close">关闭</button></div>
-<div id="panel-support" class="panel glass hidden"><h3 id="support-title">支持方寸之间</h3><p class="note" id="support-text" style="font-size:13px;line-height:1.9"></p><div id="support-links" style="display:flex;flex-direction:column;gap:8px;margin-top:12px"></div><p class="note" id="support-free"></p><button class="btn" style="margin-top:10px" id="btn-support-close">关闭</button></div>
+<div id="panel-support" class="panel glass hidden"><h3 id="support-title">支持方寸之间</h3><p class="note" id="support-text" style="font-size:13px;line-height:1.9"></p><div id="support-links" style="display:flex;flex-direction:column;gap:8px;margin-top:12px"></div>
+<div id="tea-zone" style="margin-top:14px;border-top:1px solid rgba(127,216,220,.16);padding-top:12px;display:none"><div class="slider-row"><label id="tea-title">请喝一杯茶</label><button class="btn" id="btn-tea" style="flex:1">¥6 · 请茶</button></div><p class="note" id="tea-note" style="font-size:12px"></p><button class="btn" id="btn-tea-check" style="display:none;margin-top:8px">我已支付，查一下</button></div><p class="note" id="support-free"></p><button class="btn" style="margin-top:10px" id="btn-support-close">关闭</button></div>
 <div id="panel-settings" class="panel glass hidden"><h3 id="settings-title">设置</h3>
 <div class="slider-row"><label id="label-ambient">环境音</label><input type="range" id="slider-ambient" min="0" max="1" step="0.01"></div>
 <div class="slider-row"><label id="label-rain">雨声</label><input type="range" id="slider-rain" min="0" max="1" step="0.01"></div>
@@ -323,7 +324,7 @@ var NAME_B_KO = {Wind:'바람',Wave:'물결',Pine:'소나무',Bird:'새',River:'
 var LANGS = {
   zh:{
     title:'方寸之间 · 线上寺院静坐空间', desc:'从塔影坪走进圆殿，选一方蒲团静坐。也可以在庭院自由走走；不用注册，没有聊天框。',
-    roomNo:function(n){return '第 '+(n+1)+' 间'}, online:function(n,c){return n+' / '+c}, together:function(n){return '同在 · '+n},
+    roomNo:function(n){return '第 '+(n+1)+' 间'}, online:function(n,c){return n+' / '+c}, meritLabel:'共修次数',meritHint:'本房型各分间累计：点灯、敲钟或完成一轮呼吸各计一次。每个连接每分钟最多计 30 次。',current:'当前',connecting:'正在连接…',
     map:'地图', people:'在场', rooms:'房间', settings:'设置', support:'支持', back:'返回', close:'关闭',
     greet:'致意', sit:'静坐', standUp:'起身', stopWalk:'停止行走', enterHall:'入殿', leaveHall:'回前院', allMatsUsed:'殿内坐垫已满，先在前院坐坐', breath:'呼吸', lamp:'留灯', chime:'轻音', release:'放下', photo:'留影',
     mapTitle:'去哪里坐坐', peopleTitle:'此刻在场', roomsTitle:'安静的几间', settingsTitle:'设置',
@@ -344,6 +345,7 @@ var LANGS = {
     sourceNote:'本作品为虚拟文化空间，场景借鉴南宁景区的山林与寺院建筑意象，与景区及寺院官方无关。',
     disciples:{tangseng:'唐僧',wukong:'孙悟空',bajie:'猪八戒',shaseng:'沙僧'}, horse:'白龙马',
     supportTitle:'支持方寸之间', supportFree:'所有功能永久免费，不设付费墙。',
+    teaTitle:'请喝一杯茶', teaBtn:'¥6 · 请茶', teaNoteUn:'一份小小的心意。买断制，付款后名牌旁会多一只茶杯（🍵）。', teaNoteOk:'谢谢你的茶 🍵 名牌上的茶杯已点亮。', teaCheck:'我已支付，查一下', teaPending:'查询中…', teaFail:'查询没成功，稍后再试试。',
     supportText:'方寸之间对所有人免费开放。如果它给过你一刻安静，可以请我们喝杯热茶，帮我们分担一点服务器费用。',
     viaAfdian:'通过爱发电支持', viaPaypal:'通过 PayPal 支持',
     viaWatcha:'通过观猹 · 爱猹收支持', viaOther:'打开支持渠道',
@@ -375,7 +377,7 @@ var LANGS = {
   },
   en:{
     title:'Stillroom · A quiet online temple', desc:'Walk from the courtyard into the round hall, choose a mat, and sit quietly. Wander the garden too. No sign-up or chat.',
-    roomNo:function(n){return 'Room '+(n+1)}, online:function(n,c){return n+' / '+c}, together:function(n){return 'Together · '+n},
+    roomNo:function(n){return 'Room '+(n+1)}, online:function(n,c){return n+' / '+c}, meritLabel:'Practices',meritHint:'Lamps, bell strikes and completed breathing cycles across instances of this room. Up to 30 per connection per minute.',current:'Current',connecting:'Connecting…',
     map:'Map', people:'Here', rooms:'Rooms', settings:'Settings', support:'Support', back:'Back', close:'Close',
     greet:'Greet', sit:'Settle', standUp:'Stand up', stopWalk:'Stop walking', enterHall:'Enter hall', leaveHall:'Courtyard', allMatsUsed:'The hall mats are occupied. Rest in the courtyard for now.', breath:'Breathe', lamp:'Leave a light', chime:'Soft chime', release:'Let go', photo:'Photo',
     mapTitle:'Where to sit', peopleTitle:'Here right now', roomsTitle:'Quiet rooms', settingsTitle:'Settings',
@@ -396,6 +398,7 @@ var LANGS = {
     sourceNote:'A virtual cultural space inspired by the mountain and temple architecture of a Nanning scenic area. Not affiliated with the scenic area or any temple.',
     disciples:{tangseng:'Tang Sanzang',wukong:'Sun Wukong',bajie:'Zhu Bajie',shaseng:'Sha Wujing'}, horse:'White Dragon Horse',
     supportTitle:'Support Stillroom', supportFree:'Every feature stays free. No paywalls, ever.',
+    teaTitle:'Buy us a tea', teaBtn:'¥6 · Tea', teaNoteUn:'A small one-time thank-you. Your name tag gains a tea cup (🍵).', teaNoteOk:'Thanks for the tea 🍵 Your cup is lit.', teaCheck:'I have paid — check', teaPending:'Checking…', teaFail:'Check failed, try again later.',
     supportText:'Stillroom is free for everyone. If it gave you a moment of quiet, you can buy us a warm tea and help cover the servers.',
     viaAfdian:'Support via Afdian', viaPaypal:'Support via PayPal',
     viaWatcha:'Support via Guancha', viaOther:'Open support page',
@@ -427,7 +430,7 @@ var LANGS = {
   },
   ko:{
     title:'고요한 방 · 온라인 사찰 명상 공간', desc:'마당에서 원형 법당으로 걸어가 방석을 골라 조용히 앉아 보세요. 정원을 거닐어도 좋아요. 가입이나 채팅은 없습니다.',
-    roomNo:function(n){return (n+1)+'번 방'}, online:function(n,c){return n+' / '+c}, together:function(n){return '함께 · '+n},
+    roomNo:function(n){return (n+1)+'번 방'}, online:function(n,c){return n+' / '+c}, meritLabel:'수행 횟수',meritHint:'이 방 전체의 등불, 타종, 완료한 호흡 주기를 합산합니다. 연결당 분당 최대 30회입니다.',current:'현재',connecting:'연결 중…',
     map:'지도', people:'함께', rooms:'방', settings:'설정', support:'후원', back:'돌아가기', close:'닫기',
     greet:'인사', sit:'앉기', standUp:'일어나기', stopWalk:'걷기 멈추기', enterHall:'법당으로', leaveHall:'앞마당', allMatsUsed:'법당의 방석이 모두 찼어요. 앞마당에서 쉬어가세요.', breath:'호흡', lamp:'등불 남기기', chime:'작은 소리', release:'놓아보내기', photo:'사진',
     mapTitle:'어디에 앉을까요', peopleTitle:'지금 함께 있는 사람', roomsTitle:'조용한 방들', settingsTitle:'설정',
@@ -448,6 +451,7 @@ var LANGS = {
     sourceNote:'본 작품은 난닝 관광지의 산림과 사찰 건축에서 영감을 얻은 가상 문화 공간입니다. 관광지 및 사찰 공식과는 무관합니다.',
     disciples:{tangseng:'당승',wukong:'손오공',bajie:'저팔계',shaseng:'사오정'}, horse:'백룡마',
     supportTitle:'고요한 방 후원', supportFree:'모든 기능은 영원히 무료입니다.',
+    teaTitle:'차 한 잔 사주기', teaBtn:'¥6 · 차', teaNoteUn:'일회성 작은 감사 표시입니다. 결제 후 이름표에 찻잔(🍵)이 생겨요.', teaNoteOk:'차 감사합니다 🍵 찻잔이 켜졌어요.', teaCheck:'결제했어요 — 확인', teaPending:'확인 중…', teaFail:'확인에 실패했어요. 잠시 후 다시.',
     supportText:'고요한 방은 모두에게 무료입니다. 잠시의 고요를 얻었다면, 따뜻한 차 한 잔으로 서버 비용을 도와주실 수 있어요.',
     viaAfdian:'爱发电로 후원하기', viaPaypal:'PayPal로 후원하기',
     viaWatcha:'관찰(观猹)로 후원하기', viaOther:'후원 페이지 열기',
@@ -581,6 +585,7 @@ function applyLang(){
   document.getElementById('support-title').textContent=d.supportTitle;
   document.getElementById('support-text').textContent=d.supportText;
   document.getElementById('support-free').textContent=d.supportFree;
+  var teaZone=document.getElementById('tea-zone');if(teaZone){document.getElementById('tea-title').textContent=d.teaTitle;document.getElementById('btn-tea').textContent=d.teaBtn;document.getElementById('btn-tea-check').textContent=d.teaCheck;var tn=document.getElementById('tea-note');tn.textContent=teaUnlocked()?d.teaNoteOk:d.teaNoteUn;document.getElementById('btn-tea').style.display=teaUnlocked()?'none':'';document.getElementById('btn-tea-check').style.display='none';}
   document.getElementById('btn-support-close').textContent=d.close;
   renderSupportLinks();
   document.getElementById('btn-enter').textContent=d.enter;
@@ -618,7 +623,8 @@ function applyLang(){
 /* ─────────────── STATE ─────────────── */
 var selfV=null, peers={}, avatars={}, residents=[], merit=0, cap=50, inst=0, currentRoom='lotus';
 var area=AREAS[0], areaTarget=new THREE.Vector3(0,0,0);
-var ws=null, backoff=1, pingTimer=null, hiddenAt=0;
+var ws=null, backoff=1, pingTimer=null, reconnectTimer=null, hiddenAt=0;
+var presenceReady=false,roomRows=null,roomsLoading=false;
 var breathOpen=false, audio=null, audioGains={}, bubbles=[], lights=[];
 var brState={params:[4,4,4,4],phase:0,phaseT:0,env:0,cycle:0,elapsed:0};
 /* 声音默认全静：安静产品不主动发声，用户在设置里自行开启（ambient/rain 滑杆，chime 定时轻音） */
@@ -1805,7 +1811,27 @@ function buildCat(){
   g.userData.isCat=true;g.userData.ears=[e1,e2];g.userData.tail=tail;g.userData.twitch=0;
   g.userData.onClick=function(){patCat();};
   cat=g;clickables.push(g);
-  scene.add(g);return g;
+  scene.add(g);attachCatGLB(g);return g;
+}
+/* ── 猫 GLB 化身（混元图生3D 四足小猫，60k 面 / 1.53MB）：巡逻/驻足/归巢/撸猫行为全保留，
+   刚性网格无耳骨——撸猫回应改为整体轻扭；加载失败回落程序猫。 ── */
+var CAT_GLB_URL='/assets/models/cat2-hy.glb';
+var CAT_GLB_V='20261118',CAT_GLB_SCALE=.52,CAT_GLB_TURN=Math.PI/2; /* 模型正面 +Z → 程序猫正面 +X */
+function attachCatGLB(g){
+  var d=g.userData;if(d.glbTried)return;d.glbTried=true;
+  importGLTF().then(function(m){
+    new m.GLTFLoader().load(CAT_GLB_URL+'?v='+CAT_GLB_V,function(gltf){
+      var model=gltf.scene;
+      matteGLB(model);
+      model.scale.setScalar(CAT_GLB_SCALE);model.rotation.y=CAT_GLB_TURN;
+      g.add(model);
+      g.traverse(function(o){
+        if(o.isMesh){var p=o.parent,own=false;while(p){if(p===model){own=true;break;}p=p.parent;}
+          if(!own)o.visible=false;}
+      });
+      d.glbModel=model;d.glbReady=true;
+    },undefined,function(){/* 加载失败：保留程序猫 */});
+  });
 }
 function patCat(){
   initAudio();
@@ -1818,12 +1844,19 @@ function updateCat(dt,now){
   var u=cat.userData;
   u.tail.rotation.y=Math.sin(now*.0022)*.5;
   u.tail.rotation.x=Math.sin(now*.0017)*.15;
+  if(u.glbReady){
+    /* GLB 猫：撸猫=整体轻扭（刚性网格无耳骨）；平时头尾交给贴图姿态，行走朝向由外层 rotation.y */
+    if(u.twitch&&now-u.twitch<700){
+      u.glbModel.rotation.z=Math.sin((now-u.twitch)*.05)*.16;
+    }else if(u.twitch){u.glbModel.rotation.z=0;if(Math.random()<.003)u.twitch=now-200;}
+  }else{
   if(u.twitch&&now-u.twitch<700){
     var tw=Math.sin((now-u.twitch)*.05)*.25;
     u.ears[0].rotation.z=tw;u.ears[1].rotation.z=-tw;
   }else{
     if(u.twitch&&now-u.twitch>=700){u.ears[0].rotation.z=0;u.ears[1].rotation.z=0;if(Math.random()<.003)u.twitch=now-200;}
     else{u.ears[0].rotation.z=Math.sin(now*.0009)*.04;u.ears[1].rotation.z=-Math.sin(now*.0009)*.04;}
+  }
   }
   var target=null,speed=.9,resting=false;
   if(curPart==='night'){
@@ -1850,13 +1883,14 @@ function updateCat(dt,now){
     }
   }
   if(resting){
-    cat.position.y=Math.abs(Math.sin(now*.0012))*.012;
+    cat.position.y=(u.gyS||0)+Math.abs(Math.sin(now*.0012))*.012;
     var squash=Math.max(.0001,1-Math.abs(Math.sin(now*.0004))*.03);
     cat.scale.y+=(squash-cat.scale.y)*Math.min(1,dt*2);
   }else{
-    cat.position.y=Math.abs(Math.sin(now*.012))*.03;
+    cat.position.y=(u.gyS||0)+Math.abs(Math.sin(now*.012))*.03;
     cat.scale.y+=(1-cat.scale.y)*Math.min(1,dt*3);
   }
+  sampleAvatarGround(cat,u);
 }
 function buildChime(x,y,z){
   var str=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.42,4),M(0x2a241d));
@@ -2231,7 +2265,7 @@ function groundYAt(x,z){
     if((h.point.y>1.0&&!h.object.userData.streamBridge)||h.object===walkMarker)continue;
     if(h.object.isSprite)continue;
     var p=h.object,skip=false;
-    while(p){if(p.userData&&(p.userData.isAvatar||p.userData.isHorse)){skip=true;break;}p=p.parent;}
+    while(p){if(p.userData&&(p.userData.isAvatar||p.userData.isHorse||p.userData.isCat)){skip=true;break;}p=p.parent;}
     if(skip)continue;
     if(h.face){
       var n=h.face.normal.clone().transformDirection(h.object.matrixWorld);
@@ -2394,7 +2428,7 @@ function makeVisitor(v){
     var a=i/16*Math.PI*2;ball(.037,0xd9b98a,Math.cos(a)*.5,.3,Math.sin(a)*.5,ring);
   }
   ring.visible=false;
-  var label=makeLabel(localName(v.name));g.add(label);
+  var label=makeLabel(localName(v.name)+((selfV&&v.id===selfV.id&&teaUnlocked())?' 🍵':''));g.add(label);
   g.userData={id:v.id,name:v.name,isAvatar:true,torso:torso,robe:robe,head:head,legs:legs,arms:arms,
     label:label,seat:seat,ring:ring,sit:0,stride:0,pace:0};
   poseVisitor(g,0,0,0);
@@ -2573,12 +2607,17 @@ function syncAvatars(){
   layoutResidents();
   refreshTop();
 }
+function roomPopulation(){return presenceReady?1+Object.keys(peers).length:null;}
 function refreshTop(){
-  var d=L(),n=1+Object.keys(peers).length;
+  var d=L(),n=roomPopulation();
   document.getElementById('area-name').textContent=areaName(area);
-  document.getElementById('room-no').textContent=d.roomNo(inst);
-  document.getElementById('online-count').textContent=d.online(n,cap);
-  document.getElementById('together-count').textContent=d.together(merit);
+  document.getElementById('room-no').textContent=presenceReady?d.roomNames[currentRoom]+' · '+d.roomNo(inst):'—';
+  document.getElementById('online-count').textContent=n===null?'—':d.online(n,cap);
+  var counter=document.getElementById('merit-count');
+  counter.textContent=d.meritLabel+' · '+(presenceReady?merit:'—');
+  counter.title=d.meritHint;
+  if(!document.getElementById('panel-people').classList.contains('hidden'))renderPeople();
+  if(roomRows&&!document.getElementById('panel-rooms').classList.contains('hidden'))renderRooms();
 }
 var TIME_OVERRIDE=null;
 try{var tq=new URLSearchParams(location.search).get('time');if(tq&&SKY_COLORS[tq])TIME_OVERRIDE=tq;}catch(e){}
@@ -2739,15 +2778,20 @@ function advanceWalkRoute(){
     walkWaypoint=p;g.userData.tx=p[0];g.userData.tz=p[1];return;
   }
   walkWaypoint=null;g.userData.tx=g.position.x;g.userData.tz=g.position.z;
-  var nearby=AREAS.find(function(a){return a.id!==area.id&&Math.hypot(g.position.x-a.x,g.position.z-a.z)<12;});
-  var dest=walkDestArea||nearby;walkDestArea=null;
-  if(dest){
-    area=dest;closeAll();
-    var horseSpot=HORSE_SPOT[area.id];if(horse&&horseSpot)horse.position.set(area.x+horseSpot[0],0,area.z+horseSpot[1]);
-    positionWishTiles();updateSun();applyAreaAudio();fetchLamps();
-  }
+  if(walkDestArea)setVisitorArea(walkDestArea);
+  walkDestArea=null;
   syncPlayerPosition(g);
   updateWalkControls();updateAreaButtons();
+}
+function areaAt(x,z){
+  return AREAS.find(function(a){return Math.abs(x-a.x)<=15&&Math.abs(z-a.z)<=16;});
+}
+function setVisitorArea(next){
+  if(!next||next===area)return;
+  area=next;
+  var spot=HORSE_SPOT[area.id];
+  if(horse&&spot)horse.position.set(area.x+spot[0],0,area.z+spot[1]);
+  positionWishTiles();updateSun();applyAreaAudio();fetchLamps();updateAreaButtons();refreshTop();
 }
 function travelToArea(a){
   if(!selfV||!avatars[selfV.id]||a.id===area.id)return;
@@ -2938,6 +2982,7 @@ function wsUrl(){
   var q=new URLSearchParams(location.search),p=new URLSearchParams();
   if(q.get('room'))p.set('room',q.get('room'));
   if(q.get('inst')!==null)p.set('inst',q.get('inst'));
+  var dev=devId();if(dev)p.set('dev',dev);
   return proto+'//'+location.host+'/ws'+(p.toString()?'?'+p.toString():'');
 }
 function send(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o));}
@@ -2949,16 +2994,20 @@ function sendMove(x,y,wx,wz){
   if(pendingPose){send(pendingPose);pendingPose=null;}
 }
 function connect(){
+  clearTimeout(reconnectTimer);
+  if(ws&&ws.readyState<=1)return;
   try{ws=new WebSocket(wsUrl());}catch(e){scheduleReconnect();return;}
   ws.onmessage=function(ev){
+    if(this!==ws)return;
     var m;try{m=JSON.parse(ev.data)}catch(e){return;}
     if(m.t==='welcome'){
       walkRoute=[];walkWaypoint=null;walkDestArea=null;hallSeat=null;hallSeatPending=false;hallSeatWaiting=false;pendingFinal=null;pendingPose=null;lastMoveSent=0;updateWalkControls();
-      selfV=m.self;peers={};m.peers.forEach(function(p){peers[p.id]=p});
+      presenceReady=true;selfV=m.self;peers={};m.peers.forEach(function(p){peers[p.id]=p});
       cap=m.cap;inst=m.inst;currentRoom=m.room;merit=m.merit;backoff=1;
       var q=new URLSearchParams(location.search);q.set('room',m.room);q.set('inst',String(m.inst));
       history.replaceState(null,'',location.pathname+'?'+q.toString());
-      syncAvatars();
+      setVisitorArea(areaAt(selfV.wx,selfV.wz)||AREAS[0]);
+      syncAvatars();updateAreaButtons();
       fetchLamps();
     } else if(m.t==='seat'){
       hallSeatWaiting=false;
@@ -2990,6 +3039,8 @@ function connect(){
     else if(m.t==='full'){showNotice(L().hallFull);}
   };
   ws.onclose=function(ev){
+    if(this!==ws)return;
+    presenceReady=false;ws=null;refreshTop();
     if(pingTimer){clearInterval(pingTimer);pingTimer=null;}
     walkRoute=[];walkWaypoint=null;walkDestArea=null;hallSeat=null;hallSeatPending=false;hallSeatWaiting=false;pendingFinal=null;pendingPose=null;updateWalkControls();
     if(selfV&&avatars[selfV.id]){var g=avatars[selfV.id];g.userData.tx=g.position.x;g.userData.tz=g.position.z;}
@@ -3003,15 +3054,14 @@ function scheduleReconnect(code){
   var wait=code===4009?10:(code===4004?1:backoff*(.75+Math.random()*.5));
   if(code!==4009&&code!==4004)backoff=Math.min(15,backoff*2);
   if(code!==4004)showNotice(L().dropped);
-  setTimeout(connect,wait*1000);
+  clearTimeout(reconnectTimer);reconnectTimer=setTimeout(connect,wait*1000);
 }
 document.addEventListener('visibilitychange',function(){
   if(document.hidden){hiddenAt=Date.now();}
   else if(hiddenAt){
     var away=Date.now()-hiddenAt;hiddenAt=0;
     if(away>IDLE_MIN*60000){
-      if(ws)try{ws.close()}catch(e){}
-      ws=null;connect();
+      if(ws){try{ws.close()}catch(e){}}else connect();
     }else if(away>=3*60000){
       showNotice(L().stayedFor(Math.round(away/60000)),2800);
     }
@@ -3315,13 +3365,65 @@ document.getElementById('btn-photo').onclick=function(){
   off.toBlob(function(blob){if(!blob)return;var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='stillroom.png';a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},2000);showNotice(L().saved);},'image/png');
 };
 document.getElementById('btn-support').onclick=function(){renderSupportLinks();panel('panel-support',true);};
+/* ── 请喝一杯茶（v39.11 爱猹收买断：dev 设备身份 → /api/entitlement → purchase.url → access 轮询）── */
+function devId(){try{var d=localStorage.getItem('stillroom-dev');if(!d){d='dev-'+crypto.randomUUID();localStorage.setItem('stillroom-dev',d);}return d;}catch(e){return '';}}
+function teaUnlocked(){try{return !!localStorage.getItem('stillroom-tea')}catch(e){return false}}
+function teaQuery(cb){
+  var dev=devId();if(!dev)return cb({status:'error'});
+  fetch('/api/entitlement',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({dev:dev}),cache:'no-store'})
+    .then(function(r){return r.json()}).then(function(j){cb(j)}).catch(function(){cb({status:'error'})});
+}
+function teaApply(){
+  try{localStorage.setItem('stillroom-tea','1')}catch(e){}
+  applyTeaBadge();
+  var d=L();document.getElementById('tea-note').textContent=d.teaNoteOk;
+  document.getElementById('btn-tea').style.display='none';
+}
+function applyTeaBadge(){
+  var g=selfV&&avatars[selfV.id];
+  if(!g||!g.userData||!g.userData.label)return;
+  var old=g.userData.label;
+  var nl=makeLabel(localName(g.userData.name||selfV.name)+' 🍵');
+  nl.position.copy(old.position);nl.scale.copy(old.scale);
+  if(old.parent)old.parent.remove(old);
+  g.add(nl);g.userData.label=nl;
+}
+(function teaInit(){
+  /* 打开支持面板时拉一次状态：配置了才显示茶区 */
+  var oldOpen=document.getElementById('btn-support').onclick;
+  document.getElementById('btn-support').onclick=function(){if(oldOpen)oldOpen();
+    teaQuery(function(j){
+      var z=document.getElementById('tea-zone');if(!z)return;
+      if(j.configured===false){z.style.display='none';return;}
+      z.style.display='block';
+      if(j.status==='granted')teaApply();
+    });
+  };
+  document.getElementById('btn-tea').onclick=function(){
+    var d=L();document.getElementById('tea-note').textContent=d.teaPending;
+    teaQuery(function(j){
+      if(j.status==='purchase_required'&&j.url){
+        try{window.open(j.url,'_blank','noopener')}catch(e){location.href=j.url;}
+        document.getElementById('btn-tea-check').style.display='';
+      }else if(j.status==='granted'){teaApply();}
+      else{document.getElementById('tea-note').textContent=L().teaFail;}
+    });
+  };
+  document.getElementById('btn-tea-check').onclick=function(){
+    var d=L();document.getElementById('tea-note').textContent=d.teaPending;
+    var n=0;var t=setInterval(function(){n++;teaQuery(function(j){
+      if(j.status==='granted'){clearInterval(t);teaApply();document.getElementById('btn-tea-check').style.display='none';}
+      else if(n>=4){clearInterval(t);document.getElementById('tea-note').textContent=L().teaFail;}
+    });},5000);
+  };
+})();
 document.getElementById('btn-support-close').onclick=closeAll;
 document.getElementById('btn-outfit').onclick=function(){closeAll();panel('panel-outfit',true);};
 document.getElementById('btn-outfit-close').onclick=closeAll;
 document.getElementById('btn-rename').onclick=doRename;
 document.getElementById('btn-map').onclick=function(){closeAll();renderMap();panel('panel-map',true);};
 document.getElementById('btn-people').onclick=function(){closeAll();renderPeople();panel('panel-people',true);};
-document.getElementById('btn-rooms').onclick=function(){closeAll();renderRooms();panel('panel-rooms',true);};
+document.getElementById('btn-rooms').onclick=function(){closeAll();panel('panel-rooms',true);loadRooms();};
 document.getElementById('btn-settings').onclick=function(){closeAll();panel('panel-settings',true);};
 ['btn-map-close','btn-people-close','btn-rooms-close','btn-settings-close'].forEach(function(id){document.getElementById(id).onclick=closeAll;});
 /* ── 地图点选：沿场景道路步行到目标 ── */
@@ -3387,6 +3489,7 @@ function renderMap(){
 }
 function renderPeople(){
   var el=document.getElementById('people-list');el.innerHTML='';var d=L();
+  if(!presenceReady){el.textContent=d.connecting;return;}
   var list=[];if(selfV)list.push(selfV);for(var id in peers)list.push(peers[id]);
   if(list.length<=1){var e=document.createElement('div');e.className='note';e.textContent=d.empty;el.appendChild(e);}
   list.forEach(function(v){
@@ -3394,20 +3497,41 @@ function renderPeople(){
     r.onclick=function(){try{navigator.clipboard.writeText(localName(v.name))}catch(e){}showNotice(d.copied,1200);};el.appendChild(r);
   });
 }
+function loadRooms(){
+  if(roomsLoading)return;
+  roomsLoading=true;
+  var el=document.getElementById('rooms-list');
+  if(roomRows)renderRooms();else el.textContent='…';
+  fetch('/api/rooms',{cache:'no-store'}).then(function(r){
+    if(!r.ok)throw Error(r.status);
+    return r.json();
+  }).then(function(rows){
+    roomRows=rows;renderRooms();
+  }).catch(function(){roomRows=null;el.textContent=L().noRoom;}).finally(function(){roomsLoading=false;});
+}
+setInterval(function(){
+  if(!document.hidden&&!document.getElementById('panel-rooms').classList.contains('hidden'))loadRooms();
+},5000);
 function renderRooms(){
-  var el=document.getElementById('rooms-list');el.innerHTML='';var d=L();
-  fetch('/api/rooms').then(function(r){return r.json()}).then(function(rows){
-    rows.forEach(function(row){
-      var nm=(d.roomNames&&d.roomNames[row.id])||row.id;
-      var insts=row.instances&&row.instances.length?row.instances:[{inst:0,count:0,cap:row.cap}];
-      insts.forEach(function(i){
-        var r=document.createElement('div');r.className='row';
-        r.innerHTML='<span>'+nm+' · '+d.roomNo(i.inst)+'</span><span class="meta">'+d.online(i.count,i.cap)+'</span>';
-        r.onclick=function(){var q=new URLSearchParams(location.search);q.set('room',row.id);q.set('inst',String(i.inst));location.search=q.toString();};
-        el.appendChild(r);
-      });
+  var el=document.getElementById('rooms-list'),d=L();el.innerHTML='';
+  roomRows.forEach(function(row){
+    var instances=row.instances.slice();
+    if(presenceReady&&row.id===currentRoom&&!instances.some(function(i){return i.inst===inst;}))
+      instances.push({inst:inst,cap:cap});
+    if(!instances.length)instances.push({inst:0,count:0,cap:row.cap});
+    instances.forEach(function(i){
+      var current=presenceReady&&row.id===currentRoom&&i.inst===inst;
+      var r=document.createElement('div');r.className='row';
+      var name=document.createElement('span');
+      name.textContent=(d.roomNames[row.id]||row.id)+' · '+d.roomNo(i.inst)+(current?' · '+d.current:'');
+      var count=document.createElement('span');count.className='meta';
+      count.textContent=d.online(current?roomPopulation():i.count,current?cap:i.cap);
+      r.append(name,count);
+      if(current)r.setAttribute('aria-current','true');
+      else r.onclick=function(){var q=new URLSearchParams(location.search);q.set('room',row.id);q.set('inst',String(i.inst));location.search=q.toString();};
+      el.appendChild(r);
     });
-  }).catch(function(){el.textContent=d.noRoom;});
+  });
 }
 function brPhaseName(i){var d=L().pPhase;return i===0?d.in:(i===2?d.out:d.hold);}
 function brDrawBubble(){
@@ -3606,6 +3730,7 @@ function frame(now){
       var step=walking?Math.min(1,Math.min(moveDt*1.65,.4)/Math.max(dist,.001)):own?0:Math.min(1,dt*3.4);
       g.position.x+=dx*step;g.position.z+=dz*step;
       if(walking){
+        setVisitorArea(areaAt(g.position.x,g.position.z));
         if(step===1)advanceWalkRoute();
         else syncPlayerPosition(g);
       }
@@ -3758,7 +3883,7 @@ document.getElementById('btn-enter').onclick=function(){
 window.__stillroom={
   version:'v4-sansa-align',
   get lang(){return lang},get self(){return selfV},get peers(){return peers},get merit(){return merit},
-  get area(){return area.id},get online(){return 1+Object.keys(peers).length},
+  get area(){return area.id},get online(){return roomPopulation()},
   get connected(){return !!(ws&&ws.readyState===1)},get textareas(){return document.querySelectorAll('textarea').length},
   get visibleText(){return document.body.innerText},setLang:setLang,
   get sceneObjects(){return scene.children.length},get avatarCount(){return Object.keys(avatars).length},
@@ -3801,7 +3926,7 @@ function localScenePreview(){
   var target=AREAS.find(function(a){return a.id===id;});if(!target)return false;
   area=target;var p=AREA_ENTRY[id],px=p[0],pz=p[1];
   if(q.get('spot')==='center'){px=0;pz=0;} /* 本地复核：把镜头移到庭院中心 */
-  selfV={id:'preview',name:'Quiet Wind 01',color:'#41b3a3',x:(px-area.x)/21+.5,y:id==='courtyard'?(pz-area.z-1)/32+.5:(pz-area.z+1)/12+.5,wx:px,wz:pz,pose:'stand'};
+  presenceReady=true;selfV={id:'preview',name:'Quiet Wind 01',color:'#41b3a3',x:(px-area.x)/21+.5,y:id==='courtyard'?(pz-area.z-1)/32+.5:(pz-area.z+1)/12+.5,wx:px,wz:pz,pose:'stand'};
   syncAvatars();
   var spot=HORSE_SPOT[id];if(horse&&spot)horse.position.set(area.x+spot[0],0,area.z+spot[1]);
   selfPos.set(px,0,pz);camTarget.set(px,1.25,pz);
