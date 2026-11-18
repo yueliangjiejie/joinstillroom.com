@@ -403,7 +403,8 @@ var GLB_STATIC = {};
 (function scanGlbStatic() {
   var roots = [
     ['/vendor/loaders', path.join(__dirname, 'public', 'vendor', 'loaders')],
-    ['/assets/models', path.join(__dirname, 'public', 'assets', 'models')]
+    ['/assets/models', path.join(__dirname, 'public', 'assets', 'models')],
+    ['/assets/audio', path.join(__dirname, 'public', 'assets', 'audio')]
   ];
   roots.forEach(function (r) {
     var walk = function (dir, prefix) {
@@ -735,6 +736,7 @@ const server = http.createServer((req, res) => {
         : ext === '.png' ? 'image/png'
         : (ext === '.jpg' || ext === '.jpeg') ? 'image/jpeg'
         : ext === '.ktx2' ? 'image/ktx2'
+        : ext === '.mp3' ? 'audio/mpeg'
         : 'application/octet-stream';
       res.writeHead(200, { 'Content-Type': mime, 'Cache-Control': 'public, max-age=86400' });
       res.end(buf);

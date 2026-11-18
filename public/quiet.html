@@ -2294,38 +2294,107 @@ function attachResidentGLB(g){
     },undefined,function(){/* 加载失败：保留程序体，不进入站禅态 */});
   });
 }
-/* ── 沙弥 GLB 化身（访客统一造型，60k 面 / 1.65MB，垂手站姿）：
-   站立态替换程序体；打坐/作揖（sit>.5）切回程序体盘腿；加载失败回落程序体。 ── */
-var PLAYER_GLB_URL='/assets/models/shami-hy.glb';
-function attachPlayerGLB(g){
+/* 访客用同一套关节完成步行、盘坐和起身。四肢各有两段和独立的关节。 */
+function makeVisitor(v){
+  var g=new THREE.Group(),torso=new THREE.Bone();
+  g.add(torso);g.scale.setScalar(1.25);
+  var cloth=M(0xc5c9c2),collar=M(0xe1be79),skin=M(0xc9956b),shoe=M(0x534b43);
+  var chest=ball(.26,0xc5c9c2,0,.22,0,torso);chest.scale.set(.92,1.16,.68);
+  var hem=new THREE.Mesh(new THREE.CylinderGeometry(.187,.252,.27,16),cloth);
+  hem.position.y=.06;hem.scale.z=.80;torso.add(hem);
+  for(var side of [-1,1]){
+    var lapel=new THREE.Mesh(new THREE.BoxGeometry(.068,.31,.026),collar);
+    lapel.position.set(side*.058,.24,.148);lapel.rotation.z=side*-.47;torso.add(lapel);
+  }
+  var belt=new THREE.Mesh(new THREE.CylinderGeometry(.214,.219,.042,16),collar);
+  belt.position.y=.06;belt.scale.z=.84;torso.add(belt);
+  var head=new THREE.Group();head.position.y=.57;torso.add(head);
+  var skull=ball(.222,0xc9956b,0,0,0,head);skull.scale.set(.95,1.06,.91);
+  for(var side of [-1,1]){
+    var ear=ball(.048,0xc9956b,side*.198,-.041,0,head);ear.scale.y=1.3;
+    var eye=ball(.014,0x4e372b,side*.077,-.025,.185,head);eye.scale.set(1,.64,.6);
+  }
+  ball(.027,0xc9956b,0,-.046,.195,head).scale.y=1.18;
+  var lips=ball(.023,0x8b5b48,0,-.099,.175,head);lips.scale.set(1,.24,.45);
+  function limb(parent,material,upperRadius,lowerRadius){
+    var upper=new THREE.Bone(),lower=new THREE.Bone();
+    parent.add(upper);upper.add(lower);
+    function segment(bone,radius){
+      var geometry=new THREE.CapsuleGeometry(radius,1-radius*2,4,10);
+      var part=new THREE.Mesh(geometry,material);
+      bone.add(part);return part;
+    }
+    var first=segment(upper,upperRadius),second=segment(lower,lowerRadius);
+    lower.add(new THREE.Mesh(new THREE.SphereGeometry(lowerRadius*.84,10,8),material));
+    return {upper:upper,lower:lower,first:first,second:second};
+  }
+  var legs=[],arms=[];
+  for(var i=0;i<2;i++){
+    var leg=limb(g,cloth,.106,.083);
+    leg.tip=new THREE.Mesh(new THREE.SphereGeometry(.11,12,8),shoe);
+    leg.tip.scale.set(.76,.5,1.27);g.add(leg.tip);legs.push(leg);
+    var arm=limb(torso,cloth,.098,.084);
+    arm.tip=new THREE.Mesh(new THREE.SphereGeometry(.059,10,8),skin);
+    torso.add(arm.tip);arms.push(arm);
+  }
+  var seat=ball(.43,0x77877c,0,.04,0,g);seat.scale.set(1,.14,.83);
+  var ring=new THREE.Group();g.add(ring);
+  for(var i=0;i<16;i++){
+    var a=i/16*Math.PI*2;ball(.037,0xd9b98a,Math.cos(a)*.5,.3,Math.sin(a)*.5,ring);
+  }
+  ring.visible=false;
+  var label=makeLabel(localName(v.name));g.add(label);
+  g.userData={id:v.id,name:v.name,isAvatar:true,torso:torso,head:head,legs:legs,arms:arms,
+    label:label,seat:seat,ring:ring,sit:0,stride:0,pace:0};
+  poseVisitor(g,0,0,0);
+  scene.add(g);return g;
+}
+var jointStart=new THREE.Vector3(),jointMiddle=new THREE.Vector3(),jointEnd=new THREE.Vector3();
+var jointDirection=new THREE.Vector3(),jointInverse=new THREE.Quaternion(),jointUp=new THREE.Vector3(0,1,0);
+function poseLimb(limb){
+  function aim(bone,part,from,to,parentRotation){
+    jointDirection.subVectors(to,from);
+    var length=jointDirection.length();
+    bone.quaternion.setFromUnitVectors(jointUp,jointDirection.multiplyScalar(1/length));
+    if(parentRotation)bone.quaternion.premultiply(parentRotation);
+    part.position.y=length*.5;part.scale.y=length+.105;
+    return length;
+  }
+  limb.upper.position.copy(jointStart);
+  var length=aim(limb.upper,limb.first,jointStart,jointMiddle);
+  limb.lower.position.set(0,length,0);
+  jointInverse.copy(limb.upper.quaternion).invert();
+  aim(limb.lower,limb.second,jointMiddle,jointEnd,jointInverse);
+  limb.tip.position.copy(jointEnd);
+}
+function poseVisitor(g,dt,distance,targetSit){
   var d=g.userData;
-  if(!d||d.resident||d.glbTried)return;
-  d.glbTried=true;
-  importGLTF().then(function(m){
-    new m.GLTFLoader().load(PLAYER_GLB_URL+'?v='+RESIDENT_GLB_V,function(gltf){
-      var model=gltf.scene,holder=new THREE.Group();
-      matteGLB(model);
-      d.glowMats=[];
-      model.traverse(function(o){
-        if(o.isMesh&&o.material){
-          var ms=Array.isArray(o.material)?o.material:[o.material];
-          for(var gi2=0;gi2<ms.length;gi2++){var mm=ms[gi2];
-            if(mm.map){mm.emissiveMap=mm.map;mm.emissive.setRGB(1,1,1);mm.emissiveIntensity=.09;}
-            d.glowMats.push(mm);
-          }
-        }
-      });
-      var pl=new THREE.PointLight(0xffd9a8,.4,3.2,2);pl.position.y=1.0;holder.add(pl);d.glowLight=pl;
-      /* 正面补光：照亮脸与胸口（单靠脚下环光会从下往上映脸） */
-      var fl2=new THREE.PointLight(0xfff0dd,.65,2.6,2);fl2.position.set(0,1.06,.52);holder.add(fl2);d.faceLight=fl2;
-      holder.position.y=.62;
-      model.scale.setScalar(1.05);model.position.y=-.62;
-      holder.add(model);g.add(holder);
-      d.glbHolder=holder;d.glbReady=true;d.standGLB=true;
-      d.procParts=[d.robe,d.body,d.head,d.apron,d.trim,d.foot[0],d.foot[1],d.armL,d.armR];
-      for(var pi=0;pi<d.procParts.length;pi++)d.procParts[pi].visible=false;
-    },undefined,function(){/* 加载失败：保留程序体 */});
-  });
+  d.sit+=(targetSit-d.sit)*Math.min(1,dt*7);
+  d.stride=(d.stride+distance/1.16)%1;
+  d.pace+=((distance>dt*.32?1:0)-d.pace)*Math.min(1,dt*12);
+  var s=d.sit*d.sit*(3-2*d.sit),walk=d.pace*(1-s);
+  var phase=d.stride*Math.PI*2;
+  var hip=.62-.39*s+Math.abs(Math.sin(phase))*.023*walk;
+  d.torso.position.y=hip;
+  d.torso.rotation.x=.07*walk+.10*s;
+  d.label.position.y=hip+1.03;
+  d.seat.position.y=.04;d.seat.visible=s>.08&&!d.onHallMat;
+  d.seat.scale.set(s,.14*s,.83*s);
+  for(var i=0;i<2;i++){
+    var side=i===0?-1:1,cycle=(d.stride+i*.5)%1;
+    /* 支撑脚向后划过，与位移同相；摆动脚抬起后回到前方。 */
+    var step=cycle<.58?.23-cycle/.58*.46:-.23+(.5-.5*Math.cos((cycle-.58)/.42*Math.PI))*.46;
+    var lift=cycle<.58?0:Math.sin((cycle-.58)/.42*Math.PI)*.14;
+    jointStart.set(side*.115,hip+.02,0);
+    jointMiddle.set(side*(.117+.215*s),.31+lift*.55*walk-.067*s,.085+step*.52*walk+.20*s);
+    jointEnd.set(side*(.12-.028*s),.063+lift*walk+.035*s,-side*.09*s+.06+step*walk+.26*s);
+    poseLimb(d.legs[i]);
+    var swing=side*Math.cos(phase)*walk;
+    jointStart.set(side*.202,.36,0);
+    jointMiddle.set(side*(.263+.014*s),.16-.035*s,-swing*.075+.07*s);
+    jointEnd.set(side*(.255-.025*s),-.025+s*.023,-swing*.134+.287*s);
+    poseLimb(d.arms[i]);
+  }
 }
 /* ── 白龙马 GLB 化身（混元图生3D，60k 面 / 1.71MB）：静态网格替换程序马，
    行走兜底 = 位移时步伐 bob + 俯仰/侧倾摇摆（四足无绑骨近似）；失败回落程序马。 ── */
@@ -2396,18 +2465,29 @@ function layoutResidents(){
 }
 function syncAvatars(){
   var all={};if(selfV)all[selfV.id]=selfV;for(var k in peers)all[k]=peers[k];
-  for(var id in avatars){if(!all[id]){scene.remove(avatars[id]);delete avatars[id];removeWishTile(id);}}
+  for(var id in avatars){
+    if(all[id])continue;
+    var leaving=avatars[id],materials=new Set();
+    leaving.traverse(function(o){
+      if(o.isMesh)o.geometry.dispose();
+      if(o.material)materials.add(o.material);
+    });
+    materials.forEach(function(material){
+      if(material.map)material.map.dispose();
+      material.dispose();
+    });
+    scene.remove(leaving);delete avatars[id];removeWishTile(id);
+  }
   for(var id2 in all){
     var v=all[id2];
     if(!avatars[id2]){
-      avatars[id2]=makeAvatar(v,false);
+      avatars[id2]=makeVisitor(v);
       /* 出生点=目标点（同一套坐标），避免出生后立刻朝修正点漂移 */
       var sp;
       if(Number.isFinite(v.wx)&&Number.isFinite(v.wz)){sp={x:v.wx,z:v.wz};}
       else{var pr=resolveSpot((v.x-.5)*21,area.id==='courtyard'?(v.y-.5)*32+1:(v.y-.5)*12-1,area.id);sp={x:area.x+pr.x,z:area.z+pr.z};}
       avatars[id2].position.set(sp.x,.0,sp.z);
       avatars[id2].userData.tx=sp.x;avatars[id2].userData.tz=sp.z;
-      attachPlayerGLB(avatars[id2]);
     }
     placeAvatar(avatars[id2],v);
   }
@@ -2612,6 +2692,24 @@ var AREA_AUDIO={
   tea:{f:520,g:.032,d:[104,156.8]}
 };
 var lastAudioZone=null;
+var FIELD_MIX={
+  courtyard:[.26,.05], hall:[.04,0], bamboo:[.42,.02],
+  stream:[.09,.50], terrace:[.19,0], tea:[.15,.07]
+};
+function loadFieldSounds(){
+  audioRefs.field=[];
+  ['birds','stream'].forEach(function(name,index){
+    fetch('/assets/audio/'+name+'-loop.mp3').then(function(response){
+      if(!response.ok)throw new Error('Audio '+response.status);
+      return response.arrayBuffer();
+    }).then(function(bytes){return audio.decodeAudioData(bytes);}).then(function(buffer){
+      var source=audio.createBufferSource(),level=audio.createGain();
+      source.buffer=buffer;source.loop=true;level.gain.value=0;
+      source.connect(level);level.connect(audioGains.ambient);source.start();
+      audioRefs.field[index]=level;applyAreaAudio();
+    }).catch(function(){/* 程序风声和远钟继续播放。 */});
+  });
+}
 function soundZone(){
   if(area.id!=='courtyard')return area.id;
   var g=selfV&&avatars[selfV.id];
@@ -2623,7 +2721,11 @@ function applyAreaAudio(){
   lastAudioZone=zone;
   try{
     audioRefs.bp.frequency.setTargetAtTime(aa.f,t,.8);
-    audioRefs.ag.gain.setTargetAtTime(aa.g,t,.8);
+    var field=audioRefs.field;
+    audioRefs.ag.gain.setTargetAtTime(field&&field.some(Boolean)?aa.g*.42:aa.g,t,.8);
+    if(field)field.forEach(function(level,index){
+      level.gain.setTargetAtTime(FIELD_MIX[zone][index],t,.8);
+    });
     audioRefs.d1.frequency.setTargetAtTime(aa.d[0],t,.8);
     audioRefs.d2.frequency.setTargetAtTime(aa.d[1],t,.8);
     if(audioRefs.wet)audioRefs.wet.gain.setTargetAtTime(zone==='hall'?.28:.14,t,.8);
@@ -2683,21 +2785,6 @@ function initAudio(){
       n.connect(env);env.connect(audioGains.ambient);n.start(t);n.stop(t+3.6);
     }
     setTimeout(softNote,2200);
-    /* 偶发鸟鸣：双音滑啁啾，6~14s 随机触发，音量很低（远处树梢感） */
-    function birdChirp(){
-      setTimeout(birdChirp,6000+Math.random()*8000);
-      if(!audio||!settings.ambient||audio.state!=='running')return;
-      var t=audio.currentTime,base=1900+Math.random()*700;
-      for(var ci=0;ci<2;ci++){
-        var ct=t+ci*(.14+Math.random()*.06);
-        var c=audio.createOscillator(),cg=audio.createGain();
-        c.type='sine';
-        c.frequency.setValueAtTime(base,ct);c.frequency.exponentialRampToValueAtTime(base*1.45,ct+.09);
-        cg.gain.setValueAtTime(0,ct);cg.gain.linearRampToValueAtTime(.004,ct+.03);cg.gain.exponentialRampToValueAtTime(.0001,ct+.16);
-        c.connect(cg);cg.connect(audioGains.ambient);c.start(ct);c.stop(ct+.2);
-      }
-    }
-    setTimeout(birdChirp,9000);
     /* 偶发远钟：泛音列缓慢衰减，40~90s 一次，几乎不可闻但让安静「活」 */
     function farBell(){
       setTimeout(farBell,40000+Math.random()*50000);
@@ -2717,6 +2804,7 @@ function initAudio(){
 }
 function applyAudio(){
   if(!audio)return;
+  if(settings.ambient>0&&audioRefs&&!audioRefs.field)loadFieldSounds();
   for(var k in audioGains)if(audioGains[k]&&typeof settings[k]==='number')audioGains[k].gain.setTargetAtTime(settings[k],audio.currentTime,.08);
 }
 function tone(freq,dur,type,vol){
@@ -3401,41 +3489,18 @@ function frame(now){
         sendMove(selfV.x,selfV.y,false,g.position.x,g.position.z);
       }
     }
-    var mvTgt=(Math.abs(g.position.x-wasX)+Math.abs(g.position.z-wasZ)>dt*.35)?1:0;
-    t.mv=(t.mv||0)+(mvTgt-(t.mv||0))*Math.min(1,dt*7);
+    var movedX=g.position.x-wasX,movedZ=g.position.z-wasZ;
+    var distance=Math.hypot(movedX,movedZ);
     var targetSit=(t.pose==='bow'||t.pose==='beads')?1:0;
-    t.sit+=(targetSit-t.sit)*Math.min(1,dt*6);
-    if(t.standGLB){
-      /* 站姿 GLB 没有坐姿骨骼；打坐时切换到盘腿程序体。 */
-      if(t.glowLight)t.glowLight.intensity=.45+.25*Math.sin(now*.0015+id.length);
-    }
-    setAvatarPose(g,t.sit);
-    if(t.standGLB&&t.procParts){
-      var seated=t.sit>.45;
-      t.glbHolder.visible=!seated;
-      t.procParts.forEach(function(part){part.visible=seated;});
-    }
-    if(t.standGLB){
-      /* 沙弥 GLB：移动时转身面向前进方向（模型 +Z 为正面）。 */
-      if(t.tx!==undefined&&t.mv>.08&&Math.hypot(t.tx-g.position.x,t.tz-g.position.z)>.05){
-        var wYaw=Math.atan2(t.tx-g.position.x,t.tz-g.position.z);
-        var dyw=wYaw-g.rotation.y;dyw=Math.atan2(Math.sin(dyw),Math.cos(dyw));
-        g.rotation.y+=dyw*Math.min(1,dt*10);
-        t.idleYaw=false;
-      }else if(targetSit&&area.id==='courtyard'&&Math.hypot(g.position.x-area.x,g.position.z-area.z-ROUND_HALL_CENTER_Z)<6.7){
-        /* 圆殿打坐朝向北侧背景墙。 */
-        var dyi=Math.PI-g.rotation.y;dyi=Math.atan2(Math.sin(dyi),Math.cos(dyi));
-        g.rotation.y+=dyi*Math.min(1,dt*4);
-      }
-      /* bob 只向上不穿地：脚掌贴地 + 抬起 */
-      g.position.y=t.gyS+(Math.sin(now*(.002+.009*t.mv)+id.length)*.5+.5)*(.016+.02*t.mv)*(1-t.sit*.85)+.008;
-    }else{
-      g.rotation.y=targetSit&&area.id==='courtyard'&&Math.hypot(g.position.x-area.x,g.position.z-area.z-ROUND_HALL_CENTER_Z)<6.7?Math.PI:0;
-      g.position.y=t.gyS+Math.sin(now*(.002+.009*t.mv)+id.length)*(.016+.02*t.mv)*(1-t.sit*.85);
-    }
-    g.rotation.x=t.standGLB?0:t.mv*.07*(1-t.sit);
-    var sw=Math.sin(now*.008+id.length)*.55*t.mv*(1-t.sit*.9);
-    if(t.armL){t.armL.rotation.x=sw;t.armR.rotation.x=-sw;}
+    var inHall=Math.hypot(g.position.x,g.position.z-ROUND_HALL_CENTER_Z)<6.7;
+    t.onHallMat=inHall&&ROUND_HALL_MATS.some(function(mat){
+      return Math.hypot(g.position.x-mat[0],g.position.z-mat[1])<.25;
+    });
+    var yaw=targetSit&&inHall?Math.PI:distance>.001?Math.atan2(movedX,movedZ):g.rotation.y;
+    var turn=yaw-g.rotation.y;
+    g.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,dt*12);
+    g.position.y=t.gyS+.006;
+    poseVisitor(g,dt,distance,targetSit);
     t.ring.visible=t.pose==='beads';
     if(t.ring.visible)t.ring.rotation.y+=dt*.7;
   }
@@ -3580,7 +3645,7 @@ window.__stillroom={
   get pose(){return selfV?selfV.pose:null},
   get sitBlend(){return selfV&&avatars[selfV.id]?avatars[selfV.id].userData.sit:null},
   get ownRotationX(){return selfV&&avatars[selfV.id]?avatars[selfV.id].rotation.x:null},
-  get avatarStates(){return Object.keys(avatars).map(function(k){var g=avatars[k];return {id:k,pose:g.userData.pose,sit:+g.userData.sit.toFixed(3),rotX:+g.rotation.x.toFixed(3),headY:+g.userData.head.position.y.toFixed(3),labelY:+g.userData.label.position.y.toFixed(3),seat:+g.userData.seat.scale.x.toFixed(3),ring:g.userData.ring.visible}})},
+  get avatarStates(){return Object.keys(avatars).map(function(k){var g=avatars[k];return {id:k,pose:g.userData.pose,sit:+g.userData.sit.toFixed(3),rotX:+g.rotation.x.toFixed(3),headY:+(g.userData.torso.position.y+g.userData.head.position.y).toFixed(3),labelY:+g.userData.label.position.y.toFixed(3),seat:+g.userData.seat.scale.x.toFixed(3),ring:g.userData.ring.visible}})},
   get residentStates(){return residents.map(function(g){return {sit:+g.userData.sit.toFixed(3),rotX:+g.rotation.x.toFixed(3),seat:+g.userData.seat.scale.x.toFixed(3)}})},
   get cat(){return cat?{x:+cat.position.x.toFixed(2),z:+cat.position.z.toFixed(2),mode:catState.phase,part:curPart}:null},
   get sceneRef(){return scene},
