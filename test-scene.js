@@ -13,6 +13,46 @@ const match = (pattern, label) => {
 async function main(){
 const nav=await import('./public/nav.mjs');
 
+// The rest-pose mesh is in a T-pose with palms toward +Z. Follow the actual
+// exported joint tracks so a replacement GLB cannot silently turn the palms out.
+{
+  const modelPath='/assets/models/shami-2-rig.glb';
+  assert(html.includes(modelPath));
+  const file=fs.readFileSync(require('path').join(__dirname,'public',modelPath));
+  const jsonEnd=20+file.readUInt32LE(12);
+  const rig=JSON.parse(file.toString('utf8',20,jsonEnd));
+  const attrs=rig.meshes[0].primitives[0].attributes;
+  for(const key of ['WEIGHTS_0','JOINTS_0'])
+    assert.equal(rig.accessors[attrs[key]].count,rig.accessors[attrs.POSITION].count);
+  const parents=new Map();
+  rig.nodes.forEach((n,i)=>(n.children||[]).forEach(child=>parents.set(child,i)));
+  const cross=([x,y,z],[a,b,c])=>[y*c-z*b,z*a-x*c,x*b-y*a];
+  for(const name of ['Idle','Walk','Sit']){
+    const clip=rig.animations.find(a=>a.name===name);
+    assert(clip,'missing '+name);
+    const rotations=new Map(clip.channels.filter(c=>c.target.path==='rotation').map(c=>
+      [c.target.node,rig.accessors[clip.samplers[c.sampler].output]]));
+    for(const side of ['L','R']){
+      const hand=rig.nodes.findIndex(n=>n.name==='Hand'+side);
+      assert(rig.skins[0].joints.includes(hand));
+      const count=name==='Sit'?1:rotations.get(hand).count;
+      for(let frame=0;frame<count;frame++){
+        let palm=[0,0,1];
+        for(let joint=hand;parents.has(joint)||rotations.has(joint);joint=parents.get(joint)){
+          const track=rotations.get(joint);
+          if(!track)continue;
+          const offset=jsonEnd+8+rig.bufferViews[track.bufferView].byteOffset+frame*16;
+          const q=[0,1,2,3].map(i=>file.readFloatLE(offset+i*4));
+          const uv=cross(q,palm),uuv=cross(q,uv);
+          palm=palm.map((v,i)=>v+2*(q[3]*uv[i]+uuv[i]));
+        }
+        assert(palm[0]*(side==='L'?-1:1)>.9,`${name} frame ${frame}: ${side} palm faces out`);
+      }
+    }
+  }
+  console.log('PASS: new visitor skin, seated transition and inward palms throughout the gait');
+}
+
 // The roof must cover the entire 15.4 × 9.4 m tea platform, not just look closed from one camera angle.
 const roof = match(/teaRoofGeo\.setAttribute\('position',new THREE\.Float32BufferAttribute\(\[([\s\S]*?)\],3\)\)/, 'tea roof vertices');
 const indices = match(/teaRoofGeo\.setIndex\(\[([\s\S]*?)\]\)/, 'tea roof faces');

@@ -2291,21 +2291,36 @@ function attachResidentGLB(g){
     },undefined,function(){/* 加载失败：保留程序体，不进入站禅态 */});
   });
 }
-/* 面部沿用旧沙弥几何，衣袖和衣袍保留可动关节。 */
-var visitorHeadAsset;
-function loadVisitorHead(head,fallback){
-  if(!visitorHeadAsset)visitorHeadAsset=new GLTFLoader().loadAsync('/assets/models/shami-head.glb').then(function(gltf){
-    var model=gltf.scene,skin=M(0xd7a785,{roughness:.9});
-    model.traverse(function(o){
-      if(o.isMesh){o.material=skin;o.userData.sharedVisitorHead=true;}
+/* 每位访客独立持有骨架和动画状态，几何与贴图共享。 */
+var visitorRigAsset;
+function attachVisitorRig(g){
+  if(!visitorRigAsset)visitorRigAsset=new GLTFLoader().loadAsync('/assets/models/shami-2-rig.glb?v=79ae66cd').catch(function(){
+    visitorRigAsset=null;return null;
+  });
+  visitorRigAsset.then(function(asset){
+    if(!asset||!g.parent)return;
+    var d=g.userData,model=asset.scene.clone(true);
+    var mesh=model.getObjectByName('Novice'),source=mesh.skeleton;
+    var bones=source.bones.map(function(b){return model.getObjectByName(b.name);});
+    mesh.bind(new THREE.Skeleton(bones,source.boneInverses),mesh.bindMatrix);
+    mesh.userData.sharedVisitorMesh=true;
+    // One sphere encloses every pose, including the lowered seated head and knees.
+    mesh.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.55,0),.84);
+    model.scale.setScalar(1.28);
+    var mixer=new THREE.AnimationMixer(model);
+    function sample(name){
+      var action=mixer.clipAction(THREE.AnimationClip.findByName(asset.animations,name));
+      action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;
+      action.play();action.paused=true;return action;
+    }
+    d.walkAction=sample('Walk');d.sitAction=sample('Sit');d.mixer=mixer;
+    g.children.slice().forEach(function(child){
+      if(child===d.label||child===d.ring||child===d.seat)return;
+      g.remove(child);disposeVisitorParts(child);
     });
-    return model;
-  }).catch(function(){return null;});
-  visitorHeadAsset.then(function(model){
-    if(!model||!head.parent||!head.parent.parent||!head.parent.parent.parent)return;
-    head.remove(fallback);disposeVisitorParts(fallback);
-    var face=model.clone(true);
-    face.scale.setScalar(1.18);face.position.y=.013;head.add(face);
+    delete d.torso;delete d.robe;delete d.legs;delete d.arms;
+    d.head=model.getObjectByName('Head');
+    g.add(model);poseVisitor(g,0,0,d.sit);
   });
 }
 function makeVisitor(v){
@@ -2350,7 +2365,7 @@ function makeVisitor(v){
     ball(.033,0xd7a785,side*.15,-.045,0,fallback).scale.y=1.4;
     ball(.011,0x534132,side*.058,-.025,.149,fallback).scale.set(1,.58,.5);
   }
-  loadVisitorHead(head,fallback);
+
   function limb(parent,material,upperRadius,lowerRadius){
     var upper=new THREE.Bone(),lower=new THREE.Bone();
     parent.add(upper);upper.add(lower);
@@ -2384,7 +2399,7 @@ function makeVisitor(v){
   g.userData={id:v.id,name:v.name,isAvatar:true,torso:torso,robe:robe,head:head,legs:legs,arms:arms,
     label:label,seat:seat,ring:ring,sit:0,stride:0,pace:0};
   poseVisitor(g,0,0,0);
-  scene.add(g);return g;
+  scene.add(g);attachVisitorRig(g);return g;
 }
 var jointStart=new THREE.Vector3(),jointMiddle=new THREE.Vector3(),jointEnd=new THREE.Vector3();
 var jointDirection=new THREE.Vector3(),jointInverse=new THREE.Quaternion(),jointUp=new THREE.Vector3(0,1,0);
@@ -2408,17 +2423,25 @@ function poseLimb(limb){
 function poseVisitor(g,dt,distance,targetSit){
   var d=g.userData;
   d.sit+=(targetSit-d.sit)*Math.min(1,dt*7);
-  d.stride=(d.stride+distance/1.16)%1;
+  d.stride=(d.stride+distance/1.5)%1;
   d.pace+=((distance>dt*.32?1:0)-d.pace)*Math.min(1,dt*12);
   var s=d.sit*d.sit*(3-2*d.sit),walk=d.pace*(1-s);
   var phase=d.stride*Math.PI*2;
   var hip=.62-.39*s+Math.abs(Math.sin(phase))*.023*walk;
+  d.label.position.y=d.mixer?1.65-.50*s:hip+1.03;
+  d.seat.position.y=.04;d.seat.visible=s>.08&&!d.onHallMat;
+  d.seat.scale.set(s,.14*s,.83*s);
+  if(d.mixer){
+    if(Math.abs(d.sitAction.time-s)<.00001&&d.walkAction.time===d.stride&&
+       Math.abs(d.walkAction.weight-walk)<.00001)return;
+    d.walkAction.time=d.stride;d.walkAction.setEffectiveWeight(walk);
+    d.sitAction.time=s;d.sitAction.setEffectiveWeight(1-walk);
+    d.mixer.update(0);
+    return;
+  }
   d.torso.position.y=hip;
   d.torso.rotation.x=.07*walk+.10*s;
   d.robe.morphTargetInfluences[0]=s;
-  d.label.position.y=hip+1.03;
-  d.seat.position.y=.04;d.seat.visible=s>.08&&!d.onHallMat;
-  d.seat.scale.set(s,.14*s,.83*s);
   for(var i=0;i<2;i++){
     var side=i===0?-1:1,cycle=(d.stride+i*.5)%1;
     /* 支撑脚向后划过，与位移同相；摆动脚抬起后回到前方。 */
@@ -2505,7 +2528,7 @@ function layoutResidents(){
 function disposeVisitorParts(group){
   var materials=new Set();
   group.traverse(function(o){
-    if(o.userData.sharedVisitorHead)return;
+    if(o.userData.sharedVisitorMesh){o.skeleton.dispose();return;}
     if(o.isMesh)o.geometry.dispose();
     if(o.material)materials.add(o.material);
   });
@@ -3581,7 +3604,7 @@ function frame(now){
     if(t.tx!==undefined){
       var dx=t.tx-g.position.x,dz=t.tz-g.position.z,dist=Math.hypot(dx,dz);
       var own=g===avatars[selfV&&selfV.id],walking=own&&!!walkWaypoint;
-      var step=walking?Math.min(1,Math.min(moveDt*2.25,.4)/Math.max(dist,.001)):own?0:Math.min(1,dt*3.4);
+      var step=walking?Math.min(1,Math.min(moveDt*1.65,.4)/Math.max(dist,.001)):own?0:Math.min(1,dt*3.4);
       g.position.x+=dx*step;g.position.z+=dz*step;
       if(walking){
         if(step===1)advanceWalkRoute();
@@ -3745,7 +3768,7 @@ window.__stillroom={
   get pose(){return selfV?selfV.pose:null},
   get sitBlend(){return selfV&&avatars[selfV.id]?avatars[selfV.id].userData.sit:null},
   get ownRotationX(){return selfV&&avatars[selfV.id]?avatars[selfV.id].rotation.x:null},
-  get avatarStates(){return Object.keys(avatars).map(function(k){var g=avatars[k];return {id:k,pose:g.userData.pose,sit:+g.userData.sit.toFixed(3),rotX:+g.rotation.x.toFixed(3),headY:+(g.userData.torso.position.y+g.userData.head.position.y).toFixed(3),labelY:+g.userData.label.position.y.toFixed(3),seat:+g.userData.seat.scale.x.toFixed(3),ring:g.userData.ring.visible}})},
+  get avatarStates(){return Object.keys(avatars).map(function(k){var g=avatars[k];return {id:k,pose:g.userData.pose,sit:+g.userData.sit.toFixed(3),rotX:+g.rotation.x.toFixed(3),headY:+g.worldToLocal(g.userData.head.getWorldPosition(new THREE.Vector3())).y.toFixed(3),labelY:+g.userData.label.position.y.toFixed(3),seat:+g.userData.seat.scale.x.toFixed(3),ring:g.userData.ring.visible}})},
   get residentStates(){return residents.map(function(g){return {sit:+g.userData.sit.toFixed(3),rotX:+g.rotation.x.toFixed(3),seat:+g.userData.seat.scale.x.toFixed(3)}})},
   get cat(){return cat?{x:+cat.position.x.toFixed(2),z:+cat.position.z.toFixed(2),mode:catState.phase,part:curPart}:null},
   get sceneRef(){return scene},
