@@ -24,6 +24,29 @@ const nav=await import('./public/nav.mjs');
   const attrs=rig.meshes[0].primitives[0].attributes;
   for(const key of ['WEIGHTS_0','JOINTS_0'])
     assert.equal(rig.accessors[attrs[key]].count,rig.accessors[attrs.POSITION].count);
+  // Catch re-binding the loose cuffs to the torso or tearing the tunic between the legs.
+  const positions=rig.accessors[attrs.POSITION],weights=rig.accessors[attrs.WEIGHTS_0];
+  const joints=rig.accessors[attrs.JOINTS_0],height=positions.max[1];
+  const start=a=>jsonEnd+8+rig.bufferViews[a.bufferView].byteOffset+(a.byteOffset||0);
+  const posBase=start(positions),weightBase=start(weights),jointBase=start(joints);
+  const boneNames=rig.skins[0].joints.map(n=>rig.nodes[n].name);
+  let cuffs=0,centerHem=0;
+  for(let i=0;i<positions.count;i++){
+    const x=Math.abs(file.readFloatLE(posBase+i*12)/height),y=file.readFloatLE(posBase+i*12+4)/height;
+    const cuff=x>.23&&x<.32&&y>.54&&y<.59;
+    const hem=x<.03&&y>.30&&y<.33;
+    if(!cuff&&!hem)continue;
+    let torso=0,left=0;
+    for(let k=0;k<4;k++){
+      const bone=boneNames[file[jointBase+4*i+k]];
+      const w=weights.componentType===5121?file[weightBase+4*i+k]/255:file.readFloatLE(weightBase+(4*i+k)*4);
+      if(['Hips','Spine','Chest'].includes(bone))torso+=w;
+      if(bone==='ThighL')left+=w;
+    }
+    if(cuff){cuffs++;assert(torso<.02,'loose cuff stretches back to torso');}
+    if(hem){centerHem++;assert(left>.08&&left<.92,'center hem follows only one leg');}
+  }
+  assert(cuffs>0&&centerHem>0,'missing garment samples');
   const parents=new Map();
   rig.nodes.forEach((n,i)=>(n.children||[]).forEach(child=>parents.set(child,i)));
   const cross=([x,y,z],[a,b,c])=>[y*c-z*b,z*a-x*c,x*b-y*a];

@@ -2294,7 +2294,7 @@ function attachResidentGLB(g){
 /* 每位访客独立持有骨架和动画状态，几何与贴图共享。 */
 var visitorRigAsset;
 function attachVisitorRig(g){
-  if(!visitorRigAsset)visitorRigAsset=new GLTFLoader().loadAsync('/assets/models/shami-2-rig.glb?v=79ae66cd').catch(function(){
+  if(!visitorRigAsset)visitorRigAsset=new GLTFLoader().loadAsync('/assets/models/shami-2-rig.glb?v=e5657034').catch(function(){
     visitorRigAsset=null;return null;
   });
   visitorRigAsset.then(function(asset){
