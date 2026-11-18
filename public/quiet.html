@@ -98,6 +98,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 #intro.off{opacity:0;pointer-events:none}
 #intro h1{font-size:42px;font-weight:500;color:#e8c88a;letter-spacing:.35em;text-indent:.35em;margin-bottom:14px}
 #intro p{color:#b9d4d6;font-size:15px;line-height:2;max-width:430px;margin-bottom:26px}
+#intro-guide{margin-top:16px;color:#c6d6d5;font-size:14px}
 #intro .btn{font-size:16px;padding:10px 34px}
 #map-canvas{display:block;margin:0 auto 6px;border-radius:10px;max-width:100%}
 </style>
@@ -178,12 +179,13 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <div id="release-fade" class="hidden"></div>
 <div id="notice" class="glass hidden"></div>
 <noscript>
+<style>#intro,#scene,#hud,#topbar,#bottom{display:none}body{overflow:auto}</style>
 <div style="max-width:640px;margin:14vh auto;padding:0 24px;color:#d7eaec;font-size:15px;line-height:2">
 <h1 style="font-size:24px;color:#e8c88a;font-weight:500">方寸之间 · 一处不说话的安静房间</h1>
 <p>方寸之间是一个可以和不认识的人一起安静待着的线上空间。没有聊天框，不用注册，进来坐一会儿就好。</p>
 <p>这里有六个可以走走的地方：塔影坪、兰园、竹园、天池、望江台和茶棚。光线随一天的时间变化，不同的季节里飘着不同的粒子。</p>
 <p>你可以点地面走动、坐下休息、做一组呼吸练习、给别人留一盏灯、把一句心事写下让它慢慢散去，也可以往茶棚的画墙上添一笔颜色，和此刻在这里的人一起慢慢画成一幅画。</p>
-<p>支持中文、English 和 한국어。开启 JavaScript 后即可进入。</p>
+<p>开启 JavaScript 后即可进入庭院。<a href="/guide#zh-CN">中文指南</a> · <a href="/guide#en">English guide</a> · <a href="/guide#ko">한국어 안내</a></p>
 </div>
 </noscript>
 <div id="meditate-overlay" class="hidden" style="position:fixed;inset:0;background:rgba(8,16,20,.94);z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center">
@@ -192,7 +194,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 </div>
 <div id="panel-medset" class="panel glass hidden"><h3 id="medset-title">选择冥想词</h3><div id="medset-list"></div><div class="slider-row"><input type="text" id="ai-mood" maxlength="30" placeholder="此刻的心情（可不填）" style="flex:1"><button class="btn" id="btn-aigen">AI 生成</button></div><button class="btn" style="margin-top:12px" id="btn-medset-close">关闭</button></div>
 <div id="fade-veil"></div>
-<div id="intro"><h1 id="intro-title">方寸之间</h1><p id="intro-desc"></p><p id="intro-sub" style="margin-bottom:22px;font-size:13px;color:#8ba9ac"></p><button class="btn" id="btn-enter">进来坐坐</button></div>
+<div id="intro"><h1 id="intro-title">__L_SITE__</h1><p id="intro-desc">__L_DESC__</p><p id="intro-sub" style="margin-bottom:22px;font-size:13px;color:#8ba9ac"></p><button class="btn" id="btn-enter">__L_ENTER__</button><a id="intro-guide" href="/guide#__L_LANG__">__L_GUIDE__</a></div>
 <script type="module">
 import * as THREE from './vendor/three.module.js';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
@@ -357,7 +359,8 @@ var LANGS = {
     hint:'点地面移动 · 拖动转视角',
     hint2:'入殿后选一方蒲团，静坐多久都可以',
     report:'需要反馈或举报，请写信到 ', otherTab:'这个安静房间已经在另一个标签页打开了',
-    guideLine:'想先了解这里？<a href="/guide">使用指南</a>',
+    guideLine:'想先了解这里？<a href="/guide#zh-CN">使用指南</a>',
+    introGuide:'静坐指南', guideAnchor:'zh-CN', copyRoom:'复制房间链接',
     hallFull:'房间满了，稍等一会儿再来', dropped:'连接断开了，正在重新回来…',
     lampTo:function(n){return n+' 为你留了一盏灯'}, lampNone:'你留了一盏灯', wishNone:'你留下一块小木牌',
     notice:'在这里不用说话，也不用做什么。',pathBlocked:'前面有障碍，请换个位置再走。',walkingTo:function(n){return '正在前往'+n+'…'},
@@ -410,7 +413,8 @@ var LANGS = {
     hint:'Tap the ground to walk · drag to look around',
     hint2:'Choose a mat inside the hall and sit for as long as you like.',
     report:'To report abuse, write to ', otherTab:'This quiet room is already open in another tab',
-    guideLine:'New here? <a href="/guide">Guide</a>',
+    guideLine:'New here? <a href="/guide#en">Guide</a>',
+    introGuide:'Sitting guide', guideAnchor:'en', copyRoom:'Copy the room link',
     hallFull:'The room is full, please try again shortly', dropped:'Connection lost, finding my way back…',
     lampTo:function(n){return n+' left a light for you'}, lampNone:'You left a light', wishNone:'You left a small sign here',
     notice:'Nothing to say here, and nothing to do.',pathBlocked:'The way is blocked. Try another spot.',walkingTo:function(n){return 'Walking to '+n+'…'},
@@ -463,7 +467,8 @@ var LANGS = {
     hint:'바닥을 눌러 걷기 · 드래그로 둘러보기',
     hint2:'법당 안에서 방석을 골라 원하는 만큼 앉아 있어요.',
     report:'불편한 일이 있으면 이곳으로 알려주세요 ', otherTab:'이 조용한 방은 다른 탭에서 이미 열려 있어요',
-    guideLine:'처음이세요? <a href="/guide">가이드</a>',
+    guideLine:'처음이세요? <a href="/guide#ko">가이드</a>',
+    introGuide:'명상 안내', guideAnchor:'ko', copyRoom:'방 링크 복사',
     hallFull:'방이 가득 찼어요. 잠시 후 다시 와주세요', dropped:'연결이 끊어졌어요. 다시 돌아오는 중…',
     lampTo:function(n){return n+'님이 등불을 남겼어요'}, lampNone:'등불을 남겼어요', wishNone:'작은 나무패를 남겼어요',
     notice:'여기서는 말하지 않아도, 무엇을 하지 않아도 괜찮아요.',pathBlocked:'앞이 막혀 있어요. 다른 곳을 선택해 주세요.',walkingTo:function(n){return n+'로 걸어가는 중…'},
@@ -593,6 +598,7 @@ function applyLang(){
   document.getElementById('btn-enter').textContent=d.enter;
   document.getElementById('intro-title').textContent=d.title.split(' · ')[0];
   document.getElementById('intro-desc').textContent=d.desc;
+  var guide=document.getElementById('intro-guide');guide.textContent=d.introGuide;guide.href='/guide#'+d.guideAnchor;
   document.getElementById('intro-sub').textContent=d.entered;
   document.getElementById('hint').textContent=d.hint;
   document.getElementById('report-line').textContent=d.report+CONTACT;
@@ -3288,17 +3294,21 @@ document.getElementById('release-fade').style.top='50%';
 document.getElementById('release-fade').style.transform='translate(-50%,-50%)';
 document.getElementById('release-fade').style.width='min(80vw,420px)';
 document.getElementById('release-fade').style.textAlign='center';
-document.getElementById('btn-share').onclick=function(){
+document.getElementById('btn-share').onclick=async function(){
   initAudio();
-  var d=L(),url=location.origin+'/?lang='+lang;
-  if(navigator.share){
-    navigator.share({title:d.title,text:d.desc,url:url}).catch(function(){});
-  }else{
-    try{
-      navigator.clipboard.writeText(url).then(function(){showNotice(d.shareCopied,2200);},function(){});
-    }catch(e){}
+  var d=L(),url=new URL('/',location.origin);
+  url.searchParams.set('lang',lang);
+  if(presenceReady){
+    url.searchParams.set('room',currentRoom);
+    url.searchParams.set('inst',String(inst));
   }
-  tone(660,.15,'triangle',.07);
+  url.searchParams.set('utm_source','room_share');
+  if(navigator.share){
+    try{await navigator.share({title:d.title,text:d.desc,url:url.href});return;}
+    catch(e){if(e.name==='AbortError')return;}
+  }
+  try{await navigator.clipboard.writeText(url.href);showNotice(d.shareCopied,2200);}
+  catch(e){window.prompt(d.copyRoom,url.href);}
 };
 document.getElementById('btn-lantern').onclick=function(){
   initAudio();renderSwatches();panel('panel-lamp',true);

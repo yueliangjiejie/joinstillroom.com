@@ -519,6 +519,17 @@ async function main() {
     check('/gallery 200 wall & canonical', galleryResp.status === 200 && galleryBody.indexOf('id="wall"') >= 0 && galleryBody.indexOf('href="http://localhost:' + port2 + '/gallery"') >= 0);
     const guideResp = await httpGet(port2, '/guide');
     check('/guide source and canonical', guideResp.status === 200 && guideResp.body.toString().includes('南宁景区') && guideResp.body.toString().includes('href="http://localhost:' + port2 + '/guide"'));
+    for (const [lang, anchor, label] of [['zh','zh-CN','静坐指南'],['en','en','Sitting guide'],['ko','ko','명상 안내']]) {
+      const path = '/?lang=' + lang;
+      const href = 'http://localhost:' + port2 + path;
+      const entry = (await httpGet(port2, '/quiet?room=pine&inst=2&lang=' + lang)).body.toString();
+      check(lang + ' readable entry and guide before JS', entry.includes('href="/guide#' + anchor + '">' + label + '</a>') &&
+        /id="intro-desc">[^<]+</.test(entry) && !entry.includes('__L_'));
+      check(lang + ' room shares use clean canonical and OG URL', entry.includes('rel="canonical" href="' + href + '"') &&
+        entry.includes('property="og:url" content="' + href + '"') && sitemapResp.body.toString().includes('<loc>' + href + '</loc>'));
+      check(lang + ' guide returns to matching language', guideResp.body.toString().includes('id="' + anchor + '"') &&
+        guideResp.body.toString().includes('class="cta" href="' + path + '"'));
+    }
     const favResp = await httpGet(port2, '/favicon.ico');
     check('favicon.ico 200 png', favResp.status === 200 && favResp.headers['content-type'] === 'image/png' && favResp.body[0] === 0x89);
 

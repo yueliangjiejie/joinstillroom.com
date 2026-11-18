@@ -21,19 +21,19 @@ const DO_API = { '/api/rooms': '/rpc/rooms', '/api/lamps': '/rpc/lamps', '/api/w
 // 启动时写死中文会让韩语主战场的分享卡片失效。
 const OG_L10N = {
   zh: {
-    lang: 'zh-CN', site: '方寸之间', locale: 'zh_CN', localeAlt: 'ko_KR',
+    lang: 'zh-CN', enter: '走进庭院', guide: '静坐指南', site: '方寸之间', locale: 'zh_CN', localeAlt: 'ko_KR',
     title: '方寸之间 · 线上寺院静坐空间',
     desc: '从塔影坪走进圆殿，选一方蒲团静坐。也可以在庭院自由走走；不用注册，没有聊天框。',
     descOg: '走进线上寺院的圆殿，选一方蒲团静坐。'
   },
   en: {
-    lang: 'en', site: 'Stillroom', locale: 'en_US', localeAlt: 'ko_KR',
+    lang: 'en', enter: 'Enter the garden', guide: 'Sitting guide', site: 'Stillroom', locale: 'en_US', localeAlt: 'ko_KR',
     title: 'Stillroom · A quiet online temple',
     desc: 'Walk from the courtyard into the round hall, choose a mat, and sit quietly. No sign-up or chat.',
     descOg: 'Walk into the round hall, choose a mat, and sit quietly.'
   },
   ko: {
-    lang: 'ko', site: '고요한 방', locale: 'ko_KR', localeAlt: 'zh_CN',
+    lang: 'ko', enter: '정원으로 들어가기', guide: '명상 안내', site: '고요한 방', locale: 'ko_KR', localeAlt: 'zh_CN',
     title: '고요한 방 · 온라인 사찰 명상 공간',
     desc: '마당에서 원형 법당으로 걸어가 방석을 골라 조용히 앉아 보세요. 가입이나 채팅은 없습니다.',
     descOg: '원형 법당에서 방석을 골라 조용히 앉아 보세요.'
@@ -97,17 +97,17 @@ function analyticsTag(env) {
 }
 
 // hreflang：?lang= 变体自指 canonical，三语互为替代页，x-default 指向无参数入口
-// （按 Accept-Language 协商）。只挂主页面；/guide 单页三语自canonical，不挂。
+// （按 Accept-Language 协商）。/quiet 归并到首页语言版本。
 // 若不把 ?lang= 页自指 canonical，Google 会视其为带参数重复页并忽略 hreflang。
 function langAlt(req, canon) {
   const u = new URL(req.url);
   const p = u.pathname;
-  if (p !== '/' && p !== '/gallery') return null;
+  if (p !== '/' && p !== '/quiet') return null;
   const q = (u.searchParams.get('lang') || '').toLowerCase();
   const tags = ['x-default', 'zh', 'en', 'ko'].map(h =>
-    '<link rel="alternate" hreflang="' + h + '" href="' + canon + p + (h === 'x-default' ? '' : '?lang=' + h) + '">'
+    '<link rel="alternate" hreflang="' + h + '" href="' + canon + '/' + (h === 'x-default' ? '' : '?lang=' + h) + '">'
   ).join('\n');
-  return { self: OG_L10N[q] ? canon + p + '?lang=' + q : '', tags };
+  return { self: OG_L10N[q] ? canon + '/?lang=' + q : '', tags };
 }
 
 function inject(html, req, env, canon) {
@@ -123,13 +123,15 @@ function inject(html, req, env, canon) {
              .replace(/__L_DESC_OG__/g, escHtml(t.descOg))
              .replace(/__L_DESC__/g, escHtml(t.desc))
              .replace(/__L_SITE__/g, escHtml(t.site))
+             .replace(/__L_ENTER__/g, escHtml(t.enter))
+             .replace(/__L_GUIDE__/g, escHtml(t.guide))
              .replace(/__L_LOCALE_ALT__/g, escHtml(t.localeAlt))
              .replace(/__L_LOCALE__/g, escHtml(t.locale))
              .replace(/__L_LANG__/g, escHtml(t.lang));
   }
   const alt = langAlt(req, canon);
   if (alt) {
-    if (alt.self) out = out.replace(/<link rel="canonical"[^>]*>/, '<link rel="canonical" href="' + alt.self + '">\n' + alt.tags);
+    if (alt.self) out = out.replace(/<meta property="og:url"[^>]*>/, '<meta property="og:url" content="' + alt.self + '">').replace(/<link rel="canonical"[^>]*>/, '<link rel="canonical" href="' + alt.self + '">\n' + alt.tags);
     else out = out.replace('</head>', alt.tags + '\n</head>');
   }
   const tag = analyticsTag(env);
@@ -223,7 +225,7 @@ export default {
       return new Response(robotsTxt(canon), { headers: { 'content-type': 'text/plain; charset=utf-8' } });
     }
     if (p === '/sitemap.xml') {
-      return new Response('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>' + canon + '/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n<url><loc>' + canon + '/gallery</loc><changefreq>hourly</changefreq><priority>0.8</priority></url>\n<url><loc>' + canon + '/guide</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>\n</urlset>\n', { headers: { 'content-type': 'application/xml; charset=utf-8' } });
+      return new Response('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>' + canon + '/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n<url><loc>' + canon + '/?lang=zh</loc></url>\n<url><loc>' + canon + '/?lang=en</loc></url>\n<url><loc>' + canon + '/?lang=ko</loc></url>\n<url><loc>' + canon + '/gallery</loc><changefreq>hourly</changefreq><priority>0.8</priority></url>\n<url><loc>' + canon + '/guide</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>\n</urlset>\n', { headers: { 'content-type': 'application/xml; charset=utf-8' } });
     }
     // HTML 页：走注入
     if (HTML_PAGES[p] && req.method === 'GET') {
