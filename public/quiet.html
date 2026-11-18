@@ -78,8 +78,9 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 #release-text{width:300px;height:110px;resize:none;background:rgba(127,216,220,.05);border:1px solid rgba(127,216,220,.18);color:#e6f2f3;padding:10px;border-radius:8px;font-size:15px;font-family:inherit;outline:none}
 #release-text:focus{border-color:rgba(232,200,138,.5)}
 #release-fade{position:fixed;z-index:26;pointer-events:none;color:#e8dcc0;font-size:17px;line-height:1.9;white-space:pre-wrap;word-break:break-all;text-shadow:0 0 12px rgba(232,200,138,.5)}
-#notice{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:12px;padding:20px 28px;z-index:40;color:#d7eaec;font-size:16px;text-align:center;max-width:86vw}
+#notice{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:12px;padding:20px 28px;z-index:40;pointer-events:none;color:#d7eaec;font-size:16px;text-align:center;max-width:86vw}
 #hint{position:fixed;left:50%;bottom:68px;transform:translateX(-50%);color:rgba(215,234,236,.62);font-size:12px;z-index:9;pointer-events:none;text-align:center;white-space:nowrap}
+#walk-stop{position:fixed;left:50%;bottom:calc(63px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:11;min-height:44px;background:#263238;color:#f4dbad;border-color:#92774c}
 #season-tag{position:fixed;right:12px;top:52px;color:rgba(215,234,236,.55);font-size:12px;z-index:9;pointer-events:none;text-align:right;line-height:1.7}
 @media(min-width:601px){#bottombar .btn{padding:8px 15px;background:rgba(127,216,220,.10)}}
 @media(max-width:600px){#topbar{font-size:13px;padding:4px 8px}.btn{font-size:13px;padding:6px 8px}#together-count{font-size:13px}#area-name{display:none}#release-text{width:260px}#hint{bottom:72px;font-size:11px}#season-tag{display:none}}
@@ -133,6 +134,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <button class="btn" id="btn-support">支持</button>
 </div>
 <button class="btn" style="margin-top:12px" id="btn-more-close">关闭</button></div>
+<button type="button" class="btn hidden" id="walk-stop">停止行走</button>
 <div id="hint">点地面走过去 · 拖动转视角 · 滚轮远近</div>
 <div id="season-tag"></div>
 <div id="panel-map" class="panel glass hidden"><h3 id="map-title">去哪里坐坐</h3><div id="map-list"></div><button class="btn" style="margin-top:12px" id="btn-map-close">关闭</button></div>
@@ -192,7 +194,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <script type="module">
 import * as THREE from './vendor/three.module.js';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
-import { AREA_POS, AREA_ENTRY, ROAD_LINKS, AREA_BLOCK, BAMBOO_STEMS, HALL_PAD_X, HALL_PAD_Z, ROUND_HALL_SCALE, ROUND_HALL_CENTER_Z, ROUND_HALL_MATS, resolveSpot, groundPath, routeBetween } from './nav.mjs';
+import { AREA_POS, AREA_ENTRY, ROAD_LINKS, AREA_BLOCK, BAMBOO_STEMS, HALL_PAD_X, HALL_PAD_Z, ROUND_HALL_SCALE, ROUND_HALL_CENTER_Z, ROUND_HALL_MATS, resolveSpot, navBlocked, groundPath, routeBetween } from './nav.mjs';
 /* GLB 加载统一走静态 import 的 GLTFLoader；importGLTF() 为兼容 shim——
    根因 2026-11-13：本页动态 import('./vendor/loaders/GLTFLoader.js') 在浏览器中静默不 resolve
    （柱/窗/桥四处全部卡死，程序 fallback 一直兜底），静态模块图加载无此问题 */
@@ -323,7 +325,7 @@ var LANGS = {
     title:'方寸之间 · 线上寺院静坐空间', desc:'从塔影坪走进圆殿，选一方蒲团静坐。也可以在庭院自由走走；不用注册，没有聊天框。',
     roomNo:function(n){return '第 '+(n+1)+' 间'}, online:function(n,c){return n+' / '+c}, together:function(n){return '同在 · '+n},
     map:'地图', people:'在场', rooms:'房间', settings:'设置', support:'支持', back:'返回', close:'关闭',
-    greet:'致意', sit:'静坐', standUp:'起身', enterHall:'入殿', leaveHall:'回前院', allMatsUsed:'殿内坐垫已满，先在前院坐坐', breath:'呼吸', lamp:'留灯', chime:'轻音', release:'放下', photo:'留影',
+    greet:'致意', sit:'静坐', standUp:'起身', stopWalk:'停止行走', enterHall:'入殿', leaveHall:'回前院', allMatsUsed:'殿内坐垫已满，先在前院坐坐', breath:'呼吸', lamp:'留灯', chime:'轻音', release:'放下', photo:'留影',
     mapTitle:'去哪里坐坐', peopleTitle:'此刻在场', roomsTitle:'安静的几间', settingsTitle:'设置',
     ambient:'环境音（默认关）', rain:'雨声（默认关）', effects:'提示音', chimeSw:'整点轻音（默认关）', language:'界面语言',
     soundNote:'为了安静，声音默认关闭。想要环境音，把上面的滑杆从 0 往右移即可。',
@@ -349,7 +351,7 @@ var LANGS = {
     statsLink:'查看到访日历',
     codeBad:'兑换码不对', renamePh:'我的名字（1-12 字）', renameBtn:'改名', renameOk:'名字已更新',
     outfitNote:'想在这个房间被叫什么，就改成什么。',
-    hint:'点地面或地图前往圆殿 · 拖动转视角',
+    hint:'点地面移动 · 拖动转视角',
     hint2:'入殿后选一方蒲团，静坐多久都可以',
     report:'需要反馈或举报，请写信到 ', otherTab:'这个安静房间已经在另一个标签页打开了',
     guideLine:'想先了解这里？<a href="/guide">使用指南</a>',
@@ -375,7 +377,7 @@ var LANGS = {
     title:'Stillroom · A quiet online temple', desc:'Walk from the courtyard into the round hall, choose a mat, and sit quietly. Wander the garden too. No sign-up or chat.',
     roomNo:function(n){return 'Room '+(n+1)}, online:function(n,c){return n+' / '+c}, together:function(n){return 'Together · '+n},
     map:'Map', people:'Here', rooms:'Rooms', settings:'Settings', support:'Support', back:'Back', close:'Close',
-    greet:'Greet', sit:'Settle', standUp:'Stand up', enterHall:'Enter hall', leaveHall:'Courtyard', allMatsUsed:'The hall mats are occupied. Rest in the courtyard for now.', breath:'Breathe', lamp:'Leave a light', chime:'Soft chime', release:'Let go', photo:'Photo',
+    greet:'Greet', sit:'Settle', standUp:'Stand up', stopWalk:'Stop walking', enterHall:'Enter hall', leaveHall:'Courtyard', allMatsUsed:'The hall mats are occupied. Rest in the courtyard for now.', breath:'Breathe', lamp:'Leave a light', chime:'Soft chime', release:'Let go', photo:'Photo',
     mapTitle:'Where to sit', peopleTitle:'Here right now', roomsTitle:'Quiet rooms', settingsTitle:'Settings',
     ambient:'Ambient (off by default)', rain:'Rain (off by default)', effects:'Effects', chimeSw:'Hourly chime (off)', language:'Language',
     soundNote:'All sound is off by default, for the sake of quiet. To hear ambience, move the sliders above from 0.',
@@ -401,7 +403,7 @@ var LANGS = {
     statsLink:'Visit calendar',
     codeBad:'Invalid code', renamePh:'Your name (1-12 chars)', renameBtn:'Rename', renameOk:'Name updated',
     outfitNote:'Pick the name you want to be called in this room.',
-    hint:'Tap the ground or map to reach the round hall · drag to look around',
+    hint:'Tap the ground to walk · drag to look around',
     hint2:'Choose a mat inside the hall and sit for as long as you like.',
     report:'To report abuse, write to ', otherTab:'This quiet room is already open in another tab',
     guideLine:'New here? <a href="/guide">Guide</a>',
@@ -427,7 +429,7 @@ var LANGS = {
     title:'고요한 방 · 온라인 사찰 명상 공간', desc:'마당에서 원형 법당으로 걸어가 방석을 골라 조용히 앉아 보세요. 정원을 거닐어도 좋아요. 가입이나 채팅은 없습니다.',
     roomNo:function(n){return (n+1)+'번 방'}, online:function(n,c){return n+' / '+c}, together:function(n){return '함께 · '+n},
     map:'지도', people:'함께', rooms:'방', settings:'설정', support:'후원', back:'돌아가기', close:'닫기',
-    greet:'인사', sit:'앉기', standUp:'일어나기', enterHall:'법당으로', leaveHall:'앞마당', allMatsUsed:'법당의 방석이 모두 찼어요. 앞마당에서 쉬어가세요.', breath:'호흡', lamp:'등불 남기기', chime:'작은 소리', release:'놓아보내기', photo:'사진',
+    greet:'인사', sit:'앉기', standUp:'일어나기', stopWalk:'걷기 멈추기', enterHall:'법당으로', leaveHall:'앞마당', allMatsUsed:'법당의 방석이 모두 찼어요. 앞마당에서 쉬어가세요.', breath:'호흡', lamp:'등불 남기기', chime:'작은 소리', release:'놓아보내기', photo:'사진',
     mapTitle:'어디에 앉을까요', peopleTitle:'지금 함께 있는 사람', roomsTitle:'조용한 방들', settingsTitle:'설정',
     ambient:'배경음 (기본 꺼짐)', rain:'빗소리 (기본 꺼짐)', effects:'효과음', chimeSw:'정시 소리 (꺼짐)', language:'언어',
     soundNote:'소리는 기본으로 꺼져 있어요. 환경음을 원하면 위 슬라이더를 0에서 옆으로 옮기세요.',
@@ -453,7 +455,7 @@ var LANGS = {
     statsLink:'방문 달력 보기',
     codeBad:'코드가 맞지 않아요', renamePh:'내 이름 (1-12자)', renameBtn:'이름 바꾸기', renameOk:'이름을 바꿨어요',
     outfitNote:'이 방에서 불리고 싶은 이름으로 바꾸세요.',
-    hint:'바닥이나 지도를 눌러 원형 법당으로 가기 · 드래그로 둘러보기',
+    hint:'바닥을 눌러 걷기 · 드래그로 둘러보기',
     hint2:'법당 안에서 방석을 골라 원하는 만큼 앉아 있어요.',
     report:'불편한 일이 있으면 이곳으로 알려주세요 ', otherTab:'이 조용한 방은 다른 탭에서 이미 열려 있어요',
     guideLine:'처음이세요? <a href="/guide">가이드</a>',
@@ -801,11 +803,10 @@ function tower9(cx,cz){
 }
 /* ── 观音禅寺基准样板区构件（Phase 2 一期，依据 temple/design-refs/视觉规范-青秀山观音禅寺基准-v1.md） ── */
 /* 正面可进入的圆形三重檐大殿；低台基与庭院地面衔接 */
-var palaceEntry=null;
 function roundPalace(cx,cz){
   /* 参考图（南宁青秀山大士阁）形制重做：上部双层圆形攒尖顶（圆檐、不起翘）
      + 下部一圈方形四坡首层屋面（四角起翘、比圆顶宽）+ 暗红柱 + 干净格窗 + 金宝顶。
-     保留所有功能锚点：正面门洞 cz+4.95、殿内 24 蒲团、palaceEntry 点击面、GLB 柱窗加载。 */
+     保留所有功能锚点：正面门洞 cz+4.95、殿内 24 蒲团、GLB 柱窗加载。 */
   var R=5.9,i,a,L=0,firstChild=scene.children.length,windowBays=[],columnFallback=[];
   var TILE=0x4c5158,TILE_DARK=0x3a3f45,EAVE=0x6d2f26,RED=0x9c3f30,CREAM=0xe7dcc6,WOOD=0x5a3128,GOLD=0xe0a53f;
   cyl(6.5,6.8,.08,0xe0e0d0,cx,.02,cz,scene,20);
@@ -893,10 +894,6 @@ function roundPalace(cx,cz){
     var rafter=box(.12,.14,6.3,WOOD,cx+Math.cos(a)*3.15,5.17,cz+Math.sin(a)*3.15,scene);
     rafter.rotation.y=Math.PI/2-a;
   }
-  palaceEntry=new THREE.Mesh(new THREE.PlaneGeometry(3.2,3.8),new THREE.MeshBasicMaterial({transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));
-  palaceEntry.position.set(cx,2.0,cz+4.95);
-  palaceEntry.userData.onClick=moveToHallInterior;
-  scene.add(palaceEntry);
   box(3.55,.78,.24,CREAM,cx,4.86,cz+4.45,scene);
   box(3.4,.5,.34,EAVE,cx,4.95+L,cz+4.42,scene);
 
@@ -1778,7 +1775,6 @@ stoneLantern(-63.6,-4,.9);
 
 /* ── 可点击世界物件：小猫「团子」+ 檐下风铃 ── */
 var clickables=[];
-if(palaceEntry)clickables.push(palaceEntry);
 var cat=null,chime=null,chimeSwingT=-9;
 var catState={wp:0,wait:2.5,sitT:0,phase:'walk'};
 var CAT_WAYPOINTS=[{x:10,z:-5},{x:12,z:2},{x:12,z:8},{x:10,z:7},{x:9,z:1}];
@@ -1941,6 +1937,7 @@ function updateAreaButtons(){
   var hallButton=document.getElementById('btn-enter-hall');
   hallButton.classList.toggle('hidden',area.id!=='courtyard');
   hallButton.textContent=selfV&&selfV.y<.3?L().leaveHall:L().enterHall;
+  document.getElementById('walk-stop').textContent=L().stopWalk;
 }
 function fetchLamps(){
   fetch('/api/lamps').then(function(r){return r.json()}).then(function(j){renderLampsByArea(j.count||0,j.recent||[]);}).catch(function(){});
@@ -2232,7 +2229,7 @@ function groundYAt(x,z){
   var hits=_gRay.intersectObjects(scene.children,true);
   for(var i=0;i<hits.length;i++){
     var h=hits[i];
-    if(h.point.y>1.0)continue;
+    if(h.point.y>1.0||h.object===walkMarker)continue;
     if(h.object.isSprite)continue;
     var p=h.object,skip=false;
     while(p){if(p.userData&&(p.userData.isAvatar||p.userData.isHorse)){skip=true;break;}p=p.parent;}
@@ -2294,28 +2291,66 @@ function attachResidentGLB(g){
     },undefined,function(){/* 加载失败：保留程序体，不进入站禅态 */});
   });
 }
-/* 访客用同一套关节完成步行、盘坐和起身。四肢各有两段和独立的关节。 */
+/* 面部沿用旧沙弥几何，衣袖和衣袍保留可动关节。 */
+var visitorHeadAsset;
+function loadVisitorHead(head,fallback){
+  if(!visitorHeadAsset)visitorHeadAsset=new GLTFLoader().loadAsync('/assets/models/shami-head.glb').then(function(gltf){
+    var model=gltf.scene,skin=M(0xd7a785,{roughness:.9});
+    model.traverse(function(o){
+      if(o.isMesh){o.material=skin;o.userData.sharedVisitorHead=true;}
+    });
+    return model;
+  }).catch(function(){return null;});
+  visitorHeadAsset.then(function(model){
+    if(!model||!head.parent||!head.parent.parent||!head.parent.parent.parent)return;
+    head.remove(fallback);disposeVisitorParts(fallback);
+    var face=model.clone(true);
+    face.scale.setScalar(1.18);face.position.y=.013;head.add(face);
+  });
+}
 function makeVisitor(v){
   var g=new THREE.Group(),torso=new THREE.Bone();
   g.add(torso);g.scale.setScalar(1.25);
-  var cloth=M(0xc5c9c2),collar=M(0xe1be79),skin=M(0xc9956b),shoe=M(0x534b43);
-  var chest=ball(.26,0xc5c9c2,0,.22,0,torso);chest.scale.set(.92,1.16,.68);
-  var hem=new THREE.Mesh(new THREE.CylinderGeometry(.187,.252,.27,16),cloth);
-  hem.position.y=.06;hem.scale.z=.80;torso.add(hem);
-  for(var side of [-1,1]){
-    var lapel=new THREE.Mesh(new THREE.BoxGeometry(.068,.31,.026),collar);
-    lapel.position.set(side*.058,.24,.148);lapel.rotation.z=side*-.47;torso.add(lapel);
+  var cloth=M(0xaab4af),collar=M(0xb89761),linen=M(0xddd0b5),skin=M(0xd7a785),shoe=M(0x51463e);
+  var profile=[[.277,-.245],[.278,-.224],[.26,-.15],[.242,-.035],[.232,.06],[.206,.16],[.209,.25],[.223,.36],[.203,.43],[.141,.48],[.086,.48]];
+  var robeGeo=new THREE.LatheGeometry(profile.map(function(p){return new THREE.Vector2(p[0],p[1]);}),36);
+  var vertices=robeGeo.attributes.position;
+  for(var i=0;i<vertices.count;i++){
+    var x=vertices.getX(i),y=vertices.getY(i),z=vertices.getZ(i);
+    var angle=Math.atan2(z,x),fold=1+(.025+.04*Math.max(0,.25-y))*Math.cos(angle*7+y*3);
+    vertices.setXYZ(i,x*fold,y,z*.76*fold);
   }
-  var belt=new THREE.Mesh(new THREE.CylinderGeometry(.214,.219,.042,16),collar);
-  belt.position.y=.06;belt.scale.z=.84;torso.add(belt);
-  var head=new THREE.Group();head.position.y=.57;torso.add(head);
-  var skull=ball(.222,0xc9956b,0,0,0,head);skull.scale.set(.95,1.06,.91);
-  for(var side of [-1,1]){
-    var ear=ball(.048,0xc9956b,side*.198,-.041,0,head);ear.scale.y=1.3;
-    var eye=ball(.014,0x4e372b,side*.077,-.025,.185,head);eye.scale.set(1,.64,.6);
+  robeGeo.computeVertexNormals();
+  var gathered=robeGeo.clone();
+  var folded=gathered.attributes.position;
+  for(var i=0;i<folded.count;i++){
+    var y=folded.getY(i),weight=Math.max(0,-y/.245);
+    folded.setXYZ(i,folded.getX(i)*(1+.21*weight),y+.15*weight,
+      folded.getZ(i)*(1+.24*weight)+.07*weight);
   }
-  ball(.027,0xc9956b,0,-.046,.195,head).scale.y=1.18;
-  var lips=ball(.023,0x8b5b48,0,-.099,.175,head);lips.scale.set(1,.24,.45);
+  gathered.computeVertexNormals();
+  robeGeo.morphAttributes.position=[folded];
+  robeGeo.morphAttributes.normal=[gathered.attributes.normal];
+  var robe=new THREE.Mesh(robeGeo,cloth);torso.add(robe);
+  function robeSeam(points,radius,material){
+    var curve=new THREE.CatmullRomCurve3(points.map(function(p){return new THREE.Vector3(p[0],p[1],p[2]);}));
+    torso.add(new THREE.Mesh(new THREE.TubeGeometry(curve,12,radius,5,false),material));
+  }
+  robeSeam([[-.065,.479,.07],[-.044,.422,.147],[.013,.352,.179],[.081,.263,.15],[.173,.186,.098]],.023,collar);
+  robeSeam([[.065,.479,.075],[.047,.421,.152],[.005,.368,.181],[-.09,.285,.153],[-.135,.21,.126]],.016,linen);
+  robeSeam([[.173,.18,.091],[.174,.12,.094],[.179,.047,.112],[.163,-.032,.14]],.008,collar);
+  var sash=new THREE.Mesh(new THREE.CylinderGeometry(.237,.244,.031,36),collar);
+  sash.position.y=.111;sash.rotation.z=.04;sash.scale.z=.77;torso.add(sash);
+  var head=new THREE.Group();head.position.y=.64;torso.add(head);
+  var neck=new THREE.Mesh(new THREE.CylinderGeometry(.068,.076,.15,16),skin);
+  neck.position.set(0,.507,-.015);torso.add(neck);
+  var fallback=new THREE.Group();head.add(fallback);
+  var skull=ball(.159,0xd7a785,0,0,0,fallback);skull.scale.set(1,1.18,.98);
+  for(var side of [-1,1]){
+    ball(.033,0xd7a785,side*.15,-.045,0,fallback).scale.y=1.4;
+    ball(.011,0x534132,side*.058,-.025,.149,fallback).scale.set(1,.58,.5);
+  }
+  loadVisitorHead(head,fallback);
   function limb(parent,material,upperRadius,lowerRadius){
     var upper=new THREE.Bone(),lower=new THREE.Bone();
     parent.add(upper);upper.add(lower);
@@ -2330,12 +2365,14 @@ function makeVisitor(v){
   }
   var legs=[],arms=[];
   for(var i=0;i<2;i++){
-    var leg=limb(g,cloth,.106,.083);
+    var leg=limb(g,cloth,.106,.074);
     leg.tip=new THREE.Mesh(new THREE.SphereGeometry(.11,12,8),shoe);
-    leg.tip.scale.set(.76,.5,1.27);g.add(leg.tip);legs.push(leg);
-    var arm=limb(torso,cloth,.098,.084);
+    leg.tip.scale.set(.70,.44,1.31);g.add(leg.tip);legs.push(leg);
+    var arm=limb(torso,cloth,.106,.092);
+    arm.cuff=new THREE.Mesh(new THREE.CylinderGeometry(.074,.082,.038,16),linen);
+    arm.lower.add(arm.cuff);
     arm.tip=new THREE.Mesh(new THREE.SphereGeometry(.059,10,8),skin);
-    torso.add(arm.tip);arms.push(arm);
+    arm.tip.scale.set(.78,1,.84);torso.add(arm.tip);arms.push(arm);
   }
   var seat=ball(.43,0x77877c,0,.04,0,g);seat.scale.set(1,.14,.83);
   var ring=new THREE.Group();g.add(ring);
@@ -2344,7 +2381,7 @@ function makeVisitor(v){
   }
   ring.visible=false;
   var label=makeLabel(localName(v.name));g.add(label);
-  g.userData={id:v.id,name:v.name,isAvatar:true,torso:torso,head:head,legs:legs,arms:arms,
+  g.userData={id:v.id,name:v.name,isAvatar:true,torso:torso,robe:robe,head:head,legs:legs,arms:arms,
     label:label,seat:seat,ring:ring,sit:0,stride:0,pace:0};
   poseVisitor(g,0,0,0);
   scene.add(g);return g;
@@ -2364,7 +2401,8 @@ function poseLimb(limb){
   var length=aim(limb.upper,limb.first,jointStart,jointMiddle);
   limb.lower.position.set(0,length,0);
   jointInverse.copy(limb.upper.quaternion).invert();
-  aim(limb.lower,limb.second,jointMiddle,jointEnd,jointInverse);
+  var lowerLength=aim(limb.lower,limb.second,jointMiddle,jointEnd,jointInverse);
+  if(limb.cuff)limb.cuff.position.y=lowerLength-.031;
   limb.tip.position.copy(jointEnd);
 }
 function poseVisitor(g,dt,distance,targetSit){
@@ -2377,6 +2415,7 @@ function poseVisitor(g,dt,distance,targetSit){
   var hip=.62-.39*s+Math.abs(Math.sin(phase))*.023*walk;
   d.torso.position.y=hip;
   d.torso.rotation.x=.07*walk+.10*s;
+  d.robe.morphTargetInfluences[0]=s;
   d.label.position.y=hip+1.03;
   d.seat.position.y=.04;d.seat.visible=s>.08&&!d.onHallMat;
   d.seat.scale.set(s,.14*s,.83*s);
@@ -2463,19 +2502,23 @@ function layoutResidents(){
     }
   });
 }
+function disposeVisitorParts(group){
+  var materials=new Set();
+  group.traverse(function(o){
+    if(o.userData.sharedVisitorHead)return;
+    if(o.isMesh)o.geometry.dispose();
+    if(o.material)materials.add(o.material);
+  });
+  materials.forEach(function(material){
+    if(material.map)material.map.dispose();
+    material.dispose();
+  });
+}
 function syncAvatars(){
   var all={};if(selfV)all[selfV.id]=selfV;for(var k in peers)all[k]=peers[k];
   for(var id in avatars){
     if(all[id])continue;
-    var leaving=avatars[id],materials=new Set();
-    leaving.traverse(function(o){
-      if(o.isMesh)o.geometry.dispose();
-      if(o.material)materials.add(o.material);
-    });
-    materials.forEach(function(material){
-      if(material.map)material.map.dispose();
-      material.dispose();
-    });
+    var leaving=avatars[id];disposeVisitorParts(leaving);
     scene.remove(leaving);delete avatars[id];removeWishTile(id);
   }
   for(var id2 in all){
@@ -2560,20 +2603,27 @@ function updateCamera(){
   var fx=-Math.sin(camYaw),fz=-Math.cos(camYaw);
   camera.lookAt(camTarget.x+fx*9,camTarget.y+.55,camTarget.z+fz*9);
 }
-canvas.addEventListener('pointerdown',function(e){drag={x:e.clientX,y:e.clientY};moved=false;canvas.setPointerCapture&&canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener('pointerdown',function(e){
+  if(!e.isPrimary || e.button!==0)return;
+  drag={x:e.clientX,y:e.clientY,id:e.pointerId};moved=false;
+  canvas.setPointerCapture(e.pointerId);
+});
 canvas.addEventListener('pointermove',function(e){
-  if(!drag)return;
+  if(!drag||e.pointerId!==drag.id)return;
   var dx=e.clientX-drag.x,dy=e.clientY-drag.y;
   if(Math.abs(dx)+Math.abs(dy)>5)moved=true;
   if(moved){camYaw-=dx*.006;camPitch=Math.max(.05,Math.min(.85,camPitch+dy*.004));drag.x=e.clientX;drag.y=e.clientY;}
 });
+function clearDrag(e){if(drag&&e.pointerId===drag.id)drag=null;}
+canvas.addEventListener('pointercancel',clearDrag);
+canvas.addEventListener('lostpointercapture',clearDrag);
 canvas.addEventListener('pointerup',function(e){
-  if(!drag)return;var x=e.clientX,y=e.clientY;drag=null;
-  if(!moved){
-    var hit=hitClickable(x,y);
-    if(hit){hit.u.onClick(hit.hit);return;}
-    walkTo(x,y);
-  }
+  if(!drag||e.pointerId!==drag.id)return;
+  var x=e.clientX,y=e.clientY;drag=null;
+  if(moved)return;
+  var hit=hitClickable(x,y);
+  if(hit){hit.u.onClick(hit.hit);return;}
+  walkTo(x,y);
 });
 /* 世界内可点击物件（小猫/风铃/画墙）：射线命中优先于走位，带回交点供取 uv */
 function hitClickable(px,py){
@@ -2588,62 +2638,94 @@ function hitClickable(px,py){
 }
 canvas.addEventListener('wheel',function(e){camDist=Math.max(5,Math.min(24,camDist+e.deltaY*.012));e.preventDefault();},{passive:false});
 function walkTo(px,py){
-  var ndc=new THREE.Vector2((px/innerWidth)*2-1,-(py/innerHeight)*2+1);
+  var player=selfV&&avatars[selfV.id];if(!player)return;
+  var ndc=new THREE.Vector2(px/innerWidth*2-1,1-py/innerHeight*2);
   var ray=new THREE.Raycaster();ray.setFromCamera(ndc,camera);
-  var plane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hit=new THREE.Vector3();
-  if(!ray.ray.intersectPlane(plane,hit))return;
-  /* 死区：点击落在化身脚下 1.2 单位内不响应（走路中连点不再 U 转 zigzag） */
-  if(selfV&&avatars[selfV.id]&&Math.hypot(hit.x-avatars[selfV.id].position.x,hit.z-avatars[selfV.id].position.z)<1.2)return;
-  var dx=hit.x-area.x,dz=hit.z-area.z;
-  if(Math.abs(dx)>(area.id==='courtyard'?12:11)||Math.abs(dz)>(area.id==='courtyard'?16:7)){
-    var next=null,best=-Infinity;
-    ROAD_LINKS.forEach(function(link){
-      var id=link.a===area.id?link.b:link.b===area.id?link.a:null;
-      if(!id)return;
-      var candidate=AREAS.find(function(a){return a.id===id}),vx=candidate.x-area.x,vz=candidate.z-area.z;
-      var score=(dx*vx+dz*vz)/Math.hypot(vx,vz);
-      if(score>best){best=score;next=candidate;}
-    });
-    if(next&&best>0){switchArea(next);return;}
+  var hits=ray.intersectObjects(scene.children,true);
+  for(var i=0;i<hits.length;i++){
+    var hit=hits[i],mesh=hit.object;
+    if(!mesh.isMesh||!hit.face||mesh.material.transparent||!mesh.visible||mesh===walkMarker)continue;
+    var parent=mesh;
+    while(parent&&parent.visible&&!parent.userData.isAvatar)parent=parent.parent;
+    if(parent){
+      if(parent===player){stopWalking();return;}
+      continue;
+    }
+    var p=hit.point;
+    if(hit.face.normal.clone().transformDirection(mesh.matrixWorld).y<.65||p.y>.6||
+       Math.hypot(p.x-player.position.x,p.z-player.position.z)>24||navBlocked(p.x,p.z))return;
+    if(Math.hypot(p.x-player.position.x,p.z-player.position.z)<.45){stopWalking();return;}
+    walkToWorld(p.x,p.z,false);
+    return;
   }
-  walkToLocal(dx,dz);
 }
-var walkRoute=[],walkWaypoint=null,walkDestArea=null,hallSeat=null,hallSeatPending=false;
+var walkRoute=[],walkWaypoint=null,walkDestArea=null,hallSeat=null,hallSeatPending=false,hallSeatWaiting=false;
+var walkMarker=new THREE.Mesh(new THREE.RingGeometry(.33,.39,32),
+  new THREE.MeshBasicMaterial({color:0xffd890,transparent:true,opacity:.87,depthWrite:false,side:THREE.DoubleSide}));
+walkMarker.rotation.x=-Math.PI/2;walkMarker.visible=false;scene.add(walkMarker);
+function updateWalkControls(){
+  var active=!!walkWaypoint||hallSeatPending;
+  document.getElementById('walk-stop').classList.toggle('hidden',!active);
+  document.getElementById('hint').classList.toggle('hidden',active);
+  walkMarker.visible=!!walkWaypoint;
+  if(walkWaypoint){
+    var target=walkRoute[walkRoute.length-1]||walkWaypoint;
+    walkMarker.position.set(target[0],groundYAt(target[0],target[1])+.024,target[1]);
+  }
+}
 function releaseHallSeat(){
   if(hallSeat!==null||hallSeatPending)send({t:'seat',release:true});
   hallSeat=null;hallSeatPending=false;
 }
-function stopWalking(){
-  if(!walkWaypoint&&!walkRoute.length)return;
-  walkRoute=[];walkWaypoint=null;walkDestArea=null;releaseHallSeat();
-  if(selfV&&avatars[selfV.id]){var g=avatars[selfV.id];g.userData.tx=g.position.x;g.userData.tz=g.position.z;}
+function syncPlayerPosition(g){
+  selfV.wx=g.position.x;selfV.wz=g.position.z;
+  selfV.x=Math.max(0,Math.min(1,(g.position.x-area.x)/21+.5));
+  selfV.y=Math.max(0,Math.min(1,area.id==='courtyard'?(g.position.z-area.z-1)/32+.5:(g.position.z-area.z+1)/12+.5));
+  sendMove(selfV.x,selfV.y,g.position.x,g.position.z);
 }
+function stopWalking(){
+  var moving=!!walkWaypoint;
+  if(!moving&&!hallSeatPending)return;
+  walkRoute=[];walkWaypoint=null;walkDestArea=null;releaseHallSeat();
+  var g=selfV&&avatars[selfV.id];
+  if(g&&moving){
+    g.userData.tx=g.position.x;g.userData.tz=g.position.z;
+    syncPlayerPosition(g);
+  }
+  updateWalkControls();updateAreaButtons();
+}
+document.getElementById('walk-stop').onclick=stopWalking;
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'&&(walkWaypoint||hallSeatPending)){
+    e.preventDefault();stopWalking();
+  }
+});
 function startWalking(points,dest,keepSeat){
   if(!selfV||!avatars[selfV.id])return false;
   if(!ws||ws.readyState!==1){showNotice(L().dropped,2200);return false;}
   if(!keepSeat)releaseHallSeat();
   if(selfV.pose!=='stand')act('stand');
   walkRoute=points.slice();walkDestArea=dest;advanceWalkRoute();
+  updateWalkControls();
   return true;
 }
 function advanceWalkRoute(){
   var g=avatars[selfV&&selfV.id];if(!g)return;
   while(walkRoute.length){
     var p=walkRoute.shift();
-    if(Math.hypot(g.position.x-p[0],g.position.z-p[1])<.15)continue;
+    if(Math.hypot(g.position.x-p[0],g.position.z-p[1])<.001)continue;
     walkWaypoint=p;g.userData.tx=p[0];g.userData.tz=p[1];return;
   }
-  walkWaypoint=null;
-  if(walkDestArea){
-    area=walkDestArea;walkDestArea=null;closeAll();
+  walkWaypoint=null;g.userData.tx=g.position.x;g.userData.tz=g.position.z;
+  var nearby=AREAS.find(function(a){return a.id!==area.id&&Math.hypot(g.position.x-a.x,g.position.z-a.z)<12;});
+  var dest=walkDestArea||nearby;walkDestArea=null;
+  if(dest){
+    area=dest;closeAll();
     var horseSpot=HORSE_SPOT[area.id];if(horse&&horseSpot)horse.position.set(area.x+horseSpot[0],0,area.z+horseSpot[1]);
-    selfV.x=Math.max(0,Math.min(1,(g.position.x-area.x)/21+.5));
-    selfV.y=Math.max(0,Math.min(1,area.id==='courtyard'?(g.position.z-area.z-1)/32+.5:(g.position.z-area.z+1)/12+.5));
-    selfV.wx=g.position.x;selfV.wz=g.position.z;
-    syncAvatars();positionWishTiles();updateSun();applyAreaAudio();updateAreaButtons();fetchLamps();
-    sendMove(selfV.x,selfV.y,true,g.position.x,g.position.z);
+    positionWishTiles();updateSun();applyAreaAudio();fetchLamps();
   }
-  updateAreaButtons();
+  syncPlayerPosition(g);
+  updateWalkControls();updateAreaButtons();
 }
 function travelToArea(a){
   if(!selfV||!avatars[selfV.id]||a.id===area.id)return;
@@ -2663,19 +2745,29 @@ function travelToArea(a){
 function moveToHallInterior(){
   if(area.id!=='courtyard'||!selfV)return;
   if(!ws||ws.readyState!==1){showNotice(L().dropped,2200);return;}
-  if(hallSeatPending)return;
-  if(hallSeat!==null){var mat=ROUND_HALL_MATS[hallSeat];walkToLocal(mat[0],mat[1],true);return;}
-  hallSeatPending=true;send({t:'seat'});
+  if(hallSeatWaiting)return;
+  if(hallSeat!==null){walkToHallMat(hallSeat);return;}
+  hallSeatPending=true;hallSeatWaiting=true;send({t:'seat'});updateWalkControls();
 }
 function moveInCourtyard(z,x){
-  if(area.id==='courtyard')walkToLocal(x,z);
+  if(area.id==='courtyard')walkToWorld(x,z,false);
 }
-function walkToLocal(x,z,keepSeat){
+function walkToWorld(x,z,keepSeat,approach){
   if(!selfV||!avatars[selfV.id])return false;
-  var p=resolveSpot(x,z,area.id),g=avatars[selfV.id];
-  var path=groundPath([g.position.x,g.position.z],[area.x+p.x,area.z+p.z]);
-  if(path)return startWalking(path,null,keepSeat);
+  var g=avatars[selfV.id];
+  var path=groundPath([g.position.x,g.position.z],approach||[x,z]);
+  if(path){
+    if(approach)path.push([x,z]);
+    return startWalking(path,null,keepSeat);
+  }
   showNotice(L().pathBlocked,2200);return false;
+}
+function walkToHallMat(seat){
+  var mat=ROUND_HALL_MATS[seat],g=avatars[selfV.id];
+  if(Math.hypot(g.position.x-mat[0],g.position.z-mat[1])<.25)return;
+  // Approach the assigned mat from the aisle side so sitting needs no turn.
+  if(!walkToWorld(mat[0],mat[1],true,[mat[0],mat[1]+.72]))releaseHallSeat();
+  updateWalkControls();
 }
 document.getElementById('btn-enter-hall').onclick=function(){if(selfV&&selfV.y<.3)moveInCourtyard(1,0);else moveToHallInterior();};
 window.addEventListener('resize',function(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
@@ -2827,20 +2919,19 @@ function wsUrl(){
   return proto+'//'+location.host+'/ws'+(p.toString()?'?'+p.toString():'');
 }
 function send(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o));}
-var lastMoveSent=0,pendingFinal=null;
-function sendMove(x,y,force,wx,wz){
-  var g=selfV&&avatars[selfV.id];
-  if(wx===undefined&&g){wx=g.position.x;wz=g.position.z;}
+var lastMoveSent=0,pendingFinal=null,pendingPose=null;
+function sendMove(x,y,wx,wz){
   var now=Date.now();
-  if(!force&&now-lastMoveSent<100){pendingFinal={x:x,y:y,wx:wx,wz:wz};return;}
+  if(now-lastMoveSent<115){pendingFinal={x:x,y:y,wx:wx,wz:wz};return;}
   send({t:'move',x:x,y:y,wx:wx,wz:wz});lastMoveSent=now;pendingFinal=null;
+  if(pendingPose){send(pendingPose);pendingPose=null;}
 }
 function connect(){
   try{ws=new WebSocket(wsUrl());}catch(e){scheduleReconnect();return;}
   ws.onmessage=function(ev){
     var m;try{m=JSON.parse(ev.data)}catch(e){return;}
     if(m.t==='welcome'){
-      walkRoute=[];walkWaypoint=null;walkDestArea=null;hallSeat=null;hallSeatPending=false;pendingFinal=null;lastMoveSent=0;
+      walkRoute=[];walkWaypoint=null;walkDestArea=null;hallSeat=null;hallSeatPending=false;hallSeatWaiting=false;pendingFinal=null;pendingPose=null;lastMoveSent=0;updateWalkControls();
       selfV=m.self;peers={};m.peers.forEach(function(p){peers[p.id]=p});
       cap=m.cap;inst=m.inst;currentRoom=m.room;merit=m.merit;backoff=1;
       var q=new URLSearchParams(location.search);q.set('room',m.room);q.set('inst',String(m.inst));
@@ -2848,12 +2939,12 @@ function connect(){
       syncAvatars();
       fetchLamps();
     } else if(m.t==='seat'){
+      hallSeatWaiting=false;
       if(!hallSeatPending){if(Number.isInteger(m.seat)&&m.seat>=0)send({t:'seat',release:true});return;}
-      hallSeatPending=false;
+      hallSeatPending=false;updateWalkControls();
       if(!Number.isInteger(m.seat)||m.seat<0||m.seat>=ROUND_HALL_MATS.length){showNotice(L().allMatsUsed,2500);return;}
       hallSeat=m.seat;
-      var mat=ROUND_HALL_MATS[m.seat];
-      if(!walkToLocal(mat[0],mat[1],true))releaseHallSeat();
+      walkToHallMat(hallSeat);
     } else if(m.t==='join'){peers[m.peer.id]=m.peer;syncAvatars();}
     else if(m.t==='leave'){delete peers[m.id];syncAvatars();}
     else if(m.t==='move'){var p=peers[m.id];if(p){p.x=m.x;p.y=m.y;p.wx=m.wx;p.wz=m.wz;p.pose='stand';placeAvatar(avatars[m.id],p);}}
@@ -2878,7 +2969,7 @@ function connect(){
   };
   ws.onclose=function(ev){
     if(pingTimer){clearInterval(pingTimer);pingTimer=null;}
-    walkRoute=[];walkWaypoint=null;walkDestArea=null;hallSeat=null;hallSeatPending=false;pendingFinal=null;
+    walkRoute=[];walkWaypoint=null;walkDestArea=null;hallSeat=null;hallSeatPending=false;hallSeatWaiting=false;pendingFinal=null;pendingPose=null;updateWalkControls();
     if(selfV&&avatars[selfV.id]){var g=avatars[selfV.id];g.userData.tx=g.position.x;g.userData.tz=g.position.z;}
     if(ev.code===4004){var q=new URLSearchParams(location.search);q.delete('room');q.delete('inst');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q.toString():''));}
     scheduleReconnect(ev.code);
@@ -3041,7 +3132,18 @@ function nearestPeer(){
   for(var id in peers){var p=peers[id],d=Math.hypot(p.x-selfV.x,p.y-selfV.y);if(d<bd){bd=d;best=p;}}
   return best;
 }
-function act(a,to,c){if(a==='bow'||a==='beads'||a==='greet')stopWalking();var o={t:'act',a:a};if(to)o.to=to;if(c!==undefined&&c!==null)o.c=c;send(o);if(selfV){if(a==='bow')selfV.pose='bow';if(a==='stand')selfV.pose='stand';if(a==='beads')selfV.pose='beads';placeAvatar(avatars[selfV.id],selfV);}applyLang();}
+function act(a,to,c){
+  if(a==='bow'||a==='beads'||a==='greet')stopWalking();
+  var o={t:'act',a:a};if(to)o.to=to;if(c!==undefined&&c!==null)o.c=c;
+  var changesPose=a==='bow'||a==='beads'||a==='stand';
+  if(changesPose&&pendingFinal)pendingPose=o;
+  else send(o);
+  if(selfV&&changesPose){
+    selfV.pose=a;
+    var g=avatars[selfV.id];if(g)placeAvatar(g,selfV);
+  }
+  applyLang();
+}
 
 document.getElementById('btn-greet').onclick=function(){initAudio();act('greet');showBubble(selfV?selfV.id:'');tone(660,.28,'sine',.10);};
 document.getElementById('btn-sit').onclick=function(){
@@ -3479,14 +3581,11 @@ function frame(now){
     if(t.tx!==undefined){
       var dx=t.tx-g.position.x,dz=t.tz-g.position.z,dist=Math.hypot(dx,dz);
       var own=g===avatars[selfV&&selfV.id],walking=own&&!!walkWaypoint;
-      var step=walking?Math.min(1,moveDt*3/Math.max(dist,.001)):Math.min(1,dt*3.4);
+      var step=walking?Math.min(1,moveDt*2.25/Math.max(dist,.001)):own?0:Math.min(1,dt*3.4);
       g.position.x+=dx*step;g.position.z+=dz*step;
-      if(own&&walkWaypoint&&dist<.13)advanceWalkRoute();
       if(walking){
-        selfV.wx=g.position.x;selfV.wz=g.position.z;
-        selfV.x=Math.max(0,Math.min(1,(g.position.x-area.x)/21+.5));
-        selfV.y=Math.max(0,Math.min(1,area.id==='courtyard'?(g.position.z-area.z-1)/32+.5:(g.position.z-area.z+1)/12+.5));
-        sendMove(selfV.x,selfV.y,false,g.position.x,g.position.z);
+        if(step===1)advanceWalkRoute();
+        else syncPlayerPosition(g);
       }
     }
     var movedX=g.position.x-wasX,movedZ=g.position.z-wasZ;
@@ -3496,9 +3595,10 @@ function frame(now){
     t.onHallMat=inHall&&ROUND_HALL_MATS.some(function(mat){
       return Math.hypot(g.position.x-mat[0],g.position.z-mat[1])<.25;
     });
-    var yaw=targetSit&&inHall?Math.PI:distance>.001?Math.atan2(movedX,movedZ):g.rotation.y;
-    var turn=yaw-g.rotation.y;
-    g.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,dt*12);
+    if(distance>.001&&!targetSit)t.travelYaw=Math.atan2(movedX,movedZ);
+    if(targetSit)t.travelYaw=g.rotation.y;
+    var turn=(t.travelYaw===undefined?g.rotation.y:t.travelYaw)-g.rotation.y;
+    g.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-moveDt*16));
     g.position.y=t.gyS+.006;
     poseVisitor(g,dt,distance,targetSit);
     t.ring.visible=t.pose==='beads';
@@ -3607,13 +3707,13 @@ function frame(now){
   if(selfV&&avatars[selfV.id]){
     var sg=avatars[selfV.id];
     /* 走路时相机跟紧（消除滞后导致下半屏点击落到化身身后的 U 转） */
-    var camK=(sg.userData.mv||0)>.4?5:2.6;
+    var camK=sg.userData.pace>.4?5:2.6;
     selfPos.lerp(new THREE.Vector3(sg.position.x,0,sg.position.z),Math.min(1,dt*camK));
     desired.set(selfPos.x,1.25,selfPos.z);
   }
-  camTarget.lerp(desired,Math.min(1,dt*((selfV&&avatars[selfV.id]&&(avatars[selfV.id].userData.mv||0)>.4)?4:2.2)));
+  camTarget.lerp(desired,Math.min(1,dt*((selfV&&avatars[selfV.id]&&avatars[selfV.id].userData.pace>.4)?4:2.2)));
   updateCamera();
-  if(pendingFinal&&now-lastMoveSent>=100)sendMove(pendingFinal.x,pendingFinal.y,true,pendingFinal.wx,pendingFinal.wz);
+  if(pendingFinal&&Date.now()-lastMoveSent>=115)sendMove(pendingFinal.x,pendingFinal.y,pendingFinal.wx,pendingFinal.wz);
   if(audio&&audioRefs&&soundZone()!==lastAudioZone)applyAreaAudio();
   renderer.render(scene,camera);
   requestAnimationFrame(frame);
