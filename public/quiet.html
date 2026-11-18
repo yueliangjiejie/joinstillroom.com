@@ -803,7 +803,11 @@ function tower9(cx,cz){
 /* 正面可进入的圆形三重檐大殿；低台基与庭院地面衔接 */
 var palaceEntry=null;
 function roundPalace(cx,cz){
+  /* 参考图（南宁青秀山大士阁）形制重做：上部双层圆形攒尖顶（圆檐、不起翘）
+     + 下部一圈方形四坡首层屋面（四角起翘、比圆顶宽）+ 暗红柱 + 干净格窗 + 金宝顶。
+     保留所有功能锚点：正面门洞 cz+4.95、殿内 24 蒲团、palaceEntry 点击面、GLB 柱窗加载。 */
   var R=5.9,i,a,L=0,firstChild=scene.children.length,windowBays=[],columnFallback=[];
+  var TILE=0x4c5158,TILE_DARK=0x3a3f45,EAVE=0x6d2f26,RED=0x9c3f30,CREAM=0xe7dcc6,WOOD=0x5a3128,GOLD=0xe0a53f;
   cyl(6.5,6.8,.08,0xe0e0d0,cx,.02,cz,scene,20);
   var floor=new THREE.Mesh(new THREE.CylinderGeometry(4.55,4.55,.025,32),new THREE.MeshStandardMaterial({map:woodTex,color:0xf1d3ac,roughness:.9}));
   floor.position.set(cx,.065,cz);floor.receiveShadow=true;scene.add(floor);
@@ -816,31 +820,46 @@ function roundPalace(cx,cz){
     rl.rotation.y=-a+Math.PI/2;
     if(i%2===0)ball(.09,0xc4c0b6,cx+Math.cos(a)*R,.64+L,cz+Math.sin(a)*R,scene);
   }
-  /* 一层围合：正面留门，侧面开窗；后壁给佛像留安静的背景 */
+  /* 一层围合：正面留门，侧面格窗，后壁实墙；檐下补斗拱带 */
   for(i=0;i<16;i++){
     a=(i+.5)*Math.PI/8;
     if(Math.sin(a)>.9)continue;
     var bay=new THREE.Group();bay.position.set(cx+Math.cos(a)*4.55,0,cz+Math.sin(a)*4.55);bay.rotation.y=-a-Math.PI/2;scene.add(bay);
-    box(1.79,2.36,.26,0xd9c4a2,0,4.09,0,bay);
-    if(Math.sin(a)<-.9){box(1.79,3,.26,0xd9c4a2,0,1.5,0,bay);continue;}
+    box(1.79,2.36,.26,CREAM,0,4.09,0,bay);
+    if(Math.sin(a)<-.9){box(1.79,3,.26,CREAM,0,1.5,0,bay);continue;}
     var fallback=new THREE.Group();bay.add(fallback);windowBays.push({bay:bay,fallback:fallback});
+    /* 木裙板 + 格窗：横竖棂条，无文字无佛像 */
     box(1.79,.85,.22,0x79523b,0,.5,0,fallback);
-    box(1.79,.55,.22,0xd9c4a2,0,2.72,0,fallback);
-    box(.13,1.45,.24,0x5a3728,-.79,1.65,0,fallback);
-    box(.13,1.45,.24,0x5a3728,.79,1.65,0,fallback);
-    box(.08,1.4,.24,0x5a3728,0,1.65,0,fallback);
-    box(1.55,.055,.24,0x5a3728,0,1.8,0,fallback);
+    box(1.79,.55,.22,CREAM,0,2.72,0,fallback);
+    box(.13,1.45,.24,WOOD,-.79,1.65,0,fallback);
+    box(.13,1.45,.24,WOOD,.79,1.65,0,fallback);
+    box(.08,1.4,.24,WOOD,0,1.65,0,fallback);
+    box(1.55,.055,.24,WOOD,0,1.8,0,fallback);
+    for(var m=0;m<3;m++)box(1.5,.035,.24,WOOD,0,1.15+m*.36,0,fallback);
+    for(var n=-1;n<=1;n+=2)box(.035,1.3,.24,WOOD,n*.38,1.65,0,fallback);
   }
   /* 柱间拼缝落地，正门中央保持通透。 */
   for(i=0;i<16;i++){
     a=i*Math.PI/8;
     if(Math.sin(a)>.98)continue;
-    var seam=box(.16,5.25,.3,0x6d3429,cx+Math.cos(a)*4.55,2.625,cz+Math.sin(a)*4.55,scene);
+    var seam=box(.16,5.25,.3,EAVE,cx+Math.cos(a)*4.55,2.625,cz+Math.sin(a)*4.55,scene);
     seam.rotation.y=-a-Math.PI/2;
+  }
+  /* 檐下梁枋 + 斗拱带：短柱逐间排列，替代空墙上的红圆盘 */
+  cyl(4.92,4.92,.22,EAVE,cx,5.12,cz,scene,24);
+  for(i=0;i<24;i++){
+    a=i/24*Math.PI*2;
+    if(Math.sin(a)>.92)continue;
+    var bx=cx+Math.cos(a)*4.82,bz=cz+Math.sin(a)*4.82;
+    var bracket=box(.46,.30,.34,0x6d2f26,bx,5.34,bz,scene);
+    bracket.rotation.y=-a-Math.PI/2;
+    box(.66,.10,.40,0x8a3a2e,bx,5.52,bz,scene).rotation.y=-a-Math.PI/2;
+    box(.30,.10,.34,0x4d3833,bx,5.18,bz,scene).rotation.y=-a-Math.PI/2;
   }
   for(i=0;i<10;i++){
     a=i/10*Math.PI*2;
-    columnFallback.push(cyl(.24,.3,5.55,0xa64036,cx+Math.cos(a)*5.05,2.775+L,cz+Math.sin(a)*5.05,scene,8));
+    columnFallback.push(cyl(.24,.3,5.55,RED,cx+Math.cos(a)*5.05,2.775+L,cz+Math.sin(a)*5.05,scene,8));
+    cyl(.36,.40,.22,0xd8d4cc,cx+Math.cos(a)*5.05,.11+L,cz+Math.sin(a)*5.05,scene,8);
   }
   for(var row=0;row<4;row++)for(var col=0;col<6;col++){
     box(.75,.11,.75,0x383a38,cx+HALL_PAD_X[col],.11,cz+HALL_PAD_Z[row],scene);
@@ -856,49 +875,109 @@ function roundPalace(cx,cz){
     ball(.23,0x597451,cx+i*3.1,1.07,cz-1.8,scene);
   }
   for(i=-1;i<=1;i+=2){
-    cyl(.018,.018,.6,0x5a3728,cx+i*2.3,4.2,cz+.6,scene,6);
+    cyl(.018,.018,.6,WOOD,cx+i*2.3,4.2,cz+.6,scene,6);
     var pendant=ball(.22,0xffe7bd,cx+i*2.3,3.85,cz+.6,scene,{emissive:0xffbd70,emissiveIntensity:.8});pendant.scale.y=1.4;
     lampGlow(cx+i*2.3,3.85,cz+.6);
   }
   for(var beam=-2;beam<=2;beam+=2){
-    box(8.4,.18,.17,0x8a5b3a,cx,4.55,cz+beam,scene);
-    box(.17,.18,8.4,0x8a5b3a,cx+beam,4.55,cz,scene);
+    box(8.4,.18,.17,WOOD,cx,4.55,cz+beam,scene);
+    box(.17,.18,8.4,WOOD,cx+beam,4.55,cz,scene);
   }
-  cyl(4.7,4.7,.08,0x8a5b3a,cx,5.3,cz,scene,32);
+  cyl(4.7,4.7,.08,WOOD,cx,5.3,cz,scene,32);
   var roomLight=new THREE.PointLight(0xffe6be,3.4,18,2);
   roomLight.position.set(cx,3.6,cz+.4);scene.add(roomLight);
   var altarLight=new THREE.PointLight(0xffd6a0,2.2,10,2);
   altarLight.position.set(cx,3.0,cz-2.5);scene.add(altarLight);
   for(i=0;i<12;i++){
     a=i*Math.PI/6;
-    var rafter=box(.12,.14,6.3,0x8a5b3a,cx+Math.cos(a)*3.15,5.17,cz+Math.sin(a)*3.15,scene);
+    var rafter=box(.12,.14,6.3,WOOD,cx+Math.cos(a)*3.15,5.17,cz+Math.sin(a)*3.15,scene);
     rafter.rotation.y=Math.PI/2-a;
   }
   palaceEntry=new THREE.Mesh(new THREE.PlaneGeometry(3.2,3.8),new THREE.MeshBasicMaterial({transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));
   palaceEntry.position.set(cx,2.0,cz+4.95);
   palaceEntry.userData.onClick=moveToHallInterior;
   scene.add(palaceEntry);
-  box(3.55,.78,.24,0xd9c4a2,cx,4.86,cz+4.45,scene);
-  box(3.4,.5,.34,0x6d1f1a,cx,4.95+L,cz+4.42,scene);
-  /* 三重檐（锥台屋面）与檐下深色斗拱层带 */
-  cyl(2.4,7.0,1.6,0x464b52,cx,6.35+L,cz,scene,20);
-  cyl(7.15,7.15,.3,0x4d3833,cx,5.68+L,cz,scene,20);
-  cyl(3.45,3.75,2.3,0xebeee8,cx,7.5+L,cz,scene,20);
-  for(i=0;i<10;i++){
-    a=i/10*Math.PI*2;
-    cyl(.17,.2,2.2,0xa64036,cx+Math.cos(a)*3.85,7.5+L,cz+Math.sin(a)*3.85,scene,8);
+  box(3.55,.78,.24,CREAM,cx,4.86,cz+4.45,scene);
+  box(3.4,.5,.34,EAVE,cx,4.95+L,cz+4.42,scene);
+
+  /* ── 首层屋面：八角四坡攒尖，深坡度 + 瓦垄 + 翘角 ── */
+  var FY=5.55, FW=7.6;
+  var tileTex=tex(function(g,w,h){
+    g.fillStyle='#464b52';g.fillRect(0,0,w,h);
+    g.strokeStyle='rgba(0,0,0,.34)';g.lineWidth=2;
+    for(var ty=0;ty<h;ty+=14){g.beginPath();g.moveTo(0,ty);g.lineTo(w,ty);g.stroke();}
+    g.strokeStyle='rgba(20,24,28,.55)';g.lineWidth=3;
+    for(var tx=0;tx<w;tx+=12){g.beginPath();g.moveTo(tx,0);g.lineTo(tx,h);g.stroke();}
+    g.strokeStyle='rgba(255,255,255,.07)';g.lineWidth=1;
+    for(var tx2=3;tx2<w;tx2+=12){g.beginPath();g.moveTo(tx2,0);g.lineTo(tx2,h);g.stroke();}
+  },128,128);
+  tileTex.repeat.set(5,4);
+  var roofMat=new THREE.MeshStandardMaterial({map:tileTex,color:0xffffff,roughness:.95,metalness:0});
+  function polyRoof(rt,rb,h,y,seg,rot,mat){
+    var m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),mat||roofMat);
+    m.rotation.y=rot;m.position.set(cx,y,cz);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;
   }
-  cyl(1.75,5.0,1.4,0x464b52,cx,9.3+L,cz,scene,20);
-  cyl(5.15,5.15,.28,0x4d3833,cx,8.7+L,cz,scene,20);
-  cyl(2.35,2.55,1.9,0xa64036,cx,10.75+L,cz,scene,20);
-  cyl(.95,3.7,1.25,0x464b52,cx,12.2+L,cz,scene,20);
-  cyl(3.85,3.85,.26,0x4d3833,cx,11.63+L,cz,scene,20);
-  /* 金宝顶（全场最大金饰，规范 §三 金色使用规则） */
-  cyl(.16,.24,1.05,0xe18a3b,cx,13.35+L,cz,scene,10);
-  ball(.34,0xe18a3b,cx,14.05+L,cz,scene,{metalness:.4,roughness:.3});
-  /* 常态灯笼：正门檐角各一盏（节庆灯墙留待开关二期） */
-  hangLantern(cx-3.3,5.6+L,cz+6.2);
-  hangLantern(cx+3.3,5.6+L,cz+6.2);
+  function coneFrustum(rt,rb,h,y){return polyRoof(rt,rb,h,y,32,0,roofMat);}
+  var RB=FW*1.0824,RT=2.81;
+  /* 薄檐口 + 深坡八角瓦顶 */
+  polyRoof(RB,RB,.16,FY-.06,8,Math.PI/8,M(EAVE));
+  polyRoof(RT,RB,2.2,FY+1.10,8,Math.PI/8);
+  polyRoof(2.81,2.81,.18,FY+2.22,8,Math.PI/8,M(TILE_DARK));
+  /* 八个轻翘檐角 */
+  for(i=0;i<8;i++){
+    a=Math.PI/8+i*Math.PI/4;
+    var tip=cyl(.03,.13,.48,TILE_DARK,cx+Math.cos(a)*RB,FY+.20,cz+Math.sin(a)*RB,scene,4);
+    tip.rotation.z=-Math.sin(a)*.38;tip.rotation.x=Math.cos(a)*.38;
+    ball(.07,GOLD,cx+Math.cos(a)*RB,FY+.46,cz+Math.sin(a)*RB,scene);
+  }
+  /* 圆形重檐檐下斗拱带 */
+  function roundEave(radius,y){
+    cyl(radius*1.03,radius*1.03,.10,EAVE,cx,y,cz,scene,24);
+    for(var b=0;b<24;b++){
+      var ba=b/24*Math.PI*2,bx=cx+Math.cos(ba)*radius*.96,bz=cz+Math.sin(ba)*radius*.96;
+      box(.30,.16,.24,0x6d2f26,bx,y-.16,bz,scene).rotation.y=-ba-Math.PI/2;
+      box(.40,.07,.28,0x8a3a2e,bx,y-.28,bz,scene).rotation.y=-ba-Math.PI/2;
+    }
+  }
+  function latticeWindows(radius,y,count,w,h){
+    for(var wI=0;wI<count;wI++){
+      var wa=wI/count*Math.PI*2,gx=cx+Math.cos(wa)*radius*.995,gz=cz+Math.sin(wa)*radius*.995;
+      var grp=new THREE.Group();grp.position.set(gx,y,gz);grp.rotation.y=-wa-Math.PI/2;scene.add(grp);
+      box(w,h,.06,0x454b52,0,0,0,grp);
+      box(w+.08,h+.08,.04,WOOD,0,0,-.02,grp);
+      for(var r=1;r<=3;r++)box(w-.06,.035,.05,WOOD,0,-h/2+r*h/4,.03,grp);
+      for(var c=-1;c<=1;c+=2)box(.035,h-.06,.05,WOOD,c*w/4,0,.03,grp);
+    }
+  }
+  /* ── 上部：两层圆形攒尖顶（锥形瓦坡 + 斗拱檐口 + 格窗鼓座） ── */
+  var BY=FY+2.4;
+  function drum(radius,height,y,posts){
+    cyl(radius*.94,radius,height,CREAM,cx,y,cz,scene,24);
+    cyl(radius,radius,.09,RED,cx,y+height/2,cz,scene,24);
+    cyl(radius*1.01,radius*1.01,.09,RED,cx,y-height/2,cz,scene,24);
+    for(var p=0;p<posts;p++){
+      var pa=p/posts*Math.PI*2;
+      cyl(.09,.11,height,RED,cx+Math.cos(pa)*radius,y,cz+Math.sin(pa)*radius,scene,8);
+    }
+    latticeWindows(radius*.97,y,posts,.62,.62);
+  }
+  roundEave(4.05,BY-.02);
+  drum(3.45,1.5,BY+.9,12);
+  roundEave(4.02,BY+1.62);
+  coneFrustum(1.85,4.0,1.5,BY+2.38);
+  var UY=BY+3.16;
+  roundEave(3.05,UY);
+  drum(2.55,1.3,UY+.78,10);
+  roundEave(2.88,UY+1.50);
+  coneFrustum(1.0,2.85,1.25,UY+2.12);
+  /* 金宝瓶顶 */
+  cyl(.42,.55,.42,GOLD,cx,UY+2.94,cz,scene,12);
+  ball(.46,GOLD,cx,UY+3.40,cz,scene,{metalness:.45,roughness:.3});
+  cyl(.08,.11,.45,GOLD,cx,UY+3.80,cz,scene,10);
+
+  /* 常态灯笼：正门檐角各一盏 */
+  hangLantern(cx-3.3,FY+.2,cz+6.2);
+  hangLantern(cx+3.3,FY+.2,cz+6.2);
   var hall=new THREE.Group(),parts=scene.children.slice(firstChild);
   parts.forEach(function(o){scene.remove(o);o.position.x-=cx;o.position.z-=cz;hall.add(o);});
   hall.position.set(cx,0,cz);hall.scale.set(ROUND_HALL_SCALE,1,ROUND_HALL_SCALE);scene.add(hall);
@@ -2555,9 +2634,13 @@ function initAudio(){
   try{
     audio=new (window.AudioContext||window.webkitAudioContext)();
     audioGains.ambient=audio.createGain();audioGains.rain=audio.createGain();audioGains.effects=audio.createGain();
+    /* 增益节点默认是 1。若先 start() 再让 applyAudio() 往 0 衰减，
+       开头会漏出一帧满幅白噪声/低频，听感像「爆破 / 枪声」。先归零再起振。 */
+    audioGains.ambient.gain.value=0;audioGains.rain.gain.value=0;audioGains.effects.gain.value=settings.effects;
     audioGains.ambient.connect(audio.destination);audioGains.rain.connect(audio.destination);audioGains.effects.connect(audio.destination);
-    var o=audio.createOscillator();o.type='sine';o.frequency.value=110;var g=audio.createGain();g.gain.value=.018;o.connect(g);g.connect(audioGains.ambient);o.start();
-    var o2=audio.createOscillator();o2.type='sine';o2.frequency.value=164.8;var g2=audio.createGain();g2.gain.value=.009;o2.connect(g2);g2.connect(audioGains.ambient);o2.start();
+    var t0=audio.currentTime;
+    var o=audio.createOscillator();o.type='sine';o.frequency.value=110;var g=audio.createGain();g.gain.value=0;o.connect(g);g.connect(audioGains.ambient);o.start(t0);g.gain.setTargetAtTime(.018,t0,.35);
+    var o2=audio.createOscillator();o2.type='sine';o2.frequency.value=164.8;var g2=audio.createGain();g2.gain.value=0;o2.connect(g2);g2.connect(audioGains.ambient);o2.start(t0);g2.gain.setTargetAtTime(.009,t0,.35);
     var len=audio.sampleRate*2,buf=audio.createBuffer(1,len,audio.sampleRate),ch=buf.getChannelData(0);
     for(var i=0;i<len;i++)ch[i]=(Math.random()*2-1)*.5;
     /* 循环尾部接回开头，避免每两秒出现一次白噪声跳点。 */
@@ -3529,12 +3612,17 @@ function localScenePreview(){
   if(location.hostname!=='localhost'&&location.hostname!=='127.0.0.1')return false;
   var q=new URLSearchParams(location.search),id=q.get('preview');
   var target=AREAS.find(function(a){return a.id===id;});if(!target)return false;
-  area=target;var p=AREA_ENTRY[id];
-  selfV={id:'preview',name:'Quiet Wind 01',color:'#41b3a3',x:(p[0]-area.x)/21+.5,y:id==='courtyard'?(p[1]-area.z-1)/32+.5:(p[1]-area.z+1)/12+.5,wx:p[0],wz:p[1],pose:'stand'};
+  area=target;var p=AREA_ENTRY[id],px=p[0],pz=p[1];
+  if(q.get('spot')==='center'){px=0;pz=0;} /* 本地复核：把镜头移到庭院中心 */
+  selfV={id:'preview',name:'Quiet Wind 01',color:'#41b3a3',x:(px-area.x)/21+.5,y:id==='courtyard'?(pz-area.z-1)/32+.5:(pz-area.z+1)/12+.5,wx:px,wz:pz,pose:'stand'};
   syncAvatars();
   var spot=HORSE_SPOT[id];if(horse&&spot)horse.position.set(area.x+spot[0],0,area.z+spot[1]);
-  selfPos.set(p[0],0,p[1]);camTarget.set(p[0],1.25,p[1]);
-  var angle=Number(q.get('angle')),distance=Number(q.get('distance'));
+  selfPos.set(px,0,pz);camTarget.set(px,1.25,pz);
+  var angle=Number(q.get('angle')),distance=Number(q.get('distance')),pitch=Number(q.get('pitch'));
+  var tx=Number(q.get('targetx')),tz=Number(q.get('targetz'));
+  if(Number.isFinite(tx))camTarget.x=tx;
+  if(Number.isFinite(tz))camTarget.z=tz;
+  if(Number.isFinite(pitch))camPitch=Math.max(.05,Math.min(.85,pitch));
   if(Number.isFinite(angle))camYaw=Math.max(-Math.PI,Math.min(Math.PI,angle));
   if(distance>=5&&distance<=24)camDist=distance;
   document.getElementById('intro').classList.add('off');document.getElementById('notice').style.display='none';updateCamera();return true;
