@@ -785,7 +785,7 @@ const server = http.createServer((req, res) => {
       const rs = state[r.id];
       const instances = [];
       for (const [n, visitors] of Object.entries(rs.instances)) {
-        const c = Object.keys(visitors).length;
+        const c = Object.values(visitors).filter(v => v.ws.readyState === 1).length;
         if (c > 0) instances.push({ inst: parseInt(n), count: c, cap: CAP });
       }
       instances.sort((a, b) => a.inst - b.inst);
@@ -865,7 +865,7 @@ wss.on('connection', (ws, req) => {
   // Welcome (W4)
   const peers = [];
   for (const v of Object.values(instance)) {
-    if (v.id !== visitor.id) peers.push(stripVisitor(v));
+    if (v.id !== visitor.id && v.ws.readyState === 1) peers.push(stripVisitor(v));
   }
   ws.send(JSON.stringify({
     t: 'welcome',
