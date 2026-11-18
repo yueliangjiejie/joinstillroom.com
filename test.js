@@ -273,6 +273,11 @@ async function main() {
 
     // move to x 5 reaches B as x 1
     console.log('\n--- move clamp ---');
+    const firstStep = { wx: welcomeA.self.wx, wz: welcomeA.self.wz + .55 };
+    A.send(JSON.stringify({ t: 'move', x: welcomeA.self.x, y: welcomeA.self.y, ...firstStep }));
+    const firstRelay = await wsMessage(B, 3000);
+    check('first world step uses elapsed time from join', firstRelay.t === 'move' && firstRelay.wz === firstStep.wz);
+    await sleep(130);
     A.send(JSON.stringify({ t: 'move', x: 5, y: 0.5 }));
     const moveB = await wsMessage(B, 3000);
     check('B gets move', moveB.t === 'move');

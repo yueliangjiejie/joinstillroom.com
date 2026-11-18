@@ -282,14 +282,14 @@ export class Engine {
     try {
       const a = ws.deserializeAttachment();
       if (!a || !this.rooms[a.room]) return null;
-      m = { room: a.room, inst: a.inst, v: a.v, frames: [], lastMove: 0, countTimes: [], painted: !!a.painted };
+      m = { room: a.room, inst: a.inst, v: a.v, frames: [], lastMove: 0, lastNav: a.lastNav ?? Date.now()-100, countTimes: [], painted: !!a.painted };
       this.meta.set(ws, m);
       return m;
     } catch (e) { return null; }
   }
   // attachment 与缓存同步（位置/姿态/painted/改名后调用）
   sync(ws, m) {
-    try { ws.serializeAttachment({ room: m.room, inst: m.inst, v: m.v, painted: m.painted }); } catch (e) {}
+    try { ws.serializeAttachment({ room: m.room, inst: m.inst, v: m.v, lastNav: m.lastNav, painted: m.painted }); } catch (e) {}
     this.meta.set(ws, m);
   }
   safeAtt(ws) { try { return ws.deserializeAttachment(); } catch (e) { return null; } }
@@ -318,7 +318,7 @@ export class Engine {
     const ip = req.headers.get('cf-connecting-ip') || 'x';
     this.ctx.acceptWebSocket(ws, ['r:' + roomId + ':' + inst]);
     const v = this.createVisitor(roomId, inst, ip);
-    const m = { room: roomId, v, inst, frames: [], lastMove: 0, countTimes: [], painted: false };
+    const m = { room: roomId, v, inst, frames: [], lastMove: 0, lastNav: Date.now(), countTimes: [], painted: false };
     this.sync(ws, m);
     // welcome + join
     const peers = [];
@@ -381,7 +381,7 @@ export class Engine {
         if ((msg.wx !== undefined || msg.wz !== undefined) &&
             (typeof msg.wx !== 'number' || typeof msg.wz !== 'number' || !isFinite(msg.wx) || !isFinite(msg.wz) || Math.abs(msg.wx) > 160 || Math.abs(msg.wz) > 160)) return;
         if (now - m.lastMove < 100) return;
-        if (msg.wx !== undefined && !validMove([v.wx,v.wz],[msg.wx,msg.wz],now-(m.lastNav || now))) return;
+        if (msg.wx !== undefined && !validMove([v.wx,v.wz],[msg.wx,msg.wz],now-m.lastNav)) return;
         v.x = Math.max(0, Math.min(1, msg.x)); v.y = Math.max(0, Math.min(1, msg.y)); v.pose = 'stand'; m.lastMove = now;
         if (msg.wx !== undefined) m.lastNav = now;
         v.wx = msg.wx === undefined ? (v.x-.5)*21 : msg.wx;

@@ -851,6 +851,7 @@ wss.on('connection', (ws, req) => {
   const visitor = createVisitor(instance);
   visitor.ws = ws;
   visitor.lastMove = 0;
+  visitor.lastNav = Date.now();
   visitor.frames = [];
   visitor.countTimes = [];
   visitor.painted = false;
@@ -921,7 +922,7 @@ wss.on('connection', (ws, req) => {
             (typeof msg.wx !== 'number' || typeof msg.wz !== 'number' ||
              !isFinite(msg.wx) || !isFinite(msg.wz) || Math.abs(msg.wx) > 160 || Math.abs(msg.wz) > 160)) return;
         if (now - v.lastMove < 100) return;
-        if (msg.wx !== undefined && !movementNav.validMove([v.wx,v.wz],[msg.wx,msg.wz],now-(v.lastNav || now))) return;
+        if (msg.wx !== undefined && !movementNav.validMove([v.wx,v.wz],[msg.wx,msg.wz],now-v.lastNav)) return;
         v.x = Math.max(0, Math.min(1, msg.x));
         v.y = Math.max(0, Math.min(1, msg.y));
         v.wx = msg.wx === undefined ? (v.x-.5)*21 : msg.wx;

@@ -3581,7 +3581,7 @@ function frame(now){
     if(t.tx!==undefined){
       var dx=t.tx-g.position.x,dz=t.tz-g.position.z,dist=Math.hypot(dx,dz);
       var own=g===avatars[selfV&&selfV.id],walking=own&&!!walkWaypoint;
-      var step=walking?Math.min(1,moveDt*2.25/Math.max(dist,.001)):own?0:Math.min(1,dt*3.4);
+      var step=walking?Math.min(1,Math.min(moveDt*2.25,.4)/Math.max(dist,.001)):own?0:Math.min(1,dt*3.4);
       g.position.x+=dx*step;g.position.z+=dz*step;
       if(walking){
         if(step===1)advanceWalkRoute();
