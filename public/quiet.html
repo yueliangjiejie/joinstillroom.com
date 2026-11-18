@@ -3049,7 +3049,7 @@ function connect(){
     }
     else if(m.t==='paint'){wallSetCell(m.x,m.y,m.c);}
     else if(m.t==='wallmile'){showNotice(L().wallMile(m.n),3000);tone(784,.5,'sine',.12);setTimeout(function(){tone(1046,.7,'sine',.1);},260);}
-    else if(m.t==='renamed'){if(selfV){selfV.name=m.n;var ga=avatars[selfV.id];if(ga&&ga.userData)ga.userData.name=m.n;refreshLabel(ga);renderPeople();}showNotice(L().renameOk,2000);}
+    else if(m.t==='renamed'){if(selfV){selfV.name=m.n;var ga=avatars[selfV.id];if(ga&&ga.userData)ga.userData.name=m.n;applyTeaBadge();renderPeople();}showNotice(L().renameOk,2000);}
     else if(m.t==='rename'){var rp=peers[m.id];if(rp){rp.name=m.n;var gb=avatars[m.id];if(gb&&gb.userData)gb.userData.name=m.n;refreshLabel(gb);renderPeople();}}
     else if(m.t==='merit'){merit=m.merit;refreshTop();}
     else if(m.t==='full'){showNotice(L().hallFull);}

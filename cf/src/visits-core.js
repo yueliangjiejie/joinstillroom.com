@@ -9,7 +9,7 @@ export function emptyVisits(date) {
 /* 深拷贝基准（flush 成功后的快照，用于计算本实例增量） */
 export function snapshotVisits(v) {
   if (!v) return null;
-  return { date: v.date, h: v.h.slice(), total: v.total, o: (v.o || []).slice(), n: (v.n || []).slice(), p: (v.p || []).slice(), c: Object.assign({}, v.c || {}) };
+  return { date: v.date, h: v.h.slice(), total: v.total, o: (v.o || []).slice(), n: (v.n || []).slice(), p: (v.p || []).slice(), c: Object.assign({}, v.c || {}), u: Object.assign({}, v.u || {}) };
 }
 
 /* 合并语义（单调不减）：
@@ -24,6 +24,7 @@ export function mergeVisits(pv, cur, base) {
   r.n = (cur.n || Array(24).fill(0)).slice();
   r.p = (cur.p || Array(24).fill(0)).slice();
   r.c = Object.assign({}, cur.c || {});
+  r.u = Object.assign({}, cur.u || {});
   if (!pv || pv.date !== cur.date) return r;
   const b = (base && base.date === cur.date) ? base : null;
   const pos = x => Math.max(0, x);
@@ -44,6 +45,8 @@ export function mergeVisits(pv, cur, base) {
     const dC = b ? pos((cur.c[k] || 0) - (bc[k] || 0)) : 0;
     r.c[k] = Math.max(cur.c[k] || 0, (pc[k] || 0) + dC);
   }
+  /* 独立设备集（v39.12）：与存储并集（set 语义，单调不减） */
+  Object.assign(r.u, (pv.u || {}));
   return r;
 }
 

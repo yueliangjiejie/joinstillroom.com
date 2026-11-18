@@ -2,6 +2,7 @@
 // 方寸之间 · Cloudflare Worker 入口：静态资产 + HTML 注入 + 转发 DO
 import { Engine } from './engine.do.js';
 import { apiSign } from './sign.js';
+import { entitlementProxy } from './entitlement.js';
 
 export { Engine };
 
@@ -208,6 +209,10 @@ export default {
       const id = env.ENGINE.idFromName('global');
       const stub = env.ENGINE.get(id);
       return stub.fetch(req);
+    }
+    // 爱猹收权益代理（v39.11：worker 层独立模块，不碰 DO；env 未配置时前端隐藏入口）
+    if (p === '/api/entitlement' && req.method === 'POST') {
+      return entitlementProxy(req, env);
     }
     // AI 修心签（sign.js：Workers AI 免费额度，每 IP 每日 5 次）
     if (p === '/api/sign' && req.method === 'POST') {

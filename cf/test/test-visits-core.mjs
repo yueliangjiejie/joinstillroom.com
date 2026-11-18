@@ -109,6 +109,22 @@ function check(name, cond) {
   check('7c 300 步随机竞写功能计数单调', mono);
 }
 
+{
+  const a = emptyVisits('2026-11-18'); a.total=3; a.u={'d1':1,'d2':1,'d3':1};
+  const m1 = mergeVisits(null, a, null);
+  check('8a merge 保留设备集', Object.keys(m1.u).length === 3);
+  const stale = emptyVisits('2026-11-18');
+  const m2 = mergeVisits(m1, stale, null);
+  check('8b 旧实例空状态不丢设备集', Object.keys(m2.u).length >= 3);
+  const persisted = JSON.parse(JSON.stringify(m1)); persisted.u['d4']=1;
+  const mem = JSON.parse(JSON.stringify(a)); mem.u['d5']=1;
+  const base = JSON.parse(JSON.stringify(a));
+  const m3 = mergeVisits(persisted, mem, base);
+  check('8c 设备并集（存储d4+本实例d5）', m3.u['d4']===1 && m3.u['d5']===1 && m3.u['d1']===1);
+  const snap = snapshotVisits(m3);
+  check('8d snapshot 携带设备集', Object.keys(snap.u).length === 5);
+}
+
 console.log('---');
 console.log('visits-core: ' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

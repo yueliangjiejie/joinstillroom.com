@@ -130,7 +130,7 @@ export class Engine {
   /* join 计数 + 持久化（await 语义由调用方保证：handleWs await 本函数）。
      11-13 全天计数归零根因：fire-and-forget 的 flushNow 在 handleWs 返回后、DO 休眠时被中止，
      persist 未写入 → 下次唤醒从旧 persist 恢复 → 计数回滚。Workers 只保证被 await 的 promise 完成。 */
-  async recordVisit(country) {
+  async recordVisit(country, devId) {
     const tk = this.todayKey();
     if (!this.visits || this.visits.date !== tk) this.ensureTodayVisits();
     else { if (!this.visits.c) this.visits.c = {}; if (!this.visits.o) { this.visits.o = Array(24).fill(0); this.visits.n = Array(24).fill(0); this.visits.p = Array(24).fill(0); } }
@@ -138,6 +138,7 @@ export class Engine {
     this.visits.total++;
     const cc = (country && /^[A-Z]{2}$/.test(country)) ? country : 'ZZ';
     this.visits.c[cc] = (this.visits.c[cc] || 0) + 1;
+    if (devId) { if (!this.visits.u) this.visits.u = {}; this.visits.u[devId] = 1; } /* v39.12 独立设备（日去重人数口径） */
     console.log('[visits] join +' + cc + ' -> total=' + this.visits.total);
     try { await this.flushNow(); } catch (e) {}
   }
@@ -315,7 +316,9 @@ export class Engine {
     this.sync(ws, m);
     this.welcome(ws, m);
     this.relay(roomId, inst, ws, JSON.stringify({ t: 'join', peer: this.strip(v) }));
-    await this.recordVisit(req.cf && req.cf.country);
+    const devQ = u.searchParams.get('dev') || '';
+    const devId = /^[a-zA-Z0-9-]{8,64}$/.test(devQ) ? devQ : '';
+    await this.recordVisit(req.cf && req.cf.country, devId);
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
 

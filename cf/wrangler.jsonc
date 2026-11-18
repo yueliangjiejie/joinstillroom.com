@@ -12,6 +12,7 @@
   },
   "ai": { "binding": "AI" },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Engine"] }],
+  "keep_vars": true,
   "vars": {
     "CONTACT": "yueliangjiejie520@gmail.com",
     "DONATE_URL": "",
@@ -22,7 +23,9 @@
     "DEFAULT_LANG": "ko",
     "VERIFY_METAS": "",
     "ANALYTICS_DOMAIN": "joinstillroom.com",
-    "ANALYTICS_SRC": "https://plausible.shipsolo.io/js/script.js"
+    "ANALYTICS_SRC": "https://plausible.shipsolo.io/js/script.js",
+    "WATCHAPAY_BASE": "https://pay.watcha.cn",
+    "WATCHAPAY_ENTITLEMENT_ID": "ent_01m7qdwdar45rckzn29npspa7q"
   },
   "routes": [
     { "pattern": "joinstillroom.com", "custom_domain": true },

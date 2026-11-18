@@ -187,7 +187,10 @@ function renderToday(v){
     var s=el('span','',i%3===0?String(i):'');hl.appendChild(s);
   }
   var label=(T.tabs&&T.tabs[heatMode])||heatMode;
-  document.getElementById('t-total').textContent=label+' · '+(h.reduce(function(a,b){return a+b;},0).toFixed(heatMode==='avg'?1:0));
+  var sum=h.reduce(function(a,b){return a+b;},0);
+  var devs=(lastVisits&&lastVisits.u)?Object.keys(lastVisits.u).length:0;
+  var devLbl=Q==='zh'?'独立设备':Q==='ko'?'독립 기기':'devices';
+  document.getElementById('t-total').textContent=label+' · '+(sum.toFixed(heatMode==='avg'?1:0))+(devs?(' · '+devs+' '+devLbl):'');
 }
 function flagOf(cc){
   if(!/^[A-Z]{2}$/.test(cc)||cc==='ZZ')return '🌐';
