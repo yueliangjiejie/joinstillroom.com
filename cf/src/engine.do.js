@@ -1,5 +1,5 @@
 'use strict';
-import { courtyardSpawn, resolveSpot, validMove, firstFreeHallSeat } from '../../public/nav.mjs';
+import { courtyardSpawn, resolveSpot, validMove, crowdClear, firstFreeHallSeat } from '../../public/nav.mjs';
 // 方寸之间 · Durable Object 房间引擎（自 server.js 移植，wire 协议逐条一致）
 //
 // 休眠安全 v2（2026-11-11 线上断线修复）：
@@ -30,14 +30,7 @@ let WALL_MILES = '100,500,1000'.split(',').map(Number);
 
 /* visits-core：计数/合并纯函数（cf/test/test-visits-core.mjs 对抗测试覆盖，
    2026-11-13 三次回滚事故后所有写路径必须经 mergeVisits） */
-import { mergeVisits, snapshotVisits, mergeCounts, snapshotCounts } from './visits-core.js';
-
-// Device IDs stay in storage. Only their aggregate belongs in a public report.
-function publicVisits(visits) {
-  if (!visits) return visits;
-  const { u, ...counts } = visits;
-  return { ...counts, devices: Object.keys(u || {}).length };
-}
+import { mergeVisits, snapshotVisits, mergeCounts, snapshotCounts, recordDevice, publicVisits } from './visits-core.js';
 
 export class Engine {
   constructor(state, env) {
@@ -137,7 +130,7 @@ export class Engine {
   /* join 计数 + 持久化（await 语义由调用方保证：handleWs await 本函数）。
      11-13 全天计数归零根因：fire-and-forget 的 flushNow 在 handleWs 返回后、DO 休眠时被中止，
      persist 未写入 → 下次唤醒从旧 persist 恢复 → 计数回滚。Workers 只保证被 await 的 promise 完成。 */
-  async recordVisit(country, devId) {
+  async recordVisit(country, devId, shared) {
     const tk = this.todayKey();
     if (!this.visits || this.visits.date !== tk) this.ensureTodayVisits();
     else { if (!this.visits.c) this.visits.c = {}; if (!this.visits.o) { this.visits.o = Array(24).fill(0); this.visits.n = Array(24).fill(0); this.visits.p = Array(24).fill(0); } }
@@ -145,7 +138,7 @@ export class Engine {
     this.visits.total++;
     const cc = (country && /^[A-Z]{2}$/.test(country)) ? country : 'ZZ';
     this.visits.c[cc] = (this.visits.c[cc] || 0) + 1;
-    if (devId) { if (!this.visits.u) this.visits.u = {}; this.visits.u[devId] = 1; } /* v39.12 独立设备（日去重人数口径） */
+    recordDevice(this.visits,devId,shared);
     console.log('[visits] join +' + cc + ' -> total=' + this.visits.total);
     try { await this.flushNow(); } catch (e) {}
   }
@@ -323,9 +316,7 @@ export class Engine {
     this.sync(ws, m);
     this.welcome(ws, m);
     this.relay(roomId, inst, ws, JSON.stringify({ t: 'join', peer: this.strip(v) }));
-    const devQ = u.searchParams.get('dev') || '';
-    const devId = /^[a-zA-Z0-9-]{8,64}$/.test(devQ) ? devQ : '';
-    await this.recordVisit(req.cf && req.cf.country, devId);
+    await this.recordVisit(req.cf && req.cf.country,u.searchParams.get('dev'),u.searchParams.get('src')==='room_share');
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
 
@@ -403,6 +394,11 @@ export class Engine {
             (typeof msg.wx !== 'number' || typeof msg.wz !== 'number' || !isFinite(msg.wx) || !isFinite(msg.wz) || Math.abs(msg.wx) > 160 || Math.abs(msg.wz) > 160)) return;
         if (now - m.lastMove < 100) return;
         if (msg.wx !== undefined && !validMove([v.wx,v.wz],[msg.wx,msg.wz],now-m.lastNav)) return;
+        if (msg.wx !== undefined && (msg.wx !== v.wx || msg.wz !== v.wz) &&
+            !crowdClear([v.wx,v.wz],[msg.wx,msg.wz],this.socksOf(m.room,m.inst).filter(s => s !== ws).map(s => this.metaOf(s).v))) {
+          ws.send(JSON.stringify({t:'blocked',x:v.x,y:v.y,wx:v.wx,wz:v.wz}));
+          return;
+        }
         v.x = Math.max(0, Math.min(1, msg.x)); v.y = Math.max(0, Math.min(1, msg.y)); v.pose = 'stand'; m.lastMove = now;
         if (msg.wx !== undefined) m.lastNav = now;
         v.wx = msg.wx === undefined ? (v.x-.5)*21 : msg.wx;

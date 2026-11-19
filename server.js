@@ -75,6 +75,8 @@ if (PERSIST) {
   try {
     const vv = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'visits.json'), 'utf8'));
     if (vv && vv.date) {
+      if (Array.isArray(vv.archive)) visitsArchive = vv.archive;
+      delete vv.archive;
       if (vv.date === visitDateKey()) visitsToday = vv;
       else {
         /* 跨天停机窗口：旧天数据先归档（与 DO 版同构，防覆盖丢失） */
@@ -82,7 +84,7 @@ if (PERSIST) {
         visitsArchive.sort((a, b) => a.date < b.date ? -1 : 1);
       }
     }
-    if (Array.isArray(vv && vv.archive)) visitsArchive = vv.archive;
+
   } catch (e) { }
 }
 
@@ -93,7 +95,8 @@ function visitDateKey(d) {
 }
 visitsToday.date = visitDateKey();
 sampleOnline();
-function recordVisit(country) {
+let visitMetrics;
+function recordVisit(country,devId,shared) {
   const tk = visitDateKey();
   if (visitsToday.date !== tk) {
     visitsArchive.push(visitsToday);
@@ -104,6 +107,7 @@ function recordVisit(country) {
   if (!visitsToday.c) visitsToday.c = {};
   visitsToday.h[new Date().getHours()]++;
   visitsToday.total++;
+  visitMetrics.recordDevice(visitsToday,devId,shared);
   const cc = (country && /^[A-Z]{2}$/.test(country)) ? country : 'ZZ';
   visitsToday.c[cc] = (visitsToday.c[cc] || 0) + 1;
 }
@@ -133,7 +137,7 @@ function sampleOnline() {
   if (c > visitsToday.p[h]) visitsToday.p[h] = c;
 }
 function apiVisits() {
-  return { today: visitsToday, days: visitsArchive.slice(-60), since: '2026-11-13', feat: featCounts };
+  return { today: visitMetrics.publicVisits(visitsToday), days: visitsArchive.slice(-60).map(visitMetrics.publicVisits), since: '2026-11-13', feat: featCounts };
 }
 // 功能使用累计（v39.10，与 DO 版同构；单实例无竞写，直接 ++ 即可）
 let featCounts = {};
@@ -153,7 +157,7 @@ function saveMerit() {
     pruneLamps();
     writeJson(path.join(DATA_DIR, 'lamps.json'), lampLog);
     writeJson(path.join(DATA_DIR, 'wall.json'), { cells: Array.from(wall) });
-    writeJson(path.join(DATA_DIR, 'visits.json'), { date: visitsToday.date, h: visitsToday.h, total: visitsToday.total, archive: visitsArchive });
+    writeJson(path.join(DATA_DIR, 'visits.json'), { date: visitsToday.date, h: visitsToday.h, total: visitsToday.total, u: visitsToday.u, archive: visitsArchive });
   } catch (e) { /* best effort */ }
 }
 setInterval(saveMerit, 60000).unref();
@@ -878,7 +882,7 @@ wss.on('connection', (ws, req) => {
     cap: CAP,
     merit: rs.merit
   }));
-  recordVisit(req.headers['cf-ipcountry']);
+  recordVisit(req.headers['cf-ipcountry'],u.searchParams.get('dev'),u.searchParams.get('src')==='room_share');
 
   // Join to others in this instance
   const joinMsg = JSON.stringify({ t: 'join', peer: stripVisitor(visitor) });
@@ -925,6 +929,11 @@ wss.on('connection', (ws, req) => {
              !isFinite(msg.wx) || !isFinite(msg.wz) || Math.abs(msg.wx) > 160 || Math.abs(msg.wz) > 160)) return;
         if (now - v.lastMove < 100) return;
         if (msg.wx !== undefined && !movementNav.validMove([v.wx,v.wz],[msg.wx,msg.wz],now-v.lastNav)) return;
+        if (msg.wx !== undefined && (msg.wx !== v.wx || msg.wz !== v.wz) &&
+            !movementNav.crowdClear([v.wx,v.wz],[msg.wx,msg.wz],Object.values(inst).filter(peer => peer !== v && peer.ws.readyState === 1))) {
+          ws.send(JSON.stringify({t:'blocked',x:v.x,y:v.y,wx:v.wx,wz:v.wz}));
+          return;
+        }
         v.x = Math.max(0, Math.min(1, msg.x));
         v.y = Math.max(0, Math.min(1, msg.y));
         v.wx = msg.wx === undefined ? (v.x-.5)*21 : msg.wx;
@@ -1066,7 +1075,8 @@ setInterval(() => {
 }, 10000).unref();
 
 // ── Start ──────────────────────────────────────────────────────
-import('./public/nav.mjs').then(nav => {
+Promise.all([import('./public/nav.mjs'),import('./cf/src/visits-core.js')]).then(([nav,metrics]) => {
+  visitMetrics=metrics;
   movementNav = nav;
   server.listen(PORT, () => { console.log('listening on ' + PORT); });
 }).catch(err => { console.error('navigation layout failed to load', err); process.exitCode = 1; });

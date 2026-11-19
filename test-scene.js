@@ -130,6 +130,14 @@ assert(!html.includes('courtyardRoute'), 'old courtyard-only route must be remov
   console.log('PASS: 50 visitors spawn separately with a clear default camera');
 }
 {
+  const others=[{wx:0,wz:25}], start=[0,23], end=[0,27];
+  assert(!nav.crowdClear(start,end,others));
+  assert(!nav.groundPath(start,[0,25],others));
+  const around=nav.groundPath(start,end,others);
+  assert(around && around.length>1,'must route around a standing visitor');
+  let previous=start;
+  for(const p of around){assert(nav.crowdClear(previous,p,others));previous=p;}
+  assert(nav.crowdClear([0,25.2],[0,25.4],others),'initial overlaps can separate');
   const pad = nav.ROUND_HALL_MATS[14];
   const path = nav.groundPath(nav.AREA_ENTRY.courtyard, pad);
   assert(path && path.length > 0, 'entrance must reach a hall cushion');

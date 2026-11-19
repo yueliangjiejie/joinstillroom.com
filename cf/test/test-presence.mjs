@@ -45,15 +45,23 @@ await engine.flushNow();
 assert.equal(engine.rooms.lotus.merit,8);
 assert.equal(persist.feat.bell,5);
 assert.equal(first.sent.filter(m=>m.t==='welcome').length,1);
+const walker=engine.metaOf(first), neighbour=engine.metaOf(second);
+walker.lastNav=Date.now()-600;neighbour.v.wx=1.3;
+await engine.webSocketMessage(first,JSON.stringify({t:'move',x:.5,y:.5,wx:1.3,wz:0}));
+assert.equal(first.sent.at(-1).t,'blocked');
+assert.equal(walker.v.wx,0);
 second.readyState=3;
 await engine.webSocketClose(second);
 assert.equal(first.sent.at(-1).id,second.attachment.v.id);
 assert.equal(engine.apiRooms()[0].instances[0].count,1);
 assert.equal((await engine.fetch(new Request('https://example.org/api/rooms'))).headers.get('cache-control'),'no-store');
-engine.visits.u = {'test-device-private':1};
+await engine.recordVisit('ZZ','test-device-private',true);
+await engine.recordVisit('ZZ','test-device-private',false);
+await engine.recordVisit('ZZ','test-device-second',false);
 for(const mode of [null,'1','archive']){
   const report=await engine.apiVisits(mode);
-  assert.equal((report.today || report.persist).devices,1);
+  assert.equal((report.today || report.persist).devices,2);
+  assert.equal((report.today || report.persist).shareDevices,1);
   assert.ok(!JSON.stringify(report).includes('test-device-private'));
 }
 clearTimeout(engine.saveT);

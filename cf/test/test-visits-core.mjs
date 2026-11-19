@@ -125,6 +125,12 @@ function check(name, cond) {
   check('8d snapshot 携带设备集', Object.keys(snap.u).length === 5);
 }
 
+{
+  const a=emptyVisits('2026-11-19'), b=emptyVisits(a.date);
+  a.u={sameDevice:2};b.u={sameDevice:1};
+  check('share attribution survives stale writers in either order',
+    mergeVisits(a,b,null).u.sameDevice===2 && mergeVisits(b,a,null).u.sameDevice===2);
+}
 console.log('---');
 console.log('visits-core: ' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

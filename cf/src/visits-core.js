@@ -2,6 +2,20 @@
    背景：11-13 三次计数回滚事故的根因是 deploy 过渡期新旧 DO 实例并发全量覆盖写；
    本模块的合并语义保证计数单调不减，所有写路径经 mergeVisits 后物理上无法回滚。 */
 
+// One flag per device and calendar day: 1 = visited, 2 = also entered via a room share.
+export function recordDevice(visits,id,shared) {
+  if (!id || !/^[a-zA-Z0-9-]{8,64}$/.test(id)) return;
+  if (!visits.u) visits.u={};
+  visits.u[id]=shared || visits.u[id]===2 ? 2 : 1;
+}
+
+export function publicVisits(visits) {
+  if (!visits) return visits;
+  const { u, archive, ...counts } = visits;
+  const devices=Object.values(u || {});
+  return { ...counts, devices:devices.length, shareDevices:devices.filter(flag => flag===2).length };
+}
+
 export function emptyVisits(date) {
   return { date, h: Array(24).fill(0), total: 0, o: Array(24).fill(0), n: Array(24).fill(0), p: Array(24).fill(0), c: {} };
 }
@@ -46,7 +60,7 @@ export function mergeVisits(pv, cur, base) {
     r.c[k] = Math.max(cur.c[k] || 0, (pc[k] || 0) + dC);
   }
   /* 独立设备集（v39.12）：与存储并集（set 语义，单调不减） */
-  Object.assign(r.u, (pv.u || {}));
+  for (const [id,flag] of Object.entries(pv.u || {})) r.u[id]=Math.max(r.u[id]===2?2:1,flag);
   return r;
 }
 

@@ -198,7 +198,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <script type="module">
 import * as THREE from './vendor/three.module.js';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
-import { AREA_POS, AREA_ENTRY, ROAD_LINKS, AREA_BLOCK, STREAM_BRIDGE_Z, BAMBOO_STEMS, HALL_PAD_X, HALL_PAD_Z, ROUND_HALL_SCALE, ROUND_HALL_CENTER_Z, ROUND_HALL_MATS, resolveSpot, navBlocked, groundPath, routeBetween } from './nav.mjs';
+import { AREA_POS, AREA_ENTRY, ROAD_LINKS, AREA_BLOCK, STREAM_BRIDGE_Z, BAMBOO_STEMS, HALL_PAD_X, HALL_PAD_Z, ROUND_HALL_SCALE, ROUND_HALL_CENTER_Z, ROUND_HALL_MATS, resolveSpot, navBlocked, crowdClear, groundPath, routeBetween } from './nav.mjs';
 /* GLB 加载统一走静态 import 的 GLTFLoader；importGLTF() 为兼容 shim——
    根因 2026-11-13：本页动态 import('./vendor/loaders/GLTFLoader.js') 在浏览器中静默不 resolve
    （柱/窗/桥四处全部卡死，程序 fallback 一直兜底），静态模块图加载无此问题 */
@@ -2281,7 +2281,11 @@ var _gRay=new THREE.Raycaster(),_gDown=new THREE.Vector3(0,-1,0),_gFrom=new THRE
 function groundYAt(x,z){
   _gFrom.set(x,3,z);_gRay.set(_gFrom,_gDown);
   _gRay.camera=camera; /* Sprite.raycast 需要 camera，缺失会抛异常杀死帧循环 */
-  var hits=_gRay.intersectObjects(scene.children,true);
+  // Characters are separate scene roots. Exclude them before skinning any triangles.
+  var groundRoots=scene.children.filter(function(root){
+    var d=root.userData;return !d.isAvatar&&!d.isHorse&&!d.isCat&&root!==walkMarker&&!root.isSprite;
+  });
+  var hits=_gRay.intersectObjects(groundRoots,true);
   for(var i=0;i<hits.length;i++){
     var h=hits[i];
     if((h.point.y>1.0&&!h.object.userData.streamBridge)||h.object===walkMarker)continue;
@@ -2840,10 +2844,16 @@ function moveToHallInterior(){
 function moveInCourtyard(z,x){
   if(area.id==='courtyard')walkToWorld(x,z,false);
 }
+function walkingObstacles(){
+  var people=Object.values(peers);
+  residents.forEach(function(g){if(g.visible)people.push({wx:g.position.x,wz:g.position.z});});
+  if(horse&&horse.visible)people.push({wx:horse.position.x,wz:horse.position.z,clearance:1.35});
+  return people;
+}
 function walkToWorld(x,z,keepSeat,approach){
   if(!selfV||!avatars[selfV.id])return false;
   var g=avatars[selfV.id];
-  var path=groundPath([g.position.x,g.position.z],approach||[x,z]);
+  var path=groundPath([g.position.x,g.position.z],approach||[x,z],walkingObstacles());
   if(path){
     if(approach)path.push([x,z]);
     return startWalking(path,null,keepSeat);
@@ -3005,6 +3015,7 @@ function wsUrl(){
   if(q.get('room'))p.set('room',q.get('room'));
   if(q.get('inst')!==null)p.set('inst',q.get('inst'));
   var dev=devId();if(dev)p.set('dev',dev);
+  if(q.get('utm_source')==='room_share')p.set('src','room_share');
   return proto+'//'+location.host+'/ws'+(p.toString()?'?'+p.toString():'');
 }
 function send(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o));}
@@ -3031,6 +3042,13 @@ function connect(){
       setVisitorArea(areaAt(selfV.wx,selfV.wz)||AREAS[0]);
       syncAvatars();updateAreaButtons();
       fetchLamps();
+    } else if(m.t==='blocked'&&selfV){
+      var own=avatars[selfV.id];
+      if(own){
+        pendingFinal=null;pendingPose=null;own.position.x=m.wx;own.position.z=m.wz;
+        stopWalking();Object.assign(selfV,{x:m.x,y:m.y,wx:m.wx,wz:m.wz});
+        placeAvatar(own,selfV);setVisitorArea(areaAt(m.wx,m.wz));showNotice(L().pathBlocked,2200);
+      }
     } else if(m.t==='seat'){
       hallSeatWaiting=false;
       if(!hallSeatPending){if(Number.isInteger(m.seat)&&m.seat>=0)send({t:'seat',release:true});return;}
@@ -3766,8 +3784,16 @@ function frame(now){
       var dx=t.tx-g.position.x,dz=t.tz-g.position.z,dist=Math.hypot(dx,dz);
       var own=g===avatars[selfV&&selfV.id],walking=own&&!!walkWaypoint;
       var step=walking?Math.min(1,Math.min(moveDt*1.65,.4)/Math.max(dist,.001)):own?0:Math.min(1,dt*3.4);
-      g.position.x+=dx*step;g.position.z+=dz*step;
-      if(walking){
+      var from=walking?[wasX,wasZ]:null,others=walking?walkingObstacles():null;
+      if(walking && !crowdClear(from,[wasX+dx*step,wasZ+dz*step],others)){
+        var detour=groundPath(from,walkWaypoint,others);
+        if(detour){
+          walkRoute=detour.concat(walkRoute);advanceWalkRoute();
+        }else{stopWalking();showNotice(L().pathBlocked,2200);}
+      }else{
+        g.position.x+=dx*step;g.position.z+=dz*step;
+      }
+      if(walking && (g.position.x!==wasX||g.position.z!==wasZ)){
         setVisitorArea(areaAt(g.position.x,g.position.z));
         if(step===1)advanceWalkRoute();
         else syncPlayerPosition(g);

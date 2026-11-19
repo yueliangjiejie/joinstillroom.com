@@ -190,7 +190,8 @@ function renderToday(v){
   var sum=h.reduce(function(a,b){return a+b;},0);
   var devs=lastVisits&&lastVisits.devices;
   var devLbl=Q==='zh'?'独立设备':Q==='ko'?'독립 기기':'devices';
-  document.getElementById('t-total').textContent=label+' · '+(sum.toFixed(heatMode==='avg'?1:0))+(devs?(' · '+devs+' '+devLbl):'');
+  document.getElementById('t-total').textContent=label+' · '+(sum.toFixed(heatMode==='avg'?1:0))+(devs!=null?(' · '+devs+' '+devLbl):'');
+  if(heatMode==='visits' && v && v.shareDevices!=null)document.getElementById('t-total').textContent+=' · '+(Q==='zh'?'经房间分享进场的设备':Q==='ko'?'공유 링크로 입장한 기기':'Devices joining via room share')+' '+v.shareDevices;
 }
 function flagOf(cc){
   if(!/^[A-Z]{2}$/.test(cc)||cc==='ZZ')return '🌐';

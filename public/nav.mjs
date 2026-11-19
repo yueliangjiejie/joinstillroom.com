@@ -139,9 +139,24 @@ export function segmentClear(a,b) {
   return true;
 }
 
-export function groundPath(start,end) {
-  if (navBlocked(end[0],end[1])) return null;
-  if (segmentClear(start,end)) return [end];
+// Sweep the step against people, including between network updates. Allow a
+// visitor who starts overlapped to walk out without moving closer first.
+export function crowdClear(from,to,others) {
+  const dx=to[0]-from[0],dz=to[1]-from[1],lengthSq=dx*dx+dz*dz;
+  for (const other of others) {
+    const x=other.wx-from[0],z=other.wz-from[1],radius=other.clearance || .78;
+    const projection=x*dx+z*dz;
+    if (lengthSq && projection<=0) continue;
+    const t=lengthSq?Math.min(1,Math.max(0,projection/lengthSq)):0;
+    if ((x-t*dx)**2+(z-t*dz)**2<radius*radius) return false;
+  }
+  return true;
+}
+
+export function groundPath(start,end,others) {
+  const clear = others?.length ? (a,b) => crowdClear(a,b,others) && segmentClear(a,b) : segmentClear;
+  if (navBlocked(end[0],end[1]) || (others?.length && !crowdClear(end,end,others))) return null;
+  if (clear(start,end)) return [end];
   const step=1.5,x0=Math.floor((Math.min(start[0],end[0])-12)/step),x1=Math.ceil((Math.max(start[0],end[0])+12)/step);
   const z0=Math.floor((Math.min(start[1],end[1])-12)/step),z1=Math.ceil((Math.max(start[1],end[1])+12)/step);
   const w=x1-x0+1,count=w*(z1-z0+1),prev=new Int32Array(count),queue=new Int32Array(count);
@@ -150,19 +165,19 @@ export function groundPath(start,end) {
   const point=k=>[(x0+k%w)*step,(z0+Math.floor(k/w))*step];
   const sx=Math.round(start[0]/step),sz=Math.round(start[1]/step),ex=Math.round(end[0]/step),ez=Math.round(end[1]/step);
   let source=key(sx,sz),goal=key(ex,ez),head=0,tail=0;
-  if (navBlocked(sx*step,sz*step) || !segmentClear(start,[sx*step,sz*step])) {
+  if (navBlocked(sx*step,sz*step) || !clear(start,[sx*step,sz*step])) {
     let best=Infinity;
     for (let ax=sx-2;ax<=sx+2;ax++) for (let az=sz-2;az<=sz+2;az++) {
       const d=Math.hypot(ax*step-start[0],az*step-start[1]);
-      if (d<best && segmentClear(start,[ax*step,az*step])) {best=d;source=key(ax,az);}
+      if (d<best && clear(start,[ax*step,az*step])) {best=d;source=key(ax,az);}
     }
     if (best===Infinity) return null;
   }
-  if (navBlocked(ex*step,ez*step) || !segmentClear([ex*step,ez*step],end)) {
+  if (navBlocked(ex*step,ez*step) || !clear([ex*step,ez*step],end)) {
     let best=Infinity;
     for (let gx=ex-2;gx<=ex+2;gx++) for (let gz=ez-2;gz<=ez+2;gz++) {
       const d=Math.hypot(gx*step-end[0],gz*step-end[1]);
-      if (d<best && segmentClear([gx*step,gz*step],end)) {best=d;goal=key(gx,gz);}
+      if (d<best && clear([gx*step,gz*step],end)) {best=d;goal=key(gx,gz);}
     }
     if (best===Infinity) return null;
   }
@@ -175,7 +190,7 @@ export function groundPath(start,end) {
       if (nx<x0 || nx>x1 || nz<z0 || nz>z1) continue;
       const next=key(nx,nz);if (prev[next]!==-1 || navBlocked(nx*step,nz*step)) continue;
       if (dir[0] && dir[1] && (navBlocked(nx*step,iz*step) || navBlocked(ix*step,nz*step))) continue;
-      if (!segmentClear([ix*step,iz*step],[nx*step,nz*step])) continue;
+      if (!clear([ix*step,iz*step],[nx*step,nz*step])) continue;
       prev[next]=here;queue[tail++]=next;
     }
   }

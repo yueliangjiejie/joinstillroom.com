@@ -185,13 +185,14 @@ async function main() {
 
     // A act incense to B keeps to and color index
     console.log('\n--- act incense ---');
+    const firstMerit=wsWaitType(B,'merit');
     A.send(JSON.stringify({ t: 'act', a: 'incense', to: welcomeB.self.id, c: 2 }));
     const incenseB = await wsMessage(B);
     check('B gets incense', incenseB.t === 'act' && incenseB.a === 'incense');
     check('incense keeps to', incenseB.to === welcomeB.self.id);
     check('incense keeps c', incenseB.c === 2);
     // merit should be 1 from incense
-    const meritB = await wsMessage(B);
+    const meritB = await firstMerit;
     check('merit is 1 from incense', meritB.t === 'merit' && meritB.merit === 1);
 
     // A act wish n=2 reaches B with n; wish never changes merit
@@ -220,10 +221,11 @@ async function main() {
 
     // incense with a non-integer c still relays the act but without c
     console.log('\n--- act incense bad c ---');
+    const thirdMerit=wsWaitType(B,'merit');
     A.send(JSON.stringify({ t: 'act', a: 'incense', c: 'x' }));
     const incenseBadB = await wsMessage(B, 3000);
     check('bad c dropped from incense', incenseBadB.t === 'act' && incenseBadB.a === 'incense' && incenseBadB.c === undefined);
-    const meritB3 = await wsWaitType(B, 'merit', 5000);
+    const meritB3 = await thirdMerit;
     check('merit is 3 after incense', meritB3.t === 'merit' && meritB3.merit === 3);
 
     // counting cap (COUNT_CAP=3): A already used 3 counting events; bead over cap is silent
@@ -610,24 +612,46 @@ async function main() {
     const srv4 = spawn(process.execPath, [path.join(__dirname, 'server.js')], {
       env: { ...process.env, CAP: '50', MAXI: '1', PORT: String(port4) }, stdio: 'ignore'
     });
-    const seatSockets = [], seatNumbers = [];
+    const seatSockets = [], seatNumbers = [], visitors = [];
     try {
       await waitForListening(port4);
-      for (let i = 0; i < 25; i++) {
+      for (let i = 0; i < 50; i++) {
         const sock = await wsConnect(port4, 'lotus', 0);
         seatSockets.push(sock);
-        await wsMessage(sock);
+        visitors.push((await wsMessage(sock)).self);
         const answer = wsMessage(sock);
         sock.send(JSON.stringify({ t: 'seat' }));
         seatNumbers.push((await answer).seat);
       }
       check('24 hall cushions have distinct owners', new Set(seatNumbers.slice(0,24)).size === 24 && seatNumbers.slice(0,24).every(n => n >= 0));
-      check('25th visitor sees full hall', seatNumbers[24] === -1);
+      check('visitors 25 through 50 see full hall', seatNumbers.slice(24).every(seat => seat===-1));
+      const moved = new Set();
+      const delivered = new Promise((resolve,reject) => {
+        const timer=setTimeout(() => reject(Error('missing crowd movements: '+moved.size)),5000);
+        const watch=data=>{
+          const msg=JSON.parse(data);
+          if(msg.t==='move')moved.add(msg.id);
+          if(moved.size===49){clearTimeout(timer);seatSockets[0].off('message',watch);resolve();}
+        };
+        seatSockets[0].on('message',watch);
+      });
+      const ownMove=wsWaitType(seatSockets[1],'move');
+      for(let i=0;i<50;i++){
+        const v=visitors[i];seatSockets[i].send(JSON.stringify({t:'move',x:v.x,y:v.y,wx:v.wx,wz:v.wz+.16}));
+      }
+      await delivered;
+      check('50 visitors can take a concurrent clear step', (await ownMove).id===visitors[0].id && moved.size===49);
+      await new Promise(resolve=>setTimeout(resolve,420));
+      const blocked=wsWaitType(seatSockets[0],'blocked');
+      seatSockets[0].send(JSON.stringify({t:'move',x:.5,y:.5,wx:visitors[1].wx,wz:visitors[1].wz+.16}));
+      const correction=await blocked;
+      check('occupied destination keeps the last accepted position', correction.wx===visitors[0].wx && correction.wz===visitors[0].wz+.16);
+
       seatSockets[0].send(JSON.stringify({ t: 'seat', release: true }));
       const released = wsWaitType(seatSockets[0], 'pong');
       seatSockets[0].send(JSON.stringify({ t: 'ping' }));
       await released;
-      const answer = wsMessage(seatSockets[24]);
+      const answer = wsWaitType(seatSockets[24],'seat');
       seatSockets[24].send(JSON.stringify({ t: 'seat' }));
       check('waiting visitor receives released cushion', (await answer).seat === seatNumbers[0]);
     } finally {
