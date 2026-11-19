@@ -13,6 +13,34 @@ const match = (pattern, label) => {
 async function main(){
 const nav=await import('./public/nav.mjs');
 
+// Dropping the skin from a re-export previously made the textured kitten slide as a rigid body.
+{
+  const file=fs.readFileSync(require('path').join(__dirname,'public/assets/models/cat2-hy.glb'));
+  const end=20+file.readUInt32LE(12), cat=JSON.parse(file.toString('utf8',20,end));
+  const attrs=cat.meshes[0].primitives[0].attributes;
+  const joints=cat.accessors[attrs.JOINTS_0], weights=cat.accessors[attrs.WEIGHTS_0];
+  assert(weights.normalized && weights.componentType===5121 && joints.componentType===5121);
+  const boneNames=cat.skins[0].joints.map(n=>cat.nodes[n].name),weighted=new Set();
+  const offset=a=>end+8+cat.bufferViews[a.bufferView].byteOffset+(a.byteOffset||0);
+  const ids=offset(joints),values=offset(weights);
+  for(let v=0;v<weights.count;v++){
+    let sum=0;
+    for(let i=v*4;i<v*4+4;i++){
+      sum+=file[values+i];
+      if(file[values+i]>127)weighted.add(boneNames[file[ids+i]]);
+    }
+    assert.strictEqual(sum,255);
+  }
+  for(const name of ['FrontL','FrontR','HindL','HindR']){
+    assert(weighted.has(name+'Hip') && weighted.has(name+'Paw'));
+  }
+  for(const name of ['CatHead','EarL','EarR','TailBase','TailMiddle','TailTip'])assert(weighted.has(name));
+  const bed=match(/var CAT_SLEEP_SPOT=\{([^}]+)\}/,'cat bed');
+  const route=match(/var CAT_WAYPOINTS=\[([^;]+)\];/,'cat patrol');
+  for(let i=0;i<route.length;i+=2)assert(nav.groundPath(route.slice(i,i+2),bed),'cat cannot reach its bed');
+  console.log('PASS: kitten has weighted paws, ears, head and tail and can reach its bed');
+}
+
 // The rest-pose mesh is in a T-pose with palms toward +Z. Follow the actual
 // exported joint tracks so a replacement GLB cannot silently turn the palms out.
 {

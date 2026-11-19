@@ -198,7 +198,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <script type="module">
 import * as THREE from './vendor/three.module.js';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
-import { AREA_POS, AREA_ENTRY, ROAD_LINKS, AREA_BLOCK, STREAM_BRIDGE_Z, BAMBOO_STEMS, HALL_PAD_X, HALL_PAD_Z, ROUND_HALL_SCALE, ROUND_HALL_CENTER_Z, ROUND_HALL_MATS, resolveSpot, navBlocked, crowdClear, groundPath, routeBetween } from './nav.mjs';
+import { AREA_POS, AREA_ENTRY, ROAD_LINKS, AREA_BLOCK, STREAM_BRIDGE_Z, BAMBOO_STEMS, HALL_PAD_X, HALL_PAD_Z, ROUND_HALL_SCALE, ROUND_HALL_CENTER_Z, ROUND_HALL_MATS, resolveSpot, navBlocked, crowdClear, segmentClear, groundPath, routeBetween } from './nav.mjs';
 /* GLB 加载统一走静态 import 的 GLTFLoader；importGLTF() 为兼容 shim——
    根因 2026-11-13：本页动态 import('./vendor/loaders/GLTFLoader.js') 在浏览器中静默不 resolve
    （柱/窗/桥四处全部卡死，程序 fallback 一直兜底），静态模块图加载无此问题 */
@@ -1789,9 +1789,9 @@ stoneLantern(-63.6,-4,.9);
 /* ── 可点击世界物件：小猫「团子」+ 檐下风铃 ── */
 var clickables=[];
 var cat=null,chime=null,chimeSwingT=-9;
-var catState={wp:0,wait:2.5,sitT:0,phase:'walk'};
+var catState={wp:1,wait:2.5,phase:'rest',goal:null,path:[],stride:0,pace:0,sleep:0};
 var CAT_WAYPOINTS=[{x:10,z:-5},{x:12,z:2},{x:12,z:8},{x:10,z:7},{x:9,z:1}];
-var CAT_SLEEP_SPOT={x:-3.4,z:-3.0};
+var CAT_SLEEP_SPOT={x:3.9,z:-.9};
 function buildCat(){
   var g=new THREE.Group();
   var furM=M(0xb9aa96,{roughness:1});
@@ -1810,109 +1810,135 @@ function buildCat(){
   t1.rotation.z=1.1;t1.position.set(-.1,.1,0);tail.add(t1);
   var t2=new THREE.Mesh(new THREE.CylinderGeometry(.028,.035,.25,6),furM);
   t2.rotation.z=2.1;t2.position.set(-.22,.24,0);tail.add(t2);
-  var pawGeo=new THREE.SphereGeometry(.06,8,6);
+  var paws=[],pawGeo=new THREE.SphereGeometry(.06,8,6);
   for(var pi=0;pi<4;pi++){
     var paw=new THREE.Mesh(pawGeo,creamM);
     paw.position.set(.15-(pi>>1)*.32,.06,(pi%2?-.1:.1));
-    paw.scale.y=.7;g.add(paw);
+    paw.scale.y=.7;g.add(paw);paws.push(paw);
   }
+  var fallback=new THREE.Group();fallback.add(...g.children.slice());g.add(fallback);
+  g.userData.fallback=fallback;g.userData.paws=paws;
   g.userData.isCat=true;g.userData.ears=[e1,e2];g.userData.tail=tail;g.userData.twitch=0;
   g.userData.onClick=function(){patCat();};
   cat=g;clickables.push(g);
   scene.add(g);attachCatGLB(g);return g;
 }
-/* ── 猫 GLB 化身（混元图生3D 四足小猫，60k 面 / 1.53MB）：巡逻/驻足/归巢/撸猫行为全保留，
-   刚性网格无耳骨——撸猫回应改为整体轻扭；加载失败回落程序猫。 ── */
 var CAT_GLB_URL='/assets/models/cat2-hy.glb';
-var CAT_GLB_V='20261118',CAT_GLB_SCALE=.52,CAT_GLB_TURN=Math.PI/2; /* 模型正面 +Z → 程序猫正面 +X */
+var CAT_GLB_SCALE=.52, CAT_STRIDE=.235, CAT_SPEED=.50;
 function attachCatGLB(g){
-  var d=g.userData;if(d.glbTried)return;d.glbTried=true;
-  importGLTF().then(function(m){
-    new m.GLTFLoader().load(CAT_GLB_URL+'?v='+CAT_GLB_V,function(gltf){
-      var model=gltf.scene;
-      matteGLB(model);
-      model.scale.setScalar(CAT_GLB_SCALE);model.rotation.y=CAT_GLB_TURN;
-      g.add(model);
-      g.traverse(function(o){
-        if(o.isMesh){var p=o.parent,own=false;while(p){if(p===model){own=true;break;}p=p.parent;}
-          if(!own)o.visible=false;}
-      });
-      d.glbModel=model;d.glbReady=true;
-      /* 撸猫点击区放大：隐形球罩罩住整只猫（手机也好点中） */
-      var hitP=new THREE.Mesh(new THREE.SphereGeometry(.55,8,6),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
-      hitP.position.y=.32;g.add(hitP);
-    },undefined,function(){/* 加载失败：保留程序猫 */});
+  new GLTFLoader().load(CAT_GLB_URL+'?v=kitten-rig-1',function(asset){
+    var model=asset.scene,body=model.getObjectByName('CatBody');
+    if(!body)return;
+    var rig={body:body,head:model.getObjectByName('CatHead'),legs:[]};
+    ['TailBase','TailMiddle','TailTip','EarL','EarR'].forEach(function(name){rig[name]=model.getObjectByName(name);});
+    ['FrontL','FrontR','HindL','HindR'].forEach(function(name){
+      var hip=model.getObjectByName(name+'Hip'),paw=model.getObjectByName(name+'Paw');
+      rig.legs.push({hip:hip,paw:paw,rest:paw.position.clone(),phase:[0,.5,.535,.035][rig.legs.length]});
+    });
+    model.getObjectByName('Kitten').castShadow=true;
+    matteGLB(model);model.scale.setScalar(CAT_GLB_SCALE);model.rotation.y=Math.PI/2;
+    g.userData.fallback.visible=false;
+    g.add(model);g.userData.rig=rig;g.userData.glbModel=model;g.userData.glbReady=true;
   });
+  var shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=32;
+  var ctx=shadowCanvas.getContext('2d'),fade=ctx.createRadialGradient(16,16,0,16,16,16);
+  fade.addColorStop(0,'rgba(40,28,18,.28)');fade.addColorStop(1,'rgba(40,28,18,0)');
+  ctx.fillStyle=fade;ctx.fillRect(0,0,32,32);
+  var shadow=new THREE.Mesh(new THREE.PlaneGeometry(.60,.30),new THREE.MeshBasicMaterial({
+    map:new THREE.CanvasTexture(shadowCanvas),transparent:true,depthWrite:false,
+    polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
+  shadow.name='CatContactShadow';shadow.rotation.x=-Math.PI/2;shadow.position.y=.005;g.add(shadow);
+  var hit=new THREE.Mesh(new THREE.SphereGeometry(.55,10,8),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));
+  hit.position.y=.24;hit.name='CatTouchTarget';hit.visible=false;g.add(hit);
+  // Raycaster also tests invisible meshes. The touch target never covers the kitten visually.
 }
 function patCat(){
-  initAudio();
-  cat.userData.twitch=performance.now();
-  tone(784,.16,'triangle',.09);
-  setTimeout(function(){tone(880,.12,'triangle',.07);},140);
+  initAudio();cat.userData.twitch=performance.now();
+  if(!audio||settings.effects<=0)return;
+  var now=audio.currentTime,voice=audio.createOscillator(),filter=audio.createBiquadFilter(),gain=audio.createGain();
+  voice.type='sawtooth';voice.frequency.value=31;filter.type='lowpass';filter.frequency.value=230;
+  gain.gain.setValueAtTime(0,now);
+  [0,.25].forEach(function(offset){
+    gain.gain.linearRampToValueAtTime(.11,now+offset+.055);
+    gain.gain.linearRampToValueAtTime(0,now+offset+.23);
+  });
+  voice.connect(filter);filter.connect(gain);gain.connect(audioGains.effects);
+  voice.start(now);voice.stop(now+.5);
+}
+function poseCat(u,now,pet,age){
+  var rig=u.rig,s=catState.sleep,pace=catState.pace,cycle=catState.stride*2*Math.PI;
+  var breath=Math.sin(now*.0022),rub=pet*Math.sin(age*9);
+  if(!rig){
+    u.fallback.scale.y=1-.4*s;
+    u.paws.forEach(function(paw,i){
+      var step=cycle+((i===0||i===3)?0:Math.PI);
+      paw.position.x=.15-(i>>1)*.32+.055*Math.sin(step)*pace;
+      paw.position.y=.060+.036*Math.max(0,Math.cos(step))*pace;
+    });
+    u.tail.rotation.y=Math.sin(now*.003)*(.34+.24*pace);
+    u.tail.rotation.z=s*.7;u.ears[0].rotation.z=rub*.24;u.ears[1].rotation.z=-rub*.24;
+    return;
+  }
+  var bodyY=-.136*s+breath*(.002+.002*s)+Math.cos(2*cycle)*.007*pace;
+  rig.body.position.y=.31+bodyY;
+  rig.head.position.y=.09-.050*s;
+  rig.head.rotation.set(.49*s-.17*pet+.024*pace*Math.cos(2*cycle),.94*s+.10*rub,.14*s+.11*rub);
+  rig.EarL.rotation.z=.08*s+.22*pet*Math.sin(age*27);
+  rig.EarR.rotation.z=-.08*s-.17*pet*Math.sin(age*27+.9);
+  rig.TailBase.rotation.set(-.45*s,.72*s+.12*Math.sin(now*.003),1.22*s+.10*Math.sin(cycle)*pace);
+  rig.TailMiddle.rotation.set(.83*s,.68*s+.15*Math.sin(now*.003-.55),.65*s+.10*rub);
+  rig.TailTip.rotation.set(.82*s,.51*s+.20*Math.sin(now*.003-1.1)*(1-.85*s),.34*s+.17*rub);
+  rig.legs.forEach(function(leg,i){
+    var front=i<2,phase=(catState.stride+leg.phase)%1,stance=.56;
+    var swing=Math.max(0,(phase-stance)/(1-stance)),stride=CAT_STRIDE/CAT_GLB_SCALE;
+    // Feet travel backward at ground speed during stance, and lift only on the return stroke.
+    var travel=phase<stance ? stride*(stance/2-phase) :
+      stride*(stance*(swing*swing*(3-2*swing)-.5)-(1-stance)*swing*(1-swing)*(1-2*swing));
+    var lift=Math.sin(Math.PI*swing)**2*.067*pace;
+    var dz=travel*pace+(front?-.102:.098)*s;
+    var hip=-travel*pace*2.8+(front?.87:-.94)*s;
+    leg.hip.rotation.x=hip;
+    var y=leg.rest.y+lift-bodyY,z=leg.rest.z+dz;
+    leg.paw.position.y=Math.cos(hip)*y+Math.sin(hip)*z;
+    leg.paw.position.z=-Math.sin(hip)*y+Math.cos(hip)*z;
+    leg.paw.rotation.x=-hip+.12*Math.sin(2*Math.PI*swing)*pace+(front?.24:-.18)*s;
+  });
 }
 function updateCat(dt,now){
   if(!cat)return;
-  var u=cat.userData;
-  u.tail.rotation.y=Math.sin(now*.0022)*.5;
-  u.tail.rotation.x=Math.sin(now*.0017)*.15;
-  if(u.glbReady){
-    /* GLB 猫：撸猫轻扭与小跑摇摆统一在函数尾部处理（此处仅保留随机再抖的记账） */
-    if(u.twitch&&now-u.twitch>=700&&Math.random()<.003)u.twitch=now-200;
-  }else{
-  if(u.twitch&&now-u.twitch<700){
-    var tw=Math.sin((now-u.twitch)*.05)*.25;
-    u.ears[0].rotation.z=tw;u.ears[1].rotation.z=-tw;
-  }else{
-    if(u.twitch&&now-u.twitch>=700){u.ears[0].rotation.z=0;u.ears[1].rotation.z=0;if(Math.random()<.003)u.twitch=now-200;}
-    else{u.ears[0].rotation.z=Math.sin(now*.0009)*.04;u.ears[1].rotation.z=-Math.sin(now*.0009)*.04;}
-  }
-  }
-  var target=null,speed=.9,resting=false;
-  if(curPart==='night'){
-    var dxs=CAT_SLEEP_SPOT.x-cat.position.x,dzs=CAT_SLEEP_SPOT.z-cat.position.z,ds=Math.hypot(dxs,dzs);
-    if(ds>.4){target=CAT_SLEEP_SPOT;catState.phase='toSleep';}else{resting=true;catState.phase='sleep';}
-  }else if(catState.wait>0){
-    catState.wait-=dt;resting=true;catState.phase='rest';
-  }else{
-    var wp=CAT_WAYPOINTS[catState.wp];
-    var dxw=wp.x-cat.position.x,dzw=wp.z-cat.position.z,dw=Math.hypot(dxw,dzw);
-    if(dw<.5){catState.wp=(catState.wp+1)%CAT_WAYPOINTS.length;catState.wait=2.5+Math.random()*5;resting=true;catState.phase='rest';}
-    else{target=wp;catState.phase='walk';}
-  }
-  if(target){
-    var mdx=target.x-cat.position.x,mdz=target.z-cat.position.z,mdist=Math.hypot(mdx,mdz);
-    if(mdist>.15){
-      cat.position.x+=mdx/mdist*speed*dt;
-      cat.position.z+=mdz/mdist*speed*dt;
-      var heading=Math.atan2(-mdz,mdx);
-      var cur=cat.rotation.y,diff=heading-cur;
-      while(diff>Math.PI)diff-=Math.PI*2;
-      while(diff<-Math.PI)diff+=Math.PI*2;
-      cat.rotation.y+=diff*Math.min(1,dt*4);
+  var u=cat.userData,night=curPart==='night',goal=night?CAT_SLEEP_SPOT:CAT_WAYPOINTS[catState.wp];
+  if(catState.goal!==goal){
+    var start=[cat.position.x,cat.position.z],path=groundPath(start,[goal.x,goal.z])||[];
+    catState.path=[];
+    while(path.length){
+      var k=path.length-1;
+      while(k>0&&!segmentClear(start,path[k]))k--;
+      start=path[k];catState.path.push(start);path.splice(0,k+1);
     }
+    catState.goal=goal;
   }
-  var sleeping=catState.phase==='sleep';
-  if(resting){
-    cat.position.y=(u.gyS||0)+Math.abs(Math.sin(now*.0012))*.012;
-    /* 夜晚归巢：蹲伏压低身形读作趴窝；白天驻足只轻微呼吸起伏 */
-    var squash=sleeping?.6:Math.max(.0001,1-Math.abs(Math.sin(now*.0004))*.03);
-    cat.scale.y+=(squash-cat.scale.y)*Math.min(1,dt*(sleeping?1.4:2));
-    if(sleeping)cat.scale.x+=(1.08-cat.scale.x)*Math.min(1,dt*1.2); /* 蹲姿横向略舒展 */
-    else cat.scale.x+=(1-cat.scale.x)*Math.min(1,dt*2);
-  }else{
-    cat.position.y=(u.gyS||0)+Math.abs(Math.sin(now*.012))*.03;
-    cat.scale.y+=(1-cat.scale.y)*Math.min(1,dt*3);
-    cat.scale.x+=(1-cat.scale.x)*Math.min(1,dt*2);
+  var age=u.twitch?Math.max(0,(now-u.twitch)/1000):2;
+  var pet=age<.85?Math.sin(Math.PI*age/.85)**2:0;
+  var waypoint=catState.path[0],distance=0;
+  if(!night&&catState.wait>0)catState.wait=Math.max(0,catState.wait-dt);
+  if(waypoint&&age>.72&&(night||catState.wait===0)){
+    var dx=waypoint[0]-cat.position.x,dz=waypoint[1]-cat.position.z,len=Math.hypot(dx,dz);
+    var angle=Math.atan2(-dz,dx)-cat.rotation.y;
+    var turn=Math.atan2(Math.sin(angle),Math.cos(angle));
+    cat.rotation.y+=turn*Math.min(1,dt*7);
+    distance=Math.min(len,dt*CAT_SPEED*Math.max(0,Math.cos(turn))*(1-catState.sleep));
+    if(len>.001){cat.position.x+=dx/len*distance;cat.position.z+=dz/len*distance;}
+    if(len-distance<.012)catState.path.shift();
   }
-  /* GLB 小跑体态：迈步摇摆+俯仰（刚体无腿部骨骼，用体态律动补偿四肢不协调）；撸猫轻扭优先 */
-  if(u.glbModel){
-    var rz=0,rx=0;
-    if(u.twitch&&now-u.twitch<700){rz=Math.sin((now-u.twitch)*.05)*.16;}
-    else if(catState.phase==='walk'){rz=Math.sin(now*.02)*.07;rx=Math.sin(now*.04)*.035;}
-    u.glbModel.rotation.z+=(rz-u.glbModel.rotation.z)*Math.min(1,dt*10);
-    u.glbModel.rotation.x+=(rx-u.glbModel.rotation.x)*Math.min(1,dt*10);
+  catState.phase=night?(waypoint?'toSleep':'sleep'):(distance>.001?'walk':'rest');
+  if(!night&&!waypoint&&catState.wait===0){
+    catState.wp=(catState.wp+1)%CAT_WAYPOINTS.length;catState.wait=2.5+Math.random()*5;
   }
-  sampleAvatarGround(cat,u);
+  catState.stride=(catState.stride+distance/CAT_STRIDE)%1;
+  catState.pace+=((dt>0?Math.min(1,distance/(dt*CAT_SPEED)):0)-catState.pace)*(1-Math.exp(-dt*14));
+  catState.sleep+=((catState.phase==='sleep'?1:0)-catState.sleep)*(1-Math.exp(-dt*2));
+  sampleAvatarGround(cat,u);cat.position.y=u.gyS||0;
+  poseCat(u,now,pet,age);
 }
 function buildChime(x,y,z){
   var str=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.42,4),M(0x2a241d));
@@ -1942,7 +1968,7 @@ function ringChime(local){
     for(var i=0;i<3;i++)setTimeout(function(){tone(587,1.1,'sine',.14)},i*420);
   }
 }
-buildCat();cat.position.set(6,0,-6);
+buildCat();cat.position.set(CAT_WAYPOINTS[0].x,0,CAT_WAYPOINTS[0].z);
 buildChime(4.0,5.55,-7.7);
 
 /* ── 留灯 24h 灯阵：过去一天留过灯的人，庭院角落亮成一片 ── */
