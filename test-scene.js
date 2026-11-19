@@ -189,6 +189,7 @@ assert(!html.includes('courtyardRoute'), 'old courtyard-only route must be remov
   for (const link of nav.ROAD_LINKS) {
     let last = link.p[0];
     for (const point of link.p.slice(1)) {
+      assert(nav.segmentClear(last,point), `paving crosses an obstacle on ${link.a}–${link.b}`);
       const leg = nav.groundPath(last, point);
       assert(leg, `road ${link.a}-${link.b} must remain walkable`);
       let here = last;

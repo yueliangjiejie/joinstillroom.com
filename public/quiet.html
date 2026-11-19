@@ -757,10 +757,20 @@ var woodTex=tex(function(g,w,h){
   g.fillStyle='#6b5744';g.fillRect(0,0,w,h);
   for(var i=0;i<70;i++){g.strokeStyle='rgba(0,0,0,'+(0.03+Math.random()*0.07)+')';g.lineWidth=1+Math.random()*2;g.beginPath();var y=Math.random()*h;g.moveTo(0,y);g.bezierCurveTo(w*.3,y+4,w*.7,y-4,w,y+2);g.stroke();}
 });
-var stoneTex=tex(function(g,w,h){
-  g.fillStyle='#7b7d77';g.fillRect(0,0,w,h);
-  for(var i=0;i<260;i++){g.fillStyle='rgba('+(Math.random()>0.5?'255,255,255,':'0,0,0,')+(0.02+Math.random()*0.08)+')';g.fillRect(Math.random()*w,Math.random()*h,2+Math.random()*5,2+Math.random()*4);}
-});
+// Staggered grey-green flagstones. The repeat is in world metres across every junction.
+var pavingTex=tex(function(g,w,h){
+  g.fillStyle='#878578';g.fillRect(0,0,w,h);
+  var colors=['#b1b0a1','#a7a99b','#b5b3a5','#adae9f','#a8aa9e'];
+  for(var row=0;row<8;row++)for(var col=-1;col<4;col++){
+    var x=(col+(row%2)*.5)*w/4,y=row*h/8;
+    g.fillStyle=colors[(row*7+((col+4)%4)*3)%colors.length];
+    roundRectPath(g,x+1,y+1,w/4-2,h/8-2,2);g.fill();
+  }
+  for(var i=0;i<7000;i++){
+    g.fillStyle=i%2?'rgba(255,249,225,.10)':'rgba(51,54,45,.09)';
+    g.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*3,1);
+  }
+},512,512);
 var grassTex=tex(function(g,w,h){
   g.fillStyle='#4b5b45';g.fillRect(0,0,w,h);
   for(var i=0;i<600;i++){g.fillStyle='rgba('+(Math.random()>0.5?'130,160,110,':'20,40,25,')+(0.05+Math.random()*0.14)+')';g.fillRect(Math.random()*w,Math.random()*h,2,3+Math.random()*5);}
@@ -1242,15 +1252,6 @@ function plaqueTexture(text){
   g.textAlign='center';g.textBaseline='middle';g.fillStyle='#e8d6a8';g.fillText(text,256,94);
   var t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
 }
-function stonePath(cx,cz){
-  var mat=new THREE.MeshStandardMaterial({map:stoneTex,roughness:1,color:0x9aa2a2});
-  for(var r=0;r<9;r++)for(var c=-1;c<=1;c++){
-    var w=1.35+Math.random()*.18,d=1.85+Math.random()*.3;
-    var p=new THREE.Mesh(new THREE.BoxGeometry(w,.12,d),mat);
-    p.position.set(cx+c*1.55+(Math.random()-.5)*.12,.06,cz+13-r*1.95+(Math.random()-.5)*.12);
-    p.rotation.y=(Math.random()-.5)*.06;scene.add(p);
-  }
-}
 function stonePagoda(cx,cz){
   var k=.9;
   box(3.4*k,.5*k,3.4*k,0x8d908a,cx,.25*k,cz,scene);
@@ -1337,14 +1338,9 @@ function applyMapleSeason(sea){
 function buildArea(a){
   var x=a.x,z=a.z;
   if(a.id==='courtyard'){
-    ground(x,z,new THREE.MeshStandardMaterial({map:grassTex,roughness:1,color:0x8a8f72}),48);
-    var soil=new THREE.Mesh(new THREE.PlaneGeometry(30,44),new THREE.MeshStandardMaterial({color:0x8a6b4e,roughness:1}));
-    soil.rotation.x=-Math.PI/2;soil.position.set(x,.01,z);scene.add(soil);
-    stonePath(x,z);
     /* 主路由牌坊直达可进入的圆殿，前院保持畅通 */
     roundPalace(x,z+ROUND_HALL_CENTER_Z);
     entranceGate(x,z+13);
-    box(3.6,.08,5.4,0xc7c6b6,x,.04,z-3.4,scene);
     /* 九层塔：东南侧地标（龙象塔取意，素色） */
     tower9(x+25,z-19);
     maple(x+17,z-2,1.3);
@@ -1385,7 +1381,6 @@ function buildArea(a){
     warmLamp(x-7,z+8); warmLamp(x+7,z+8);
     orb.userData.spin=true; ambientPoints.push(orb);
   } else if(a.id==='bamboo'){
-    ground(x,z,new THREE.MeshStandardMaterial({map:grassTex,roughness:1}),30);
     BAMBOO_STEMS.forEach(function(stem){
       var bx=stem[0],bz=stem[1];
       var h=4+Math.random()*4;
@@ -1395,13 +1390,10 @@ function buildArea(a){
         leaf.position.set(bx+.7,h*(.55+lf*.13),bz);leaf.rotation.z=(Math.random()-.5)*1.2;leaf.rotation.y=Math.random()*3;scene.add(leaf);
       }
     });
-    var st2=new THREE.MeshStandardMaterial({map:stoneTex,roughness:1});
-    var p2=new THREE.Mesh(new THREE.PlaneGeometry(2.6,26),st2);p2.rotation.x=-Math.PI/2;p2.position.set(x,.02,z);scene.add(p2);
     rockery(x-3.5,z-7);
     rockery(x+2.5,z+9.2);
     warmLamp(x-2,z-6); warmLamp(x+2,z+6);
   } else if(a.id==='stream'){
-    ground(x,z,new THREE.MeshStandardMaterial({map:grassTex,roughness:1}),30);
     buildWater(x,z);
     for(var s2=0;s2<12;s2++){
       var rockZ=z+(Math.random()-.5)*24;
@@ -1413,8 +1405,10 @@ function buildArea(a){
     warmLamp(x+2,z-3);warmLamp(x+3,z+6);
   } else if(a.id==='tea'){
     /* 茶棚：木平台 + 四柱 + 攒尖顶 + 长案 + 陶壶茶杯 + 蒸汽 + 两枚坐垫 */
-    ground(x,z,new THREE.MeshStandardMaterial({map:woodTex,roughness:.95}),24);
-    box(16,.35,10,0x5a4a38,x,.18,z,scene);
+    var deck=box(16,.35,10,0x5a4a38,x,.18,z,scene);
+    deck.name='TeaDeck';teaFloors.push(deck);
+    teaFloors.push(box(2.8,.24,.46,0xa9a899,x,.12,z+5.23,scene));
+    teaFloors.push(box(2.8,.13,.46,0xb1b0a1,x,.065,z+5.69,scene));
     cyl(.3,.34,4.12,0x4a3b2e,x-6.5,2.06,z-3.5,scene,10);
     cyl(.3,.34,4.12,0x4a3b2e,x+6.5,2.06,z-3.5,scene,10);
     cyl(.3,.34,4.12,0x4a3b2e,x-6.5,2.06,z+3.5,scene,10);
@@ -1459,11 +1453,11 @@ function buildArea(a){
     seat1.position.set(x-2.6,.42,z+2.8);seat1.castShadow=true;scene.add(seat1);
     var seat2=new THREE.Mesh(new THREE.CylinderGeometry(.62,.64,.12,20),seatM);
     seat2.position.set(x+2.6,.42,z+2.8);seat2.castShadow=true;scene.add(seat2);
+    teaFloors.push(seat1,seat2);
     warmLamp(x-6.8,z+3.2);warmLamp(x+6.8,z+3.2);
     cycad(x-5.5,z+4.2,.9);cycad(x+5.5,z+4.2,.95);
     buildSteam(x-2.4,1.75,z);
   } else {
-    ground(x,z,new THREE.MeshStandardMaterial({map:woodTex,roughness:.95}),26);
     box(20,.4,10,0x5a4a38,x,.2,z,scene);
     for(var r2=0;r2<2;r2++){box(14,.22,.7,0x6b5843,x,1.1,z-5+r2*10,scene);cyl(.12,.14,1.0,0x4a3b2e,x-6,.55,z-5+r2*10,scene,8);cyl(.12,.14,1.0,0x4a3b2e,x+6,.55,z-5+r2*10,scene,8);}
     warmLamp(x-8,z);warmLamp(x+8,z);
@@ -1472,7 +1466,7 @@ function buildArea(a){
 }
 var bigTex=grassTex.clone();bigTex.needsUpdate=true;bigTex.repeat.set(20,20);
 var worldGround=new THREE.Mesh(new THREE.PlaneGeometry(360,360),new THREE.MeshStandardMaterial({map:bigTex,roughness:1}));
-worldGround.rotation.x=-Math.PI/2;worldGround.position.y=-.08;
+worldGround.rotation.x=-Math.PI/2;worldGround.position.y=-.008;
 worldGround.receiveShadow=true;worldGround.castShadow=false;scene.add(worldGround);
 
 /* ── 水面系统：顶点微波 + 荷叶花苞 + 锦鲤 + 涟漪（先声明，buildArea 的溪畔分支会调用） ── */
@@ -1562,16 +1556,46 @@ function spawnRipple(x,z){
   m.rotation.x=-Math.PI/2;m.rotation.z=Math.random()*Math.PI;m.position.set(x,.13,z);scene.add(m);
   ripples.push({m:m,t:performance.now()});
 }
+var teaFloors=[];
 AREAS.forEach(buildArea);
-var roadMat=M(0x85877f,{roughness:1});
-ROAD_LINKS.forEach(function(link){
-  for(var i=1;i<link.p.length;i++){
-    var a=link.p[i-1],b=link.p[i],dx=b[0]-a[0],dz=b[1]-a[1];
-    var road=new THREE.Mesh(new THREE.BoxGeometry(2.4,.055,Math.hypot(dx,dz)),roadMat);
-    road.position.set((a[0]+b[0])/2,.025,(a[1]+b[1])/2);
-    road.rotation.y=Math.atan2(dx,dz);road.receiveShadow=true;scene.add(road);
-  }
-});
+var gardenPaths=ROAD_LINKS.concat([
+  {width:3.8,p:[[0,18],[0,15.5],[0,.3]]},
+  {p:[[64,4.5],[64,-10]]},
+  {p:[[-59,4.5],[-60.2,7.4],[-61.5,9],[-63,9.5],[-64.45,9.5]]}
+]);
+(function buildGardenPaths(){
+  var vertices=[],uv=[],indices=[],segments=new Set(),joints=new Map();
+  function vertex(x,z){uv.push(x/4.8,z/4.8);vertices.push(x,.018,z);return vertices.length/3-1;}
+  // Lay the wider entrance first so a shared segment takes its full width.
+  gardenPaths.slice().sort(function(a,b){return (b.width||2.4)-(a.width||2.4);}).forEach(function(path){
+    var r=(path.width||2.4)/2;
+    path.p.forEach(function(p,i){
+      var k=p.join(',');
+      if(i>0 && i<path.p.length-1 && !joints.has(k))joints.set(k,{p:p,r:r});
+      if(!i)return;
+      var q=path.p[i-1],key=[k,q.join(',')].sort().join('/');
+      if(segments.has(key))return;
+      segments.add(key);
+      var dx=p[0]-q[0],dz=p[1]-q[1],len=Math.hypot(dx,dz),nx=-dz*r/len,nz=dx*r/len;
+      var a=vertex(q[0]+nx,q[1]+nz),b=vertex(p[0]+nx,p[1]+nz);
+      var c=vertex(p[0]-nx,p[1]-nz),d=vertex(q[0]-nx,q[1]-nz);
+      indices.push(a,b,c,a,c,d);
+    });
+  });
+  joints.forEach(function(j){
+    var x=j.p[0],z=j.p[1],center=vertex(x,z),first=vertex(x+j.r,z),last=first;
+    for(var i=1;i<=16;i++){
+      var ang=-i*Math.PI/8,next=i===16?first:vertex(x+j.r*Math.cos(ang),z+j.r*Math.sin(ang));
+      indices.push(center,last,next);last=next;
+    }
+  });
+  var geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geometry.setIndex(indices);geometry.computeVertexNormals();
+  var path=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({map:pavingTex,roughness:1}));
+  path.name='GardenPaths';path.receiveShadow=true;scene.add(path);
+})();
 /* 各区铭牌：立在行走范围外沿，正对来客（塔影坪用山门匾额） */
 areaSign(1.8,-71.5,'兰园');
 areaSign(65.2,-7.6,'竹园');
@@ -1707,18 +1731,6 @@ decal(8.2,-4.5,2.1,'#43583a','#6b5a3a');   /* 枫下苔草 */
 decal(9.5,-3.2,1.7,'#7a4526','#a2683a');   /* 枫叶落斑 */
 decal(-66.5,-59,2.6,'#43583a','#5d7a4c');  /* 茶棚周苔 */
 decal(9.8,-2.2,1.5,'#a2683a','#c98a4a');   /* 枫下落叶 */
-/* 引路踏石：庭院向东/西/南三个方向的短径 */
-function steppingStub(cx,cz,ang){
-  for(var i=0;i<7;i++){
-    var d=13+i*1.9;
-    var px=cx+Math.cos(ang)*d,pz=cz+Math.sin(ang)*d;
-    var st=box(1.15+Math.random()*.2,.09,.85+Math.random()*.25,0x9aa2a2,px,.05,pz);
-    st.rotation.y=ang+(Math.random()-.5)*.2;
-  }
-}
-steppingStub(0,0,0);
-steppingStub(0,0,Math.PI);
-steppingStub(0,0,Math.PI/2);
 /* 供桌陶碗（坐垫配色已在 cushionGrid 内轮换） */
 cyl(.26,.2,.16,0x8a6b4e,-2.2,2.42,-73.4,scene,10);
 /* 茶棚炭火；侧边竹帘和后架茶罐遮挡画墙，已移除。 */
@@ -2323,6 +2335,11 @@ var _gRay=new THREE.Raycaster(),_gDown=new THREE.Vector3(0,-1,0),_gFrom=new THRE
 function groundYAt(x,z){
   _gFrom.set(x,3,z);_gRay.set(_gFrom,_gDown);
   _gRay.camera=camera; /* Sprite.raycast 需要 camera，缺失会抛异常杀死帧循环 */
+  // The tea platform, its entrance treads and its cushions are the only raised floors here.
+  if(Math.abs(x-AREA_POS.tea[0])<=8 && Math.abs(z-AREA_POS.tea[1])<=6){
+    var teaHits=_gRay.intersectObjects(teaFloors,false);
+    if(teaHits.length)return teaHits[0].point.y;
+  }
   // Characters are separate scene roots. Exclude them before skinning any triangles.
   var groundRoots=scene.children.filter(function(root){
     var d=root.userData;return !d.isAvatar&&!d.isHorse&&!d.isCat&&root!==walkMarker&&!root.isSprite;
@@ -2344,11 +2361,14 @@ function groundYAt(x,z){
   return 0;
 }
 function sampleAvatarGround(g,d){
-  if(d.gy===undefined||Math.hypot(g.position.x-(d.gx||0),g.position.z-(d.gz||0))>.25){
-    d.gy=groundYAt(g.position.x,g.position.z);d.gx=g.position.x;d.gz=g.position.z;
+  var x=g.position.x,z=g.position.z;
+  var moved=d.gy===undefined?Infinity:Math.hypot(x-d.gx,z-d.gz);
+  var atTea=Math.abs(x-AREA_POS.tea[0])<9 && Math.abs(z-AREA_POS.tea[1])<7;
+  if(moved>(atTea?0:.25)){
+    d.gy=groundYAt(x,z);d.gx=x;d.gz=z;
   }
-  if(d.gyS===undefined)d.gyS=d.gy;
-  d.gyS+=(d.gy-d.gyS)*.25;
+  if(d.gyS===undefined||moved>2||d.gy>d.gyS)d.gyS=d.gy;
+  else d.gyS+=(d.gy-d.gyS)*.25;
 }
 /* GLB 材质钳到哑光：混元产物 metalness=1，夜晚场景无 env map 时金属面黑成一片 */
 function matteGLB(model){
@@ -2605,7 +2625,7 @@ function placeAvatar(g,v){
   }
   g.userData.pose=v.pose||'stand';
 }
-var RESIDENT_SPOTS={courtyard:[[-5,1],[5,1],[-5,6],[5,6],[-2,7],[2,7],[-8,0],[8,0]],other:[[-4,-2],[4,-2],[-4,3],[4,3],[0,4]]};
+var RESIDENT_SPOTS={courtyard:[[-5,1],[5,1],[-5,6],[5,6],[-2,7],[2,7],[-8,0],[8,0]],tea:[[-4,-2.3],[4,-2.3],[-4.3,2.5],[5.6,1.7],[.4,-2.35],[-1.5,2.1],[-6,.6]],other:[[-4,-2],[4,-2],[-4,3],[4,3],[0,4]]};
 function layoutResidents(){
   var spots=RESIDENT_SPOTS[area.id]||RESIDENT_SPOTS.other,occupied=[];
   for(var id in avatars){
@@ -3554,11 +3574,10 @@ function drawMap(cv){
   g.clearRect(0,0,320,320);
   g.fillStyle='rgba(14,26,32,.55)';roundRectPath(g,4,4,312,312,14);g.fill();
   g.strokeStyle='rgba(127,216,220,.22)';g.lineWidth=1;g.stroke();
-  g.strokeStyle='rgba(232,200,138,.3)';g.setLineDash([4,5]);g.lineWidth=1.5;
-  ROAD_LINKS.forEach(function(link){
+  g.strokeStyle='rgba(208,207,188,.55)';g.lineWidth=2;g.lineCap='round';g.lineJoin='round';
+  gardenPaths.forEach(function(link){
     g.beginPath();link.p.forEach(function(p,i){var q=mapPos({x:p[0],z:p[1]});if(i)g.lineTo(q.x,q.y);else g.moveTo(q.x,q.y);});g.stroke();
   });
-  g.setLineDash([]);
   var player=selfV&&avatars[selfV.id];
   if(player&&walkWaypoint){
     g.strokeStyle='#e8c88a';g.lineWidth=2;g.beginPath();
@@ -3834,7 +3853,6 @@ function frame(now){
   for(var id in avatars){
     var g=avatars[id],t=g.userData;
     var wasX=g.position.x,wasZ=g.position.z;
-    sampleAvatarGround(g,t);
     if(t.tx!==undefined){
       var dx=t.tx-g.position.x,dz=t.tz-g.position.z,dist=Math.hypot(dx,dz);
       var own=g===avatars[selfV&&selfV.id],walking=own&&!!walkWaypoint;
@@ -3865,6 +3883,7 @@ function frame(now){
     if(targetSit)t.travelYaw=g.rotation.y;
     var turn=(t.travelYaw===undefined?g.rotation.y:t.travelYaw)-g.rotation.y;
     g.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-moveDt*16));
+    sampleAvatarGround(g,t);
     g.position.y=t.gyS+.006;
     poseVisitor(g,dt,distance,targetSit);
     t.ring.visible=t.pose==='beads';
@@ -3872,8 +3891,9 @@ function frame(now){
   }
   residents.forEach(function(g){
     var d=g.userData,wasX=g.position.x,wasZ=g.position.z;
-    sampleAvatarGround(g,d);
     if(d.tx!==undefined){g.position.x+=(d.tx-g.position.x)*Math.min(1,dt*3);g.position.z+=(d.tz-g.position.z)*Math.min(1,dt*3);}
+    sampleAvatarGround(g,d);
+    g.position.y=d.gyS;
     var hands=0,bow=0,saluting=d.saluteTime!==undefined;
     if(saluting){
       // Cap the pose step so a slow frame cannot skip the joined palms.
@@ -3889,7 +3909,7 @@ function frame(now){
       if(saluting)d.residentPose(hands,bow);
       d.glbHolder.rotation.x=d.mv*.06;
       /* bob 只向上不穿地 + 移动转身面向前进方向 */
-      g.position.y=d.gyS+(Math.sin(now*(.002+.009*d.mv))*.5+.5)*(.016+.02*d.mv)+.008;
+      g.position.y=d.gyS+.003+(Math.sin(now*.011)*.5+.5)*.035*d.mv;
       if(d.mv>.08&&d.tx!==undefined&&Math.hypot(d.tx-g.position.x,d.tz-g.position.z)>.05){
         var rYaw=Math.atan2(d.tx-g.position.x,d.tz-g.position.z);
         var dyr=rYaw-g.rotation.y;dyr=Math.atan2(Math.sin(dyr),Math.cos(dyr));
@@ -4070,6 +4090,8 @@ function localScenePreview(){
   if(distance>=5&&distance<=24)camDist=distance;
   document.getElementById('intro').classList.add('off');document.getElementById('notice').style.display='none';updateCamera();return true;
 }
+// Raycasting uses matrixWorld, including on the first frame before the renderer updates it.
+scene.updateMatrixWorld(true);
 renderSeason();applyLang();if(!localScenePreview()){syncAvatars();connect();}requestAnimationFrame(frame);
 setTimeout(loadEntranceGate,1500);
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('/sw.js').catch(function(){});}catch(e){}}
