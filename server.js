@@ -137,7 +137,7 @@ function sampleOnline() {
   if (c > visitsToday.p[h]) visitsToday.p[h] = c;
 }
 function apiVisits() {
-  return { today: visitMetrics.publicVisits(visitsToday), days: visitsArchive.slice(-60).map(visitMetrics.publicVisits), since: '2026-11-13', feat: featCounts };
+  return { today: visitMetrics.publicVisits(visitsToday,visitDateKey()), days: visitsArchive.slice(-60).map(visitMetrics.publicVisits), since: '2026-11-13', feat: featCounts };
 }
 // 功能使用累计（v39.10，与 DO 版同构；单实例无竞写，直接 ++ 即可）
 let featCounts = {};
@@ -157,7 +157,7 @@ function saveMerit() {
     pruneLamps();
     writeJson(path.join(DATA_DIR, 'lamps.json'), lampLog);
     writeJson(path.join(DATA_DIR, 'wall.json'), { cells: Array.from(wall) });
-    writeJson(path.join(DATA_DIR, 'visits.json'), { date: visitsToday.date, h: visitsToday.h, total: visitsToday.total, u: visitsToday.u, archive: visitsArchive });
+    writeJson(path.join(DATA_DIR, 'visits.json'), { date: visitsToday.date, h: visitsToday.h, total: visitsToday.total, u: visitsToday.u, shareTracked: visitsToday.shareTracked, archive: visitsArchive });
   } catch (e) { /* best effort */ }
 }
 setInterval(saveMerit, 60000).unref();

@@ -177,9 +177,9 @@ export class Engine {
     }
     if (debug) {
       const p = await this.ctx.storage.get('persist');
-      return { today: publicVisits(this.visits), days: days.slice(-60), since: '2026-11-13', _mem: publicVisits(this.visits), _persistVisits: publicVisits(p && p.visits), _alarm: await this.ctx.storage.getAlarm(), _persistKeys: JSON.stringify(p && Object.keys(p)) };
+      return { today: publicVisits(this.visits,this.todayKey()), days: days.slice(-60), since: '2026-11-13', _mem: publicVisits(this.visits,this.todayKey()), _persistVisits: publicVisits(p && p.visits), _alarm: await this.ctx.storage.getAlarm(), _persistKeys: JSON.stringify(p && Object.keys(p)) };
     }
-    return { today: publicVisits(this.visits), days: days.slice(-60), since: '2026-11-13', feat: this.feat || {} };
+    return { today: publicVisits(this.visits,this.todayKey()), days: days.slice(-60), since: '2026-11-13', feat: this.feat || {} };
   }
   async rollVisitsArchive() {
     // 跨天归档：前一天的计数写入 storage（v:date），并清理 90 天前的旧档

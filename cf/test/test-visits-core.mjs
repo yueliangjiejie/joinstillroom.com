@@ -1,6 +1,6 @@
 /* 对抗性测试：11-13 三次回滚事故的最小复现全部固化为用例。
    运行：node cf/test/test-visits-core.mjs */
-import { emptyVisits, snapshotVisits, mergeVisits, staleDay, mergeCounts, snapshotCounts } from '../src/visits-core.js';
+import { publicVisits, emptyVisits, snapshotVisits, mergeVisits, staleDay, mergeCounts, snapshotCounts } from '../src/visits-core.js';
 
 let passed = 0, failed = 0;
 function check(name, cond) {
@@ -127,6 +127,9 @@ function check(name, cond) {
 
 {
   const a=emptyVisits('2026-11-19'), b=emptyVisits(a.date);
+  check('unmeasured archived share traffic stays unknown',publicVisits(a).shareDevices===null);
+  a.shareTracked=true;
+  check('measured day without shares reports zero',publicVisits(mergeVisits(a,b,null)).shareDevices===0);
   a.u={sameDevice:2};b.u={sameDevice:1};
   check('share attribution survives stale writers in either order',
     mergeVisits(a,b,null).u.sameDevice===2 && mergeVisits(b,a,null).u.sameDevice===2);

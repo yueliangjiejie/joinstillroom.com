@@ -4,16 +4,18 @@
 
 // One flag per device and calendar day: 1 = visited, 2 = also entered via a room share.
 export function recordDevice(visits,id,shared) {
+  visits.shareTracked=true;
   if (!id || !/^[a-zA-Z0-9-]{8,64}$/.test(id)) return;
   if (!visits.u) visits.u={};
   visits.u[id]=shared || visits.u[id]===2 ? 2 : 1;
 }
 
-export function publicVisits(visits) {
+export function publicVisits(visits,currentDate) {
   if (!visits) return visits;
-  const { u, archive, ...counts } = visits;
+  const { u, archive, shareTracked, ...counts } = visits;
   const devices=Object.values(u || {});
-  return { ...counts, devices:devices.length, shareDevices:devices.filter(flag => flag===2).length };
+  const shared=devices.filter(flag => flag===2).length;
+  return { ...counts, devices:devices.length, shareDevices:(shareTracked || shared || visits.date===currentDate) ? shared : null };
 }
 
 export function emptyVisits(date) {
@@ -39,6 +41,7 @@ export function mergeVisits(pv, cur, base) {
   r.p = (cur.p || Array(24).fill(0)).slice();
   r.c = Object.assign({}, cur.c || {});
   r.u = Object.assign({}, cur.u || {});
+  r.shareTracked=!!(cur.shareTracked || (pv?.date===cur.date && pv.shareTracked));
   if (!pv || pv.date !== cur.date) return r;
   const b = (base && base.date === cur.date) ? base : null;
   const pos = x => Math.max(0, x);
