@@ -197,6 +197,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <div id="intro"><h1 id="intro-title">__L_SITE__</h1><p id="intro-desc">__L_DESC__</p><p id="intro-sub" style="margin-bottom:22px;font-size:13px;color:#8ba9ac"></p><button class="btn" id="btn-enter">__L_ENTER__</button><a id="intro-guide" href="/guide#__L_LANG__">__L_GUIDE__</a></div>
 <script type="module">
 import * as THREE from './vendor/three.module.js';
+import {bindResident,saluteAt,saluteSeconds} from './resident-pose.mjs';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
 import { AREA_POS, AREA_ENTRY, ROAD_LINKS, AREA_BLOCK, STREAM_BRIDGE_Z, BAMBOO_STEMS, HALL_PAD_X, HALL_PAD_Z, ROUND_HALL_SCALE, ROUND_HALL_CENTER_Z, ROUND_HALL_MATS, resolveSpot, navBlocked, crowdClear, segmentClear, groundPath, routeBetween } from './nav.mjs';
 /* GLB 加载统一走静态 import 的 GLTFLoader；importGLTF() 为兼容 shim——
@@ -1445,6 +1446,30 @@ function buildArea(a){
     box(9,.18,1.6,0x6b5843,x,.95,z,scene);
     cyl(.09,.11,.75,0x4a3b2e,x-4,.55,z,scene,8);
     cyl(.09,.11,.75,0x4a3b2e,x+4,.55,z,scene,8);
+    /* Lux3D 静态器物：茶壶茶盏组（替原程序化陶壶）+ 竹茶具 + 一方石鼓凳。
+       2026-11-19：Aholo Lux3D G1-Turbo 生成，PBR 材质，均验收无文字/佛像/日式元素。
+       加载失败时保留下方程序化陶壶/坐垫作为兜底，不影响场景可用。 */
+    var luxTargets=[
+      {url:'/assets/models/lux-tea-set.glb',   at:[x-2.4,1.04,z],   h:.62, rot:0},
+      {url:'/assets/models/lux-bamboo-tea.glb',at:[x+2.45,1.06,z],  h:.5,  rot:0},
+      {url:'/assets/models/lux-stone-stool.glb',at:[x-2.6,.42,z+2.8],h:.95, rot:.35}
+    ];
+    importGLTF().then(function(mod){
+      var loader=new mod.GLTFLoader();
+      luxTargets.forEach(function(t){
+        loader.load(t.url,function(gltf){
+          var m=gltf.scene,box=new THREE.Box3().setFromObject(m);
+          var h=box.max.y-box.min.y;if(!h||!isFinite(h))return;
+          var s=t.h/h,c=box.getCenter(new THREE.Vector3());
+          m.scale.setScalar(s);
+          m.position.set(t.at[0]-c.x*s,t.at[1]-box.min.y*s,t.at[2]-c.z*s);
+          m.rotation.y=t.rot;
+          m.traverse(function(o){if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+          scene.add(m);
+          if(t.url.indexOf('tea-set')>=0){pot.visible=false;seat1.visible=false;}
+        },undefined,function(err){console.warn('Lux3D prop unavailable:',t.url,err);});
+      });
+    }).catch(function(err){console.warn('Lux3D prop loader unavailable:',err);});
     var pot=new THREE.Group();pot.position.set(x-2.4,1.34,z);scene.add(pot);
     var pbody=ball(.42,0x8a5a3c,0,0,0,pot,{roughness:.75});pbody.scale.y=.78;
     var spout=cyl(.05,.09,.5,0x8a5a3c,.42,.12,0,pot,8);spout.rotation.z=-.7;
@@ -2292,11 +2317,9 @@ function refreshLabel(g){
   if(old.material.map)old.material.map.dispose();old.material.dispose();
   d.label=makeLabel(d.resident?(d.dtype?L().disciples[d.dtype]:''):localName(d.name));g.add(d.label);
 }
-/* ── 弟子 GLB 化身（混元图生3D 多视角，各 60k 面 / ~1.7MB）：站姿替换程序几何，
-   加载失败回落程序体。程序动画兜底：走路 bob+前倾；悟空轻点作揖。
-   管线：减面 + matteGLB 哑光 + 微光（自贴图自发光 + 随身光点 + 呼吸错相位）。 ── */
+/* 师徒使用原有贴图与网格，按各自的身形绑定合掌动作。 */
 var RESIDENT_GLB={
-  wukong:{url:'/assets/models/wukong-hy.glb',scale:1.34,hip:.62,turn:0,light:0xffc890,ring:true},
+  wukong:{url:'/assets/models/wukong-hy.glb',version:'sleeves-1',scale:1.34,hip:.62,turn:0,light:0xffc890,ring:true},
   tangseng:{url:'/assets/models/tangseng-hy.glb',scale:1.34,hip:.62,turn:0,light:0xffd9a0,ring:true},
   bajie:{url:'/assets/models/bajie-hy.glb',scale:1.34,hip:.62,turn:0,light:0xffb98a,ring:true},
   shaseng:{url:'/assets/models/shaseng-hy.glb',scale:1.34,hip:.62,turn:0,light:0xa8d8c8,ring:true}
@@ -2349,8 +2372,9 @@ function attachResidentGLB(g){
   var cfg=RESIDENT_GLB[d.dtype];if(!cfg)return;
   d.glbTried=true;
   importGLTF().then(function(m){
-    new m.GLTFLoader().load(cfg.url+'?v='+RESIDENT_GLB_V,function(gltf){
+    new m.GLTFLoader().load(cfg.url+'?v='+(cfg.version||RESIDENT_GLB_V),function(gltf){
       var model=gltf.scene,holder=new THREE.Group();
+      d.residentPose=bindResident(model,d.dtype);
       matteGLB(model);
       /* 微光：自发光走自身贴图（保色不糊）+ 随身光点，强度随呼吸脉动 */
       d.glowMats=[];
@@ -2650,9 +2674,9 @@ function syncAvatars(){
     var rv={id:'resident'+i,dtype:['tangseng','wukong','bajie','shaseng'][i],name:'',color:'#a89a8a',x:[.30,.50,.70,.82][i]||.5,y:[.42,.57,.42,.57][i],pose:'beads'};
     var g=makeAvatar(rv,true);g.position.set(area.x+(rv.x-.5)*21,0,area.z+(rv.y-.5)*12-1);
     g.userData.pose='beads';residents.push(g);
-    /* 四弟子轻点回应：合十点头（bowT 驱动绕髋前倾）+ 各自音色（this=userData，含 dtype） */
+    /* 点选某一位，只由该角色回礼。 */
     var TONE={tangseng:523,wukong:660,bajie:392,shaseng:440};
-    g.userData.onClick=function(){this.bowT=performance.now();initAudio();tone(TONE[this.dtype]||660,.18,'triangle',.08);};
+    g.userData.onClick=function(){if(!startResidentSalute(this))return;initAudio();tone(TONE[this.dtype]||660,.18,'triangle',.08);};
     clickables.push(g);
     attachResidentGLB(g);
   }
@@ -3283,7 +3307,19 @@ function act(a,to,c){
   applyLang();
 }
 
-document.getElementById('btn-greet').onclick=function(){initAudio();act('greet');showBubble(selfV?selfV.id:'');tone(660,.28,'sine',.10);};
+function startResidentSalute(d){
+  if(d.saluteTime!==undefined)return false;
+  d.saluteTime=0;return true;
+}
+document.getElementById('btn-greet').onclick=function(){
+  initAudio();act('greet');showBubble(selfV?selfV.id:'');tone(660,.28,'sine',.10);
+  var player=selfV&&avatars[selfV.id],nearest=null,distance=4;
+  if(player)residents.forEach(function(g){
+    var gap=g.position.distanceTo(player.position);
+    if(g.visible&&gap<distance){distance=gap;nearest=g;}
+  });
+  if(nearest)startResidentSalute(nearest.userData);
+};
 document.getElementById('btn-sit').onclick=function(){
   initAudio();var sitting=selfV&&selfV.pose==='bow';act(sitting?'stand':'bow');tone(sitting?392:330,.5,'sine',.12);
 };
@@ -3845,13 +3881,20 @@ function frame(now){
     var d=g.userData,wasX=g.position.x,wasZ=g.position.z;
     sampleAvatarGround(g,d);
     if(d.tx!==undefined){g.position.x+=(d.tx-g.position.x)*Math.min(1,dt*3);g.position.z+=(d.tz-g.position.z)*Math.min(1,dt*3);}
+    var hands=0,bow=0,saluting=d.saluteTime!==undefined;
+    if(saluting){
+      // Cap the pose step so a slow frame cannot skip the joined palms.
+      d.saluteTime+=Math.min(moveDt,.15);
+      var gesture=saluteAt(d.saluteTime);
+      hands=gesture[0];bow=gesture[1];
+      if(d.saluteTime>=saluteSeconds)delete d.saluteTime;
+    }
     if(d.standGLB){
-      /* 悟空 GLB：站禅态。程序动画兜底：走路 bob+前倾（随位移混合），轻点作揖 1.8s 绕髋前倾 */
       var mvTgt=(Math.abs(g.position.x-wasX)+Math.abs(g.position.z-wasZ)>dt*.35)?1:0;
       d.mv=(d.mv||0)+(mvTgt-(d.mv||0))*Math.min(1,dt*7);
       d.sit=0;setAvatarPose(g,0);
-      var bowP=(now-(d.bowT||-1e9))/1800;
-      if(d.glbHolder)d.glbHolder.rotation.x=(bowP>0&&bowP<1?Math.sin(bowP*Math.PI)*.5:0)+d.mv*.06;
+      if(saluting)d.residentPose(hands,bow);
+      d.glbHolder.rotation.x=d.mv*.06;
       /* bob 只向上不穿地 + 移动转身面向前进方向 */
       g.position.y=d.gyS+(Math.sin(now*(.002+.009*d.mv))*.5+.5)*(.016+.02*d.mv)+.008;
       if(d.mv>.08&&d.tx!==undefined&&Math.hypot(d.tx-g.position.x,d.tz-g.position.z)>.05){
@@ -3868,6 +3911,10 @@ function frame(now){
       if(d.keepRing)d.ring.rotation.y+=dt*.4;
     }else{
       d.sit+=(1-d.sit)*Math.min(1,dt*6);setAvatarPose(g,d.sit);
+      d.armL.position.z=d.armR.position.z=.15*hands;
+      d.armL.rotation.set(-.48*hands,0,1.30*hands,'ZXY');
+      d.armR.rotation.set(-.48*hands,0,-1.30*hands,'ZXY');
+      d.head.rotation.x=.32*bow;
       d.ring.visible=true;d.ring.rotation.y+=dt*.4;
     }
   });
