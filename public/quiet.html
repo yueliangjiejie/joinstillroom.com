@@ -158,7 +158,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <div class="slider-row"><label id="label-outfit">装扮</label><button class="btn" id="btn-outfit" style="flex:1">装扮与改名</button></div>
 <div class="slider-row"><label id="label-stats">到访日历</label><a class="btn" id="link-stats" href="/stats?lang=zh" style="flex:1;text-align:center;text-decoration:none;display:inline-block" target="_blank" rel="noopener">查看到访日历</a></div>
 <div class="note" id="classic-note"></div>
-<div class="note" id="sound-note"></div><div class="note" id="source-note"></div>
+<div class="note" id="sound-note"></div><div class="note"><a href="https://commons.wikimedia.org/wiki/File:Meow.ogg">Meow · Dan Crosby</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a> (edited)</div><div class="note" id="source-note"></div>
 <button class="btn" style="margin-top:12px" id="btn-settings-close">关闭</button></div>
 <div id="breath-overlay" class="hidden">
 <div id="breath-phase">吸气</div>
@@ -197,9 +197,10 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <div id="intro"><h1 id="intro-title">__L_SITE__</h1><p id="intro-desc">__L_DESC__</p><p id="intro-sub" style="margin-bottom:22px;font-size:13px;color:#8ba9ac"></p><button class="btn" id="btn-enter">__L_ENTER__</button><a id="intro-guide" href="/guide#__L_LANG__">__L_GUIDE__</a></div>
 <script type="module">
 import * as THREE from './vendor/three.module.js';
+import {bindHorse,poseHorse} from './horse-pose.mjs';
 import {bindResident,saluteAt,saluteSeconds} from './resident-pose.mjs?v=relaxed-cuffs-3';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
-import { AREA_POS, AREA_ENTRY, ROAD_LINKS, AREA_BLOCK, STREAM_BRIDGE_Z, BAMBOO_STEMS, HALL_PAD_X, HALL_PAD_Z, ROUND_HALL_SCALE, ROUND_HALL_CENTER_Z, ROUND_HALL_MATS, resolveSpot, navBlocked, crowdClear, segmentClear, groundPath, routeBetween } from './nav.mjs';
+import { AREA_POS, AREA_ENTRY, ROAD_LINKS, pavedPoints, HALL_DECK_FRONT, AREA_BLOCK, STREAM_BRIDGE_Z, BAMBOO_STEMS, HALL_PAD_X, HALL_PAD_Z, ROUND_HALL_SCALE, ROUND_HALL_CENTER_Z, ROUND_HALL_MATS, resolveSpot, navBlocked, crowdClear, segmentClear, groundPath, routeBetween } from './nav.mjs';
 /* GLB 加载统一走静态 import 的 GLTFLoader；importGLTF() 为兼容 shim——
    根因 2026-11-13：本页动态 import('./vendor/loaders/GLTFLoader.js') 在浏览器中静默不 resolve
    （柱/窗/桥四处全部卡死，程序 fallback 一直兜底），静态模块图加载无此问题 */
@@ -1348,7 +1349,7 @@ function buildArea(a){
     palm(x+11,z+9,1.05,2.4);
     warmLamp(x-3.4,z-3); warmLamp(x+3.4,z-3);
   } else if(a.id==='hall'){
-    ground(x,z,new THREE.MeshStandardMaterial({map:woodTex,roughness:.95}),26);
+    ground(x,HALL_DECK_FRONT-13,new THREE.MeshStandardMaterial({map:woodTex,roughness:.95}),26);
     cushionGrid(x,z+1);
     for(var c2=0;c2<4;c2++){
       cyl(.42,.5,5.2,0x4a3b2e,x-9,2.6,z-9+c2*6,scene,10);
@@ -1558,8 +1559,8 @@ function spawnRipple(x,z){
 }
 var teaFloors=[];
 AREAS.forEach(buildArea);
-var gardenPaths=ROAD_LINKS.concat([
-  {width:3.8,p:[[0,18],[0,15.5],[0,.3]]},
+var gardenPaths=ROAD_LINKS.map(link=>({p:pavedPoints(link)})).concat([
+  {width:3.8,p:[[0,18],[0,15.5],[0,ROUND_HALL_CENTER_Z+6.8*ROUND_HALL_SCALE]]},
   {p:[[64,4.5],[64,-10]]},
   {p:[[-59,4.5],[-60.2,7.4],[-61.5,9],[-63,9.5],[-64.45,9.5]]}
 ]);
@@ -1865,27 +1866,29 @@ function attachCatGLB(g){
   hit.position.y=.24;hit.name='CatTouchTarget';hit.visible=false;g.add(hit);
   // Raycaster also tests invisible meshes. The touch target never covers the kitten visually.
 }
-var purrBuffer=null,purrBusy=false;
+var catSounds={},catVoiceBusy=false;
+function catSound(){return catState.phase==='sleep'&&catState.sleep>.8?'purr':'meow';}
 async function patCat(){
   cat.userData.twitch=performance.now();
   initAudio();
-  if(!audio||settings.effects<=0||purrBusy)return;
-  purrBusy=true;
+  if(!audio||settings.effects<=0||catVoiceBusy)return;
+  catVoiceBusy=true;
   try{
     if(audio.state==='suspended')await audio.resume();
-    if(!purrBuffer){
-      var response=await fetch('/assets/audio/cat-purr.mp3');
-      if(!response.ok)throw new Error('Purr '+response.status);
-      purrBuffer=await audio.decodeAudioData(await response.arrayBuffer());
+    var sound=catSound();
+    if(!catSounds[sound]){
+      var response=await fetch('/assets/audio/cat-'+sound+'.mp3');
+      if(!response.ok)throw new Error('Cat audio '+response.status);
+      catSounds[sound]=await audio.decodeAudioData(await response.arrayBuffer());
     }
-    if(document.hidden||settings.effects<=0||audio.state!=='running'||performance.now()-cat.userData.twitch>2000){
-      purrBusy=false;return;
+    if(sound!==catSound()||document.hidden||settings.effects<=0||audio.state!=='running'||performance.now()-cat.userData.twitch>2000){
+      catVoiceBusy=false;return;
     }
     var voice=audio.createBufferSource();
-    voice.buffer=purrBuffer;voice.connect(audioGains.effects);
-    voice.onended=function(){voice.disconnect();purrBusy=false;};
+    voice.buffer=catSounds[sound];voice.connect(audioGains.effects);
+    voice.onended=function(){voice.disconnect();catVoiceBusy=false;};
     voice.start();
-  }catch(e){purrBusy=false;}
+  }catch(e){catVoiceBusy=false;}
 }
 function poseCat(u,now,pet,age){
   var rig=u.rig,s=catState.sleep,pace=catState.pace,cycle=catState.stride*2*Math.PI;
@@ -1991,6 +1994,40 @@ function playSoftChime(){
   tone(707,.95,'sine',.026);
   tone(978,.38,'sine',.009);
 }
+/* ── 木鱼：殿内东侧，点击敲击（槌摆+笃声+act('muyu')计数上链，同伴同步看到槌摆） ── */
+var muyu=null,muyuSwingT=-9;
+function buildMuyu(x,z,rotY){
+  var g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rotY;
+  var woodM=M(0x6b4a2f,{roughness:.85});
+  var darkM=M(0x3f2a18,{roughness:.9});
+  /* 底座架 */
+  box(.52,.07,.42,0x4a3b2e,x,0.035,z,scene);
+  box(.08,.30,.36,0x3f2a18,x-.20,.17,z,scene);
+  box(.08,.30,.36,0x3f2a18,x+.20,.17,z,scene);
+  /* 木鱼身：扁球卧于架上，背开音槽，尾尖微翘 */
+  var body=new THREE.Mesh(new THREE.SphereGeometry(.20,14,10),woodM);
+  body.scale.set(1.3,.74,1.02);body.position.set(x,.33,z);body.castShadow=true;g.add(body);
+  var slit=new THREE.Mesh(new THREE.BoxGeometry(.30,.03,.05),darkM);
+  slit.position.set(x-.02,.44,z);slit.rotation.y=.1;g.add(slit);
+  var tail=new THREE.Mesh(new THREE.ConeGeometry(.07,.16,6),woodM);
+  tail.position.set(x+.30,.40,z);tail.rotation.z=-.7;g.add(tail);
+  /* 槌：斜倚鱼身侧，敲击时绕柄尾摆起 */
+  var mallet=new THREE.Group();mallet.position.set(x-.12,.52,z+.10);g.add(mallet);
+  var stick=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.44,6),M(0x8a6a3a));
+  stick.position.y=-.18;mallet.add(stick);
+  var head=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),M(0xa8805a));
+  head.position.y=-.38;mallet.add(head);
+  mallet.rotation.z=.9;
+  g.userData.isMuyu=true;g.userData.mallet=mallet;
+  g.userData.onClick=function(){muyuStrike(true);};
+  muyu=g;clickables.push(g);scene.add(g);
+}
+function muyuStrike(local){
+  muyuSwingT=performance.now();
+  if(local){initAudio();act('muyu');}
+  tone(262,.14,'triangle',.11);
+  setTimeout(function(){tone(131,.2,'sine',.06);},40);
+}
 function ringChime(local){
   chimeSwingT=performance.now();
   if(local){
@@ -2001,6 +2038,8 @@ function ringChime(local){
 }
 buildCat();cat.position.set(CAT_WAYPOINTS[0].x,0,CAT_WAYPOINTS[0].z);
 buildChime(4.0,5.55,-7.7);
+/* 木鱼：殿内东侧蒲团旁，面向入口（rotY 朝南） */
+buildMuyu(4.9,-7.6,Math.PI/2);
 
 /* ── 留灯 24h 灯阵：过去一天留过灯的人，庭院角落亮成一片 ── */
 var lampSprites=[],lampTexShared=null;
@@ -2115,7 +2154,7 @@ buildWall();
 
 /* ── 白龙马：静立陪伴，随区域换位，轻点有回应（甩尾+轻嘶） ── */
 var HORSE_SPOT={courtyard:[-7,5],hall:[0,2.4],bamboo:[0,2.4],stream:[1.6,2.4],terrace:[0,2.4],tea:[8.5,4.8]};
-var horse=null,horseSwishT=-9,horseNickerT=-9;
+var horse=null,horseSwishT=-Infinity;
 function makeHorse(){
   var g=new THREE.Group();
   var bodyMat=M(0xf4f2ec,{roughness:.9});
@@ -2160,7 +2199,7 @@ function makeHorse(){
   var label=makeLabel(L().horse);label.position.y=2.5;label.scale.set(.85,.21,1);g.add(label);
   g.userData={isHorse:true,headG:headG,tail:tailG,label:label};
   g.userData.onClick=function(){
-    horseSwishT=performance.now();horseNickerT=performance.now();initAudio();
+    horseSwishT=performance.now();initAudio();
     tone(392,.15,'triangle',.09);setTimeout(function(){tone(494,.12,'triangle',.07);},120);
   };
   clickables.push(g);
@@ -2580,8 +2619,7 @@ function poseVisitor(g,dt,distance,targetSit){
     poseLimb(d.arms[i]);
   }
 }
-/* ── 白龙马 GLB 化身（混元图生3D，60k 面 / 1.71MB）：静态网格替换程序马，
-   行走兜底 = 位移时步伐 bob + 俯仰/侧倾摇摆（四足无绑骨近似）；失败回落程序马。 ── */
+/* 白龙马：在原贴图网格上绑定颈、头、尾和四肢。 */
 var HORSE_GLB_URL='/assets/models/horse-hy.glb?v=20261114';
 var HORSE_GLB_SCALE=1.9,HORSE_GLB_TURN=0;
 function attachHorseGLB(g){
@@ -2590,8 +2628,9 @@ function attachHorseGLB(g){
   d.glbTried=true;
   importGLTF().then(function(m){
     new m.GLTFLoader().load(HORSE_GLB_URL,function(gltf){
-      g.traverse(function(o){if(o.isMesh)o.visible=false;});
       var model=gltf.scene;
+      d.rig=bindHorse(model);
+      g.traverse(function(o){if(o.isMesh)o.visible=false;});
       matteGLB(model);
       /* 微光：自发光走自身贴图 + 随身月白光点（龙气感），与悟空错相位 */
       d.glowMats=[];
@@ -3129,6 +3168,7 @@ function connect(){
       if(m.a==='incense'){showLight(m.id,m.c);if(m.to&&selfV&&m.to===selfV.id){var who=v?localName(v.name):'';showNotice(L().lampTo(who));}}
       if(m.a==='wish')placeWishTile(m.id,m.n);
       if(m.a==='bell')chimeSwingT=performance.now();
+      if(m.a==='muyu')muyuSwingT=performance.now();
     }
     else if(m.t==='chime'){
       chimeSwingT=performance.now();
@@ -3942,39 +3982,30 @@ function frame(now){
     horse.position.y=horse.userData.gyS;
     var hp=horse.userData;
     if(hp.glbReady){
-      /* GLB 行走兜底：位移时步伐 bob + 俯仰/侧倾摇摆（四足无绑骨近似） */
-      var hmvT=(Math.abs(horse.position.x-hx0)+Math.abs(horse.position.z-hz0)>dt*.3)?1:0;
-      hp.hmv=(hp.hmv||0)+(hmvT-(hp.hmv||0))*Math.min(1,dt*6);
-      if(hp.glbModel)hp.glbModel.position.y=Math.sin(now*.014)*.045*hp.hmv;
-      horse.rotation.x=Math.sin(now*.007)*.05*hp.hmv;
-      horse.rotation.z=Math.sin(now*.007+1.4)*.035*hp.hmv;
-      /* 轻点回应：轻快小跳 + 前躯微扬（代替程序马的甩尾） */
-      var nk=(now-horseNickerT)/900;
-      if(nk>0&&nk<1){
-        var nAmp=Math.sin(nk*Math.PI);
-        if(hp.glbModel)hp.glbModel.position.y+=Math.sin(nk*Math.PI*3)*.06*nAmp;
-        horse.rotation.x-=nAmp*.09;
-      }
+      var moving=Math.hypot(horse.position.x-hx0,horse.position.z-hz0)>dt*.3?1:0;
+      hp.hmv=(hp.hmv||0)+(moving-(hp.hmv||0))*Math.min(1,dt*6);
+      poseHorse(hp.rig,now/1000,hp.hmv,(now-horseSwishT)/1000);
       /* 微光呼吸：月白缓脉 */
       if(hp.glowLight)hp.glowLight.intensity=.5+.28*Math.sin(now*.0013+2.1);
       if(hp.glowMats){var hg2=.07+.05*Math.sin(now*.0013+2.1);for(var gi4=0;gi4<hp.glowMats.length;gi4++)hp.glowMats[gi4].emissiveIntensity=hg2;}
     }else{
-      horse.rotation.x=0;horse.rotation.z=0;
-    }
-    hp.headG.rotation.x=Math.sin(now*.0009)*.12+.06;
-    var sw=(now-horseSwishT)/1000;
-    if(sw<1.2){
-      hp.tail.rotation.z=Math.sin(sw*14)*.55*Math.exp(-sw*2.5);
-      hp.headG.rotation.x+=Math.sin(sw*10)*.12*Math.exp(-sw*2);
-    }else{
-      hp.tail.rotation.z=Math.sin(now*.0012)*.18;
-      hp.tail.rotation.x=Math.sin(now*.0009)*.06;
+      var sw=(now-horseSwishT)/1000;
+      hp.headG.rotation.x=Math.sin(now*.0009)*.12+.06;
+      hp.tail.rotation.z=sw<1.2?Math.sin(sw*14)*.55*Math.exp(-sw*2.5):Math.sin(now*.0012)*.18;
     }
   }
   var cel=(now-chimeSwingT)/1000;
   if(chime&&cel<3){
     chime.rotation.x=Math.sin(cel*9)*.35*Math.exp(-cel*1.8);
     chime.rotation.z=Math.cos(cel*7.3)*.28*Math.exp(-cel*1.8);
+  }
+  /* 木鱼槌：敲击后绕柄尾摆起回落（单摆衰减），静止斜倚 */
+  if(muyu&&muyu.userData.mallet){
+    var mel=(now-muyuSwingT)/1000;
+    if(mel<1.4){
+      muyu.userData.mallet.rotation.z=.9-Math.sin(mel*11)*.5*Math.exp(-mel*2.2);
+      muyu.userData.mallet.rotation.x=Math.sin(mel*11)*.22*Math.exp(-mel*2.2);
+    }
   }
   for(var lf=0;lf<lampSprites.length;lf++){lampSprites[lf].material.opacity=.5+.25*Math.sin(now*.0012+lf);}
   /* 秋季落叶：飘落+旋转+落地重生，非秋季淡出 */
