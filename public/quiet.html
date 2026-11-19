@@ -333,7 +333,7 @@ var LANGS = {
     greet:'致意', sit:'静坐', standUp:'起身', stopWalk:'停止行走', enterHall:'入殿', leaveHall:'回前院', allMatsUsed:'殿内坐垫已满，先在前院坐坐', breath:'呼吸', lamp:'留灯', chime:'轻音', release:'放下', photo:'留影',
     mapTitle:'去哪里坐坐', peopleTitle:'此刻在场', roomsTitle:'安静的几间', settingsTitle:'设置',
     ambient:'环境音（默认关）', rain:'雨声（默认关）', effects:'提示音', chimeSw:'整点轻音（默认关）', language:'界面语言',
-    soundNote:'为了安静，声音默认关闭。想要环境音，把上面的滑杆从 0 往右移即可。',
+    soundNote:'环境音和雨声默认关闭。想安静地互动，可将提示音调到 0。',
     sendRelease:'让它散去', writeRelease:'写下心事，让它慢慢散去…',
     lampPickTitle:'留一盏什么颜色的灯', releaseOr:'或者挑一句，留一块牌子在这里，在场的人都看得见',
     wishPhrases:['会过去的','先深呼吸','明天再想','已经很好了','慢慢来','没关系的','吃顿好的','早点睡'],
@@ -387,7 +387,7 @@ var LANGS = {
     greet:'Greet', sit:'Settle', standUp:'Stand up', stopWalk:'Stop walking', enterHall:'Enter hall', leaveHall:'Courtyard', allMatsUsed:'The hall mats are occupied. Rest in the courtyard for now.', breath:'Breathe', lamp:'Leave a light', chime:'Soft chime', release:'Let go', photo:'Photo',
     mapTitle:'Where to sit', peopleTitle:'Here right now', roomsTitle:'Quiet rooms', settingsTitle:'Settings',
     ambient:'Ambient (off by default)', rain:'Rain (off by default)', effects:'Effects', chimeSw:'Hourly chime (off)', language:'Language',
-    soundNote:'All sound is off by default, for the sake of quiet. To hear ambience, move the sliders above from 0.',
+    soundNote:'Ambience and rain start muted. Set Effects to 0 for silent interactions.',
     sendRelease:'Let it go', writeRelease:'Write it down, then let it drift away…',
     lampPickTitle:'Pick a color for your light', releaseOr:'Or pick a line and leave it here, visible to everyone present',
     wishPhrases:['This will pass','Breathe first','Tomorrow is another day','This is enough','Slowly is fine','It is okay','Eat something warm','Sleep early'],
@@ -441,7 +441,7 @@ var LANGS = {
     greet:'인사', sit:'앉기', standUp:'일어나기', stopWalk:'걷기 멈추기', enterHall:'법당으로', leaveHall:'앞마당', allMatsUsed:'법당의 방석이 모두 찼어요. 앞마당에서 쉬어가세요.', breath:'호흡', lamp:'등불 남기기', chime:'작은 소리', release:'놓아보내기', photo:'사진',
     mapTitle:'어디에 앉을까요', peopleTitle:'지금 함께 있는 사람', roomsTitle:'조용한 방들', settingsTitle:'설정',
     ambient:'배경음 (기본 꺼짐)', rain:'빗소리 (기본 꺼짐)', effects:'효과음', chimeSw:'정시 소리 (꺼짐)', language:'언어',
-    soundNote:'소리는 기본으로 꺼져 있어요. 환경음을 원하면 위 슬라이더를 0에서 옆으로 옮기세요.',
+    soundNote:'배경음과 빗소리는 처음에 꺼져 있어요. 조용히 이용하려면 효과음을 0으로 맞춰 주세요.',
     sendRelease:'흩어지게 하기', writeRelease:'마음을 적고, 천천히 흩어지게 하세요…',
     lampPickTitle:'등불 색을 고르세요', releaseOr:'또는 한마디를 골라 이곳에 남겨 주세요. 함께 있는 사람에게 보여요',
     wishPhrases:['지나갈 거예요','숨을 고르고','내일 생각은 내일에','이 정도면 충분해요','천천히 해도 괜찮아요','괜찮아요','따뜻한 거 먹기','일찍 자기'],
@@ -636,7 +636,7 @@ var ws=null, backoff=1, pingTimer=null, reconnectTimer=null, hiddenAt=0;
 var presenceReady=false,roomRows=null,roomsLoading=false;
 var breathOpen=false, audio=null, audioGains={}, bubbles=[], lights=[];
 var brState={params:[4,4,4,4],phase:0,phaseT:0,env:0,cycle:0,elapsed:0};
-/* 声音默认全静：安静产品不主动发声，用户在设置里自行开启（ambient/rain 滑杆，chime 定时轻音） */
+/* 环境音、雨声与定时轻音默认关闭，交互提示音单独调节。 */
 var settings={ambient:0,rain:0,effects:0.5,chime:false};
 try{var ss=JSON.parse(localStorage.getItem('stillroom-settings')||'null'); if(ss)for(var k in settings)if(typeof ss[k]==='number'||typeof ss[k]==='boolean')settings[k]=ss[k];}catch(e){}
 function saveSettings(){try{localStorage.setItem('stillroom-settings',JSON.stringify(settings))}catch(e){}}
@@ -1853,18 +1853,27 @@ function attachCatGLB(g){
   hit.position.y=.24;hit.name='CatTouchTarget';hit.visible=false;g.add(hit);
   // Raycaster also tests invisible meshes. The touch target never covers the kitten visually.
 }
-function patCat(){
-  initAudio();cat.userData.twitch=performance.now();
-  if(!audio||settings.effects<=0)return;
-  var now=audio.currentTime,voice=audio.createOscillator(),filter=audio.createBiquadFilter(),gain=audio.createGain();
-  voice.type='sawtooth';voice.frequency.value=31;filter.type='lowpass';filter.frequency.value=230;
-  gain.gain.setValueAtTime(0,now);
-  [0,.25].forEach(function(offset){
-    gain.gain.linearRampToValueAtTime(.11,now+offset+.055);
-    gain.gain.linearRampToValueAtTime(0,now+offset+.23);
-  });
-  voice.connect(filter);filter.connect(gain);gain.connect(audioGains.effects);
-  voice.start(now);voice.stop(now+.5);
+var purrBuffer=null,purrBusy=false;
+async function patCat(){
+  cat.userData.twitch=performance.now();
+  initAudio();
+  if(!audio||settings.effects<=0||purrBusy)return;
+  purrBusy=true;
+  try{
+    if(audio.state==='suspended')await audio.resume();
+    if(!purrBuffer){
+      var response=await fetch('/assets/audio/cat-purr.mp3');
+      if(!response.ok)throw new Error('Purr '+response.status);
+      purrBuffer=await audio.decodeAudioData(await response.arrayBuffer());
+    }
+    if(document.hidden||settings.effects<=0||audio.state!=='running'||performance.now()-cat.userData.twitch>2000){
+      purrBusy=false;return;
+    }
+    var voice=audio.createBufferSource();
+    voice.buffer=purrBuffer;voice.connect(audioGains.effects);
+    voice.onended=function(){voice.disconnect();purrBusy=false;};
+    voice.start();
+  }catch(e){purrBusy=false;}
 }
 function poseCat(u,now,pet,age){
   var rig=u.rig,s=catState.sleep,pace=catState.pace,cycle=catState.stride*2*Math.PI;
@@ -1961,12 +1970,21 @@ function buildChime(x,y,z){
   clickables.push(g);
   chime=g;return g;
 }
+var nextChimeAt=0;
+function playSoftChime(){
+  if(!audio||settings.effects<=0||audio.currentTime<nextChimeAt)return;
+  nextChimeAt=audio.currentTime+2.4;
+  // One strike: the upper partial disappears first, leaving a warm tail.
+  tone(349,2.4,'sine',.09);
+  tone(707,.95,'sine',.026);
+  tone(978,.38,'sine',.009);
+}
 function ringChime(local){
   chimeSwingT=performance.now();
   if(local){
     initAudio();
     act('bell');
-    for(var i=0;i<3;i++)setTimeout(function(){tone(587,1.1,'sine',.14)},i*420);
+    playSoftChime();
   }
 }
 buildCat();cat.position.set(CAT_WAYPOINTS[0].x,0,CAT_WAYPOINTS[0].z);
@@ -3027,9 +3045,9 @@ function tone(freq,dur,type,vol){
   var o=audio.createOscillator(),g=audio.createGain();
   o.type=type||'sine';o.frequency.value=freq;
   g.gain.setValueAtTime(0,audio.currentTime);
-  g.gain.linearRampToValueAtTime((vol||.18)*settings.effects,audio.currentTime+.015);
+  g.gain.linearRampToValueAtTime(vol||.18,audio.currentTime+.015);
   g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+(dur||.5));
-  o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+(dur||.5)+.02);
+  o.connect(g);g.connect(audioGains.effects);o.start();o.stop(audio.currentTime+(dur||.5)+.02);
 }
 document.addEventListener('pointerdown',initAudio,{once:true});
 
@@ -3094,7 +3112,7 @@ function connect(){
     }
     else if(m.t==='chime'){
       chimeSwingT=performance.now();
-      if(settings.chime){for(var ci=0;ci<3;ci++)setTimeout(function(){tone(587,1.1,'sine',.14)},ci*420);}
+      if(settings.chime)playSoftChime();
     }
     else if(m.t==='paint'){wallSetCell(m.x,m.y,m.c);}
     else if(m.t==='wallmile'){showNotice(L().wallMile(m.n),3000);tone(784,.5,'sine',.12);setTimeout(function(){tone(1046,.7,'sine',.1);},260);}
