@@ -45,6 +45,21 @@ for(const kind of ['tangseng','wukong','bajie','shaseng']){
         if(rest[i].y<fixedBelow && geometry.attributes._sleeve.getX(i)===0)
           assert(posed[i].distanceTo(rest[i])<.00001,kind+' belt, robe or legs pulled by the hands');
       }
+      if(step===0 && kind!=='wukong'){
+        const sleeve=geometry.attributes._sleeve, palm=geometry.attributes._palm;
+        for(const side of [-1,1]){
+          const ids=posed.map((_,i)=>i).filter(i=>side*rest[i].x>0);
+          const fingers=ids.filter(i=>palm.getX(i)===1 && sleeve.getX(i)===1);
+          const tip=Math.min(...fingers.map(i=>posed[i].y));
+          const hem=ids.filter(i=>palm.getX(i)<.08 && sleeve.getX(i)>.85);
+          assert(hem.length && fingers.length && Math.min(...hem.map(i=>posed[i].y))-tip>.04,kind+' fingers hidden by idle cuff');
+          const atTip=i=>posed[i].y>=tip && posed[i].y<tip+.05;
+          const robe=ids.filter(i=>atTip(i) && sleeve.getX(i)<.04);
+          const innerFinger=Math.min(...fingers.filter(atTip).map(i=>side*posed[i].x));
+          assert(robe.length && innerFinger-Math.max(...robe.map(i=>side*posed[i].x))>.04,
+            kind+' idle fingers overlap the robe in front view');
+        }
+      }
       for(let j=0;j<indices.length;j+=3)for(let k=0;k<3;k++){
         const a=indices[j+k],b=indices[j+(k+1)%3];
         const extra=posed[a].distanceTo(posed[b])-rest[a].distanceTo(rest[b]);
