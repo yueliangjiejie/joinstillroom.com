@@ -3,7 +3,7 @@ import { Bone, Matrix4, Quaternion, Skeleton, SkinnedMesh, Sphere, Uint8BufferAt
 
 const patterns = {
   // Shoulder, elbow, wrist, resting wrist, praying wrist.
-  tangseng: [[.126,.649,-.009],[.248,.571,.013],[.356,.552,.042],[.202,.433,.074],[.020,.572,.158]],
+  tangseng: [[.126,.649,-.009],[.248,.571,.013],[.356,.552,.042],[.206,.461,.118],[.020,.572,.158]],
   bajie:    [[.188,.667,-.041],[.320,.635,-.045],[.452,.623,-.022],[.289,.438,.068],[.013,.618,.172]],
   shaseng:  [[.162,.690,-.042],[.311,.657,-.047],[.439,.645,-.023],[.246,.446,.062],[.020,.619,.183]],
   wukong:   [[.092,.587,-.002],[.146,.503,.009],[.191,.413,.024],[.191,.413,.024],[.012,.508,.151]]
@@ -65,25 +65,23 @@ export function bindResident(model,kind) {
       pray:armPose(s,e,w,pray,side,true,monkey)};
   });
 
-  const pos=geometry.attributes.position, sleeve=geometry.attributes._sleeve, ids=new Uint8Array(pos.count*4);
+  const pos=geometry.attributes.position, sleeve=geometry.attributes._sleeve, palmMask=geometry.attributes._palm, ids=new Uint8Array(pos.count*4);
   const weights=new Uint8Array(pos.count*4), p=new Vector3();
   for(let i=0;i<pos.count;i++){
     p.fromBufferAttribute(pos,i).applyMatrix4(bind);
     const x=Math.abs(p.x), y=p.y, side=p.x<0?0:1, arm=arms[side].bones;
-    // The long hanging sleeves extend well below their elbows. Keep faces, ears,
-    // robe skirts and the monkey's tail on the trunk even at the same lateral X.
-    let limb;
-    if(monkey)limb=sleeve.getX(i);
-    else limb=smooth(config[0][0]-.040,config[0][0]+.052,x)
-      *smooth(kind==='tangseng'?.206:.33,kind==='tangseng'?.25:.40,y)
-      *(1-smooth(config[0][1]+.057,config[0][1]+.103,y));
+    const limb=sleeve.getX(i);
     const along=monkey?(.587-y)/.174:(x-config[0][0])/(config[2][0]-config[0][0]);
-    const elbow=smooth(.31,.65,along), hand=monkey?smooth(.78,1.21,along):smooth(.91,1.10,along);
+    // The lower edge of Tang's broad sleeve hangs from the forearm as one
+    // piece. Blending it across a narrow elbow hinge tears the hanging fabric.
+    const wristY=config[2][1];
+    const elbow=kind==='tangseng'?1-(1-smooth(.12,.74,along))*smooth(wristY-.20,wristY,y):smooth(.31,.65,along);
+
     // Only the exposed hand follows wrist rotation. The open cuff continues to hang.
-    const palm=monkey?hand:hand*smooth(config[2][1]-.098,config[2][1]-.047,y);
+    const palm=monkey?smooth(.78,1.21,along):palmMask.getX(i);
     const trunk=smooth(.31,.49,y);
     const base=i*4, body=Math.round(255*(1-limb)), feet=Math.round(body*(1-trunk));
-    const atWrist=along>.72, proximal=atWrist?1-palm:1-elbow;
+    const atWrist=along>(monkey?.72:.76), proximal=atWrist?1-palm:1-elbow;
     const first=Math.round((255-body)*proximal);
     ids[base]=root.index;ids[base+1]=torso.index;
     ids[base+2]=arm[atWrist?1:0].index;ids[base+3]=arm[atWrist?2:1].index;

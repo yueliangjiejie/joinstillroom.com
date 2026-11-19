@@ -19,6 +19,18 @@ self.addEventListener('activate', function (e) {
       .then(function (ks) {
         return Promise.all(ks.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
       })
+      .then(function () {
+        // Remove retired tea props, including versioned copies, without flushing the scene cache.
+        return caches.open(CACHE).then(function (cache) {
+          var retired=['tea-set','bamboo-tea','stone-stool'].map(function (name) {
+            return cache.delete('/assets/models/lux-' + name + '.glb', {ignoreSearch:true});
+          });
+          ['tangseng','bajie','shaseng'].forEach(function (name) {
+            retired.push(cache.delete('/assets/models/' + name + '-hy.glb?v=20261115b'));
+          });
+          return Promise.all(retired);
+        });
+      })
       .then(function () { return self.clients.claim(); })
   );
 });
@@ -31,6 +43,7 @@ self.addEventListener('fetch', function (e) {
     u.pathname.indexOf('/vendor/loaders/') === 0 ||
     u.pathname.indexOf('/assets/models/') === 0 ||
     u.pathname === '/icon-192.png' || u.pathname === '/icon-512.png' || u.pathname === '/og.png';
+  if (/^\/assets\/models\/lux-(tea-set|bamboo-tea|stone-stool)\.glb$/.test(u.pathname)) return;
   if (!cacheable) return; /* 其余请求走网络，不拦截 */
   e.respondWith(
     caches.match(e.request).then(function (hit) {

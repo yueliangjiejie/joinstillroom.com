@@ -197,7 +197,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <div id="intro"><h1 id="intro-title">__L_SITE__</h1><p id="intro-desc">__L_DESC__</p><p id="intro-sub" style="margin-bottom:22px;font-size:13px;color:#8ba9ac"></p><button class="btn" id="btn-enter">__L_ENTER__</button><a id="intro-guide" href="/guide#__L_LANG__">__L_GUIDE__</a></div>
 <script type="module">
 import * as THREE from './vendor/three.module.js';
-import {bindResident,saluteAt,saluteSeconds} from './resident-pose.mjs';
+import {bindResident,saluteAt,saluteSeconds} from './resident-pose.mjs?v=long-sleeves-2';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
 import { AREA_POS, AREA_ENTRY, ROAD_LINKS, AREA_BLOCK, STREAM_BRIDGE_Z, BAMBOO_STEMS, HALL_PAD_X, HALL_PAD_Z, ROUND_HALL_SCALE, ROUND_HALL_CENTER_Z, ROUND_HALL_MATS, resolveSpot, navBlocked, crowdClear, segmentClear, groundPath, routeBetween } from './nav.mjs';
 /* GLB 加载统一走静态 import 的 GLTFLoader；importGLTF() 为兼容 shim——
@@ -1446,30 +1446,6 @@ function buildArea(a){
     box(9,.18,1.6,0x6b5843,x,.95,z,scene);
     cyl(.09,.11,.75,0x4a3b2e,x-4,.55,z,scene,8);
     cyl(.09,.11,.75,0x4a3b2e,x+4,.55,z,scene,8);
-    /* Lux3D 静态器物：茶壶茶盏组（替原程序化陶壶）+ 竹茶具 + 一方石鼓凳。
-       2026-11-19：Aholo Lux3D G1-Turbo 生成，PBR 材质，均验收无文字/佛像/日式元素。
-       加载失败时保留下方程序化陶壶/坐垫作为兜底，不影响场景可用。 */
-    var luxTargets=[
-      {url:'/assets/models/lux-tea-set.glb',   at:[x-2.4,1.04,z],   h:.62, rot:0},
-      {url:'/assets/models/lux-bamboo-tea.glb',at:[x+2.45,1.06,z],  h:.5,  rot:0},
-      {url:'/assets/models/lux-stone-stool.glb',at:[x-2.6,.42,z+2.8],h:.95, rot:.35}
-    ];
-    importGLTF().then(function(mod){
-      var loader=new mod.GLTFLoader();
-      luxTargets.forEach(function(t){
-        loader.load(t.url,function(gltf){
-          var m=gltf.scene,box=new THREE.Box3().setFromObject(m);
-          var h=box.max.y-box.min.y;if(!h||!isFinite(h))return;
-          var s=t.h/h,c=box.getCenter(new THREE.Vector3());
-          m.scale.setScalar(s);
-          m.position.set(t.at[0]-c.x*s,t.at[1]-box.min.y*s,t.at[2]-c.z*s);
-          m.rotation.y=t.rot;
-          m.traverse(function(o){if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
-          scene.add(m);
-          if(t.url.indexOf('tea-set')>=0){pot.visible=false;seat1.visible=false;}
-        },undefined,function(err){console.warn('Lux3D prop unavailable:',t.url,err);});
-      });
-    }).catch(function(err){console.warn('Lux3D prop loader unavailable:',err);});
     var pot=new THREE.Group();pot.position.set(x-2.4,1.34,z);scene.add(pot);
     var pbody=ball(.42,0x8a5a3c,0,0,0,pot,{roughness:.75});pbody.scale.y=.78;
     var spout=cyl(.05,.09,.5,0x8a5a3c,.42,.12,0,pot,8);spout.rotation.z=-.7;
@@ -2320,11 +2296,10 @@ function refreshLabel(g){
 /* 师徒使用原有贴图与网格，按各自的身形绑定合掌动作。 */
 var RESIDENT_GLB={
   wukong:{url:'/assets/models/wukong-hy.glb',version:'sleeves-1',scale:1.34,hip:.62,turn:0,light:0xffc890,ring:true},
-  tangseng:{url:'/assets/models/tangseng-hy.glb',scale:1.34,hip:.62,turn:0,light:0xffd9a0,ring:true},
-  bajie:{url:'/assets/models/bajie-hy.glb',scale:1.34,hip:.62,turn:0,light:0xffb98a,ring:true},
-  shaseng:{url:'/assets/models/shaseng-hy.glb',scale:1.34,hip:.62,turn:0,light:0xa8d8c8,ring:true}
+  tangseng:{url:'/assets/models/tangseng-hy.glb',version:'sleeves-2',scale:1.34,hip:.62,turn:0,light:0xffd9a0,ring:true},
+  bajie:{url:'/assets/models/bajie-hy.glb',version:'sleeves-2',scale:1.34,hip:.62,turn:0,light:0xffb98a,ring:true},
+  shaseng:{url:'/assets/models/shaseng-hy.glb',version:'sleeves-2',scale:1.34,hip:.62,turn:0,light:0xa8d8c8,ring:true}
 };
-var RESIDENT_GLB_V='20261115b';
 /* 脚下取最高的朝上表面；石桥台阶可高于普通地面的 1 米上限。 */
 var _gRay=new THREE.Raycaster(),_gDown=new THREE.Vector3(0,-1,0),_gFrom=new THREE.Vector3();
 function groundYAt(x,z){
@@ -2372,7 +2347,7 @@ function attachResidentGLB(g){
   var cfg=RESIDENT_GLB[d.dtype];if(!cfg)return;
   d.glbTried=true;
   importGLTF().then(function(m){
-    new m.GLTFLoader().load(cfg.url+'?v='+(cfg.version||RESIDENT_GLB_V),function(gltf){
+    new m.GLTFLoader().load(cfg.url+'?v='+cfg.version,function(gltf){
       var model=gltf.scene,holder=new THREE.Group();
       d.residentPose=bindResident(model,d.dtype);
       matteGLB(model);

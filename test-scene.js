@@ -111,6 +111,11 @@ for(const [a,b] of [[[-75,9.5],[-63,9.5]],[[-63,9.5],[-75,9.5]]]){
 }
 for(const z of [8.5,10.5])assert(nav.navBlocked(-69,z),'visitor can walk through a bridge rail');
 
+for(const file of ['lux-tea-set.glb','lux-bamboo-tea.glb','lux-stone-stool.glb']){
+  assert(!html.includes(file) && !fs.existsSync(require('path').join(__dirname,'public/assets/models',file)),
+    'retired tea prop is still in the release: '+file);
+}
+
 // The roof must cover the entire 15.4 × 9.4 m tea platform, not just look closed from one camera angle.
 const roof = match(/teaRoofGeo\.setAttribute\('position',new THREE\.Float32BufferAttribute\(\[([\s\S]*?)\],3\)\)/, 'tea roof vertices');
 const indices = match(/teaRoofGeo\.setIndex\(\[([\s\S]*?)\]\)/, 'tea roof faces');

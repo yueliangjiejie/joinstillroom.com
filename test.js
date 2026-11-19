@@ -41,6 +41,9 @@ function wsConnect(port, room, inst) {
     if (inst !== undefined) params.push('inst=' + inst);
     if (params.length) url += '?' + params.join('&');
     const ws = new WebSocket(url);
+    // The upgrade and welcome frame can arrive in one network read.
+    ws.captureWelcome = data => { ws.earlyWelcome = data; };
+    ws.once('message', ws.captureWelcome);
     ws.on('open', () => resolve(ws));
     ws.on('error', reject);
     setTimeout(() => reject(new Error('timeout')), 5000);
@@ -48,6 +51,15 @@ function wsConnect(port, room, inst) {
 }
 
 function wsMessage(ws, timeout) {
+  if (ws.captureWelcome) {
+    ws.off('message', ws.captureWelcome);
+    delete ws.captureWelcome;
+    if (ws.earlyWelcome) {
+      const message = JSON.parse(ws.earlyWelcome.toString());
+      delete ws.earlyWelcome;
+      return Promise.resolve(message);
+    }
+  }
   return new Promise((resolve, reject) => {
     const handler = (data) => {
       ws.off('message', handler);
@@ -141,6 +153,7 @@ async function main() {
     check('A welcome self has id', welcomeA.self && welcomeA.self.id && welcomeA.self.id.startsWith('v'));
     check('A welcome peers empty', Array.isArray(welcomeA.peers) && welcomeA.peers.length === 0);
 
+    const joiningB = wsWaitType(A, 'join');
     const B = await wsConnect(port1, 'lotus', 0);
     const welcomeB = await wsMessage(B);
     check('B welcome type', welcomeB.t === 'welcome');
@@ -148,7 +161,7 @@ async function main() {
     check('B welcome peer is A', welcomeB.peers[0].id === welcomeA.self.id);
 
     // A gets join for B
-    const joinB = await wsMessage(A);
+    const joinB = await joiningB;
     check('A gets join', joinB.t === 'join');
     check('A join peer is B', joinB.peer && joinB.peer.id === welcomeB.self.id);
 
@@ -359,8 +372,9 @@ async function main() {
 
     // B leaves and A gets leave
     console.log('\n--- B leaves ---');
+    const leavingB = wsWaitType(A, 'leave', 3000);
     await wsClose(B);
-    const leaveA = await wsMessage(A, 3000);
+    const leaveA = await leavingB;
     check('A gets leave for B', leaveA.t === 'leave' && leaveA.id === welcomeB.self.id);
 
     // C leaves, inst 0 has 1, inst 1 has 2, F joins inst 1
@@ -666,6 +680,7 @@ async function main() {
     srv1.kill();
 
   } catch (err) {
+    check('integration suite completed', false);
     console.error('Test error:', err);
     srv1.kill();
     try { srv2.kill(); } catch {}

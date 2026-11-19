@@ -19,7 +19,8 @@ for(const kind of ['tangseng','wukong','bajie','shaseng']){
     return new BufferAttribute(data,dim,!!a.normalized);
   }
   geometry.setAttribute('position',attribute(primitive.attributes.POSITION,3));
-  if(kind==='wukong')geometry.setAttribute('_sleeve',attribute(primitive.attributes._SLEEVE,1));
+  if(kind!=='wukong')geometry.setAttribute('_palm',attribute(primitive.attributes._PALM,1));
+  geometry.setAttribute('_sleeve',attribute(primitive.attributes._SLEEVE,1));
   const source=new Mesh(geometry),node=gltf.nodes[0],model=new Group();
   source.position.fromArray(node.translation);source.quaternion.fromArray(node.rotation);source.scale.fromArray(node.scale);model.add(source);
   const pose=bindResident(model,kind),mesh=model.getObjectByName(kind);
@@ -31,26 +32,27 @@ for(const kind of ['tangseng','wukong','bajie','shaseng']){
   assert(model.getObjectByName('Chest').rotation.x>.3);
   pose(...saluteAt(saluteSeconds));model.updateMatrixWorld(true);
   assert(Math.abs(palmSpan()-idle)<1e-5);
-  if(kind==='wukong'){
+  {
     const pos=geometry.attributes.position,rest=Array.from({length:pos.count},(_,i)=>new Vector3().fromBufferAttribute(pos,i).applyMatrix4(source.matrix));
     const indices=attribute(primitive.indices,1).array;
     const posed=rest.map(()=>new Vector3());
+    const fixedBelow={tangseng:.40,wukong:.445,bajie:.48,shaseng:.535}[kind];
     let maxExtra=0;
     for(let step=0;step<=12;step++){
       pose(step/12,0);model.updateMatrixWorld(true);
       for(let i=0;i<pos.count;i++){
         mesh.getVertexPosition(i,posed[i]);
-        if(rest[i].y<.445 && geometry.attributes._sleeve.getX(i)===0)
-          assert(posed[i].distanceTo(rest[i])<.00001,'belt, tail or legs pulled by the hands');
+        if(rest[i].y<fixedBelow && geometry.attributes._sleeve.getX(i)===0)
+          assert(posed[i].distanceTo(rest[i])<.00001,kind+' belt, robe or legs pulled by the hands');
       }
       for(let j=0;j<indices.length;j+=3)for(let k=0;k<3;k++){
         const a=indices[j+k],b=indices[j+(k+1)%3];
-        if(rest[a].y>.62 || rest[a].y<.26)continue;
         const extra=posed[a].distanceTo(posed[b])-rest[a].distanceTo(rest[b]);
         maxExtra=Math.max(maxExtra,extra);
       }
+      if(step===0)assert(maxExtra<.04,kind+' standing garment stretched by '+maxExtra+' m');
     }
-    assert(maxExtra<.04,'Wukong hand or belt triangle stretched by '+maxExtra+' m');
+    assert(maxExtra<(kind==='tangseng'?.07:.045),kind+' salute garment stretched by '+maxExtra+' m');
   }
 }
-console.log('PASS: four residents salute and release; Wukong hands and robe pass the deformation check');
+console.log('PASS: four residents salute and release; standing robes and moving sleeves pass for all four');
