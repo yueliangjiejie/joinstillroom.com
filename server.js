@@ -701,7 +701,7 @@ const server = http.createServer((req, res) => {
   } else if (u.pathname === '/favicon.ico' && req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' });
     res.end(icon192);
-  } else if (['/nav.mjs','/resident-pose.mjs'].includes(u.pathname) && req.method === 'GET') {
+  } else if (['/nav.mjs','/resident-pose.mjs','/horse-pose.mjs'].includes(u.pathname) && req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
     res.end(fs.readFileSync(path.join(__dirname, 'public', u.pathname.slice(1))));
   } else if (u.pathname === '/vendor/three.module.js' && req.method === 'GET') {

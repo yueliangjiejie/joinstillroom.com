@@ -9,16 +9,21 @@ export const AREA_ENTRY = {
 };
 // Shared junctions keep the map route and the visible forks on the same centreline.
 const courtApproach = [[0,15.5],[0,18]];
-const hallApproach = [[0,-59.5],[0,-51]];
-const teaApproach = [[-64,-59.5],[-64,-55],[-63.7,-53.2],[-62.8,-51.8],[-61.1,-51],[-59,-51]];
+export const HALL_DECK_FRONT = -51.5;
+const hallApproach = [AREA_ENTRY.hall,[0,HALL_DECK_FRONT],[0,-48]];
+const teaApproach = [AREA_ENTRY.tea,[-64,-58.08],[-64,-55],[-63.7,-53.2],[-62.8,-51.8],[-61.1,-51],[-59,-51]];
 export const ROAD_LINKS = [
-  { a: 'courtyard', b: 'hall', p: [...courtApproach,[-12,18],[-14,17.4],[-15,15.6],[-15,-42],[-14.5,-44],[-13,-45.6],[-5,-50.2],[-2.5,-51],...hallApproach.slice().reverse()] },
+  { a: 'courtyard', b: 'hall', p: [...courtApproach,[-12,18],[-14,17.4],[-15,15.6],[-15,-42],[-14.5,-44],[-13,-45.6],[-5,-47.6],[-2.5,-48],...hallApproach.slice().reverse()] },
   { a: 'courtyard', b: 'bamboo', p: [...courtApproach,[10,18],[31,16],[45,16],[61,18],[63,17.2],[64,15],[64,4.5]] },
   { a: 'courtyard', b: 'stream', p: [...courtApproach,[-12,18],[-32,19.5],[-56,18],[-58,17.2],[-59,15],[-59,4.5]] },
-  { a: 'courtyard', b: 'terrace', p: [...courtApproach,[10,18],[11.5,31],[10,46],[10,62.5]] },
+  { a: 'courtyard', b: 'terrace', p: [...courtApproach,[10,18],[11.5,31],[12,46],[12,62.5],AREA_ENTRY.terrace] },
   { a: 'stream', b: 'tea', p: [[-59,4.5],[-59,-19],[-57.8,-34],[-59,-51],...teaApproach.slice(0,-1).reverse()] },
-  { a: 'hall', b: 'tea', p: [...hallApproach,[-2.5,-51],[-27,-52.5],[-43,-51],...teaApproach.slice().reverse()] }
+  { a: 'hall', b: 'tea', p: [...hallApproach,[-2.5,-48],[-27,-50.8],[-43,-51],...teaApproach.slice().reverse()] }
 ];
+// Navigation continues onto the two decks. The outdoor paving stops at their thresholds.
+export function pavedPoints(link) {
+  return link.p.filter(p => p !== AREA_ENTRY.hall && p !== AREA_ENTRY.tea);
+}
 export const HALL_PAD_X = [-2.75,-1.95,-1.15,1.15,1.95,2.75];
 export const HALL_PAD_Z = [-.375,.625,1.625,2.625];
 export const ROUND_HALL_SCALE = 1.6;

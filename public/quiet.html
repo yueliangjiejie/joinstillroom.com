@@ -674,7 +674,7 @@ var TRAD={
   summerGreen:0x446a37 /* 翠虬：夏树冠 */
 };
 var camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,0.1,500);
-var hemi=new THREE.HemisphereLight(0xcfe3e5,0x4a4038,1.1); scene.add(hemi);
+var hemi=new THREE.HemisphereLight(0xe1e5eb,0x4a4038,1.1); scene.add(hemi);
 var sun=new THREE.DirectionalLight(0xffe6bd,1.0); sun.position.set(18,32,14); scene.add(sun);
 sun.castShadow=!MOBILE;
 sun.shadow.mapSize.set(2048,2048);
@@ -758,24 +758,20 @@ var woodTex=tex(function(g,w,h){
   g.fillStyle='#6b5744';g.fillRect(0,0,w,h);
   for(var i=0;i<70;i++){g.strokeStyle='rgba(0,0,0,'+(0.03+Math.random()*0.07)+')';g.lineWidth=1+Math.random()*2;g.beginPath();var y=Math.random()*h;g.moveTo(0,y);g.bezierCurveTo(w*.3,y+4,w*.7,y-4,w,y+2);g.stroke();}
 });
-// Staggered grey-green flagstones. The repeat is in world metres across every junction.
+// Staggered neutral grey flagstones. The repeat is in world metres across every junction.
 var pavingTex=tex(function(g,w,h){
-  g.fillStyle='#878578';g.fillRect(0,0,w,h);
-  var colors=['#b1b0a1','#a7a99b','#b5b3a5','#adae9f','#a8aa9e'];
+  g.fillStyle='#8b8885';g.fillRect(0,0,w,h);
+  var colors=['#b2b1b0','#a7a8a9','#b8b6b3','#aeacab','#acadae'];
   for(var row=0;row<8;row++)for(var col=-1;col<4;col++){
     var x=(col+(row%2)*.5)*w/4,y=row*h/8;
     g.fillStyle=colors[(row*7+((col+4)%4)*3)%colors.length];
     roundRectPath(g,x+1,y+1,w/4-2,h/8-2,2);g.fill();
   }
   for(var i=0;i<7000;i++){
-    g.fillStyle=i%2?'rgba(255,249,225,.10)':'rgba(51,54,45,.09)';
+    g.fillStyle=i%2?'rgba(250,250,250,.10)':'rgba(51,51,51,.09)';
     g.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*3,1);
   }
 },512,512);
-var grassTex=tex(function(g,w,h){
-  g.fillStyle='#4b5b45';g.fillRect(0,0,w,h);
-  for(var i=0;i<600;i++){g.fillStyle='rgba('+(Math.random()>0.5?'130,160,110,':'20,40,25,')+(0.05+Math.random()*0.14)+')';g.fillRect(Math.random()*w,Math.random()*h,2,3+Math.random()*5);}
-});
 function ground(cx,cz,material,size){
   var g=new THREE.Mesh(new THREE.PlaneGeometry(size||26,size||26),material);
   g.rotation.x=-Math.PI/2; g.position.set(cx,0,cz);
@@ -1465,8 +1461,25 @@ function buildArea(a){
     /* distant hills are placed once around the whole world */
   }
 }
-var bigTex=grassTex.clone();bigTex.needsUpdate=true;bigTex.repeat.set(20,20);
-var worldGround=new THREE.Mesh(new THREE.PlaneGeometry(360,360),new THREE.MeshStandardMaterial({map:bigTex,roughness:1}));
+// Paint the clearings on the ground texture. Foot and pointer raycasts still hit just two triangles.
+var terrainTex=tex(function(g,w,h){
+  g.fillStyle='#657159';g.fillRect(0,0,w,h);
+  g.save();g.scale(w/360,h/360);g.translate(180,180);
+  function clearing(center,rx,rz){
+    g.save();g.translate(center[0],center[1]);g.scale(rx,rz);
+    var earth=g.createRadialGradient(0,0,.62,0,0,1.20);
+    earth.addColorStop(0,'#aa9981');earth.addColorStop(1,'rgba(170,153,129,0)');
+    g.fillStyle=earth;g.fillRect(-1.2,-1.2,2.4,2.4);g.restore();
+  }
+  clearing(AREA_POS.courtyard,30,33);clearing(AREA_POS.hall,22,24);
+  clearing(AREA_POS.tea,18,16);clearing(AREA_POS.terrace,21,16);
+  g.restore();
+  for(var i=0;i<16000;i++){
+    g.fillStyle=i%3?'rgba(45,39,32,.05)':'rgba(255,250,239,.07)';
+    g.fillRect(Math.random()*w,Math.random()*h,1,1);
+  }
+},512,512);
+var worldGround=new THREE.Mesh(new THREE.PlaneGeometry(360,360),new THREE.MeshStandardMaterial({map:terrainTex,roughness:1}));
 worldGround.rotation.x=-Math.PI/2;worldGround.position.y=-.008;
 worldGround.receiveShadow=true;worldGround.castShadow=false;scene.add(worldGround);
 
@@ -2761,7 +2774,7 @@ function renderSeason(){
   for(var i=0;i<3;i++)skyTgt[i].setHex(sc[i]);
   skySettled=false;
   hemi.intensity={dawn:1.0,day:1.55,dusk:.95,night:.6}[part];
-  hemi.groundColor=C({dawn:0x6b5a48,day:0x5a5442,dusk:0x5a4640,night:0x30363c}[part]);
+  hemi.groundColor=C({dawn:0x6b5a48,day:0x635d57,dusk:0x5a4640,night:0x30363c}[part]);
   sun.intensity={dawn:.85,day:1.45,dusk:.8,night:.22}[part];
   sun.color=C({dawn:0xffc89a,day:0xfff0d4,dusk:0xffb27a,night:0x9fb6d8}[part]);
   lights.forEach(function(o){o.baseInt={dawn:1.6,day:1.15,dusk:2.2,night:2.9}[part];});

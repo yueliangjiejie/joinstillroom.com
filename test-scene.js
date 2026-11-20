@@ -187,6 +187,15 @@ assert(!html.includes('courtyardRoute'), 'old courtyard-only route must be remov
   assert.strictEqual(nav.firstFreeHallSeat(occupied), -1, 'full hall must reject a 25th seat');
   assert.strictEqual(nav.groundPath([-59, 4.5], [-69, 4.5]), null, 'water must be blocked');
   for (const link of nav.ROAD_LINKS) {
+    const paving=nav.pavedPoints(link);
+    // Both the direct approach and the side branch must meet the same platform edge.
+    for(const [area,edge] of [['hall',[0,nav.HALL_DECK_FRONT]],['tea',[-64,-58.08]]]){
+      if(link.a===area || link.b===area){
+        const end=link.a===area?0:-1;
+        assert.deepStrictEqual(link.p.at(end),nav.AREA_ENTRY[area]);
+        assert.deepStrictEqual(paving.at(end),edge,'outdoor paving must end at the threshold of '+area);
+      }
+    }
     let last = link.p[0];
     for (const point of link.p.slice(1)) {
       assert(nav.segmentClear(last,point), `paving crosses an obstacle on ${link.a}–${link.b}`);
