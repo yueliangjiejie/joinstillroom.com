@@ -1465,14 +1465,16 @@ function buildArea(a){
 var terrainTex=tex(function(g,w,h){
   g.fillStyle='#657159';g.fillRect(0,0,w,h);
   g.save();g.scale(w/360,h/360);g.translate(180,180);
-  function clearing(center,rx,rz){
+  function clearing(center,rx,rz,color='#aa9981'){
     g.save();g.translate(center[0],center[1]);g.scale(rx,rz);
     var earth=g.createRadialGradient(0,0,.62,0,0,1.20);
-    earth.addColorStop(0,'#aa9981');earth.addColorStop(1,'rgba(170,153,129,0)');
+    earth.addColorStop(0,color);earth.addColorStop(1,color+'00');
     g.fillStyle=earth;g.fillRect(-1.2,-1.2,2.4,2.4);g.restore();
   }
   clearing(AREA_POS.courtyard,30,33);clearing(AREA_POS.hall,22,24);
   clearing(AREA_POS.tea,18,16);clearing(AREA_POS.terrace,21,16);
+  clearing(AREA_POS.bamboo,15,23,'#948471');
+  clearing([AREA_POS.stream[0]-5,AREA_POS.stream[1]],14,22,'#aaa398');
   g.restore();
   for(var i=0;i<16000;i++){
     g.fillStyle=i%3?'rgba(45,39,32,.05)':'rgba(255,250,239,.07)';
@@ -1890,7 +1892,7 @@ async function patCat(){
     if(audio.state==='suspended')await audio.resume();
     var sound=catSound();
     if(!catSounds[sound]){
-      var response=await fetch('/assets/audio/cat-'+sound+'.mp3');
+      var response=await fetch(sound==='meow'?'/assets/audio/cat-meow.mp3?v=soft-2':'/assets/audio/cat-purr.mp3');
       if(!response.ok)throw new Error('Cat audio '+response.status);
       catSounds[sound]=await audio.decodeAudioData(await response.arrayBuffer());
     }
