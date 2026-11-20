@@ -15,6 +15,8 @@ const nav=await import('./public/nav.mjs');
 const classic=fs.readFileSync(require('path').join(__dirname,'public/index.html'),'utf8');
 assert(classic.includes("document.getElementById('beads-canvas').addEventListener('click',tapBead)"));
 assert(!classic.includes("getElementById('btn-beads-canvas')"));
+const enterHandler=html.indexOf("enter.addEventListener('click'");
+assert(enterHandler>=0 && enterHandler<html.indexOf('<script id="scene-source"'),'entry tap must bind before the large scene arrives');
 assert(html.includes('id="scene-source" type="text/plain"'),'first-time visitors choose before WebGL loads');
 
 // A changed model must get a different URL, including during takeover from an old cache-first worker.

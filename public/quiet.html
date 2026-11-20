@@ -196,6 +196,32 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <div id="fade-veil"></div>
 <dialog id="practice-dialog"><iframe title="木鱼与念珠"></iframe></dialog>
 <div id="intro"><h1 id="intro-title">__L_SITE__</h1><p id="intro-desc">__L_DESC__</p><p id="intro-sub" style="margin-bottom:22px;font-size:13px;color:#8ba9ac"></p><button class="btn" id="btn-enter">__L_ENTER__</button><a id="intro-practice" href="/muyu?lang=__L_LANG__">__L_PRACTICE__</a><a id="intro-guide" href="/guide#__L_LANG__">__L_GUIDE__</a></div>
+<script>
+(function(){
+  const q=new URLSearchParams(location.search),intro=document.getElementById('intro'),enter=document.getElementById('btn-enter');
+  let seen=false;try{seen=!!localStorage.getItem('stillroom-entered');}catch{}
+  function loadScene(){
+    const net=navigator.connection;
+    if((net && (/2g/.test(net.effectiveType||'')||net.saveData))||navigator.saveData===true){location.replace('/classic'+location.search);return;}
+    const source=document.getElementById('scene-source'),module=document.createElement('script');
+    module.type='module';module.textContent=source.textContent;
+    module.onerror=function(){enter.disabled=false;enter.textContent={zh:'重试',ko:'다시 시도',en:'Retry'}[document.documentElement.lang.slice(0,2)]||'Retry';enter.onclick=()=>location.reload();};
+    source.replaceWith(module);
+  }
+  function start(){
+    // The entry is visible while the remaining scene source is still streaming.
+    if(window.stillroomSourceReady)loadScene();
+    else document.addEventListener('stillroom-source-ready',loadScene,{once:true});
+  }
+  if(location.pathname!=='/'||seen||['room','inst','preview','practice'].some(key=>q.has(key))){start();return;}
+  enter.addEventListener('click',function(){
+    enter.disabled=true;enter.textContent+=' …';intro.dataset.entered='1';
+    try{localStorage.setItem('stillroom-entered','1');}catch{}
+    try{window.stillroomEntryAudio=new (window.AudioContext||window.webkitAudioContext)();window.stillroomEntryAudio.resume().catch(()=>{});}catch{}
+    start();
+  },{once:true});
+})();
+</script>
 <script id="scene-source" type="text/plain">
 import {woodenTap,practiceEvent} from './practice-tools.mjs';
 import * as THREE from './vendor/three.module.js';
@@ -4235,26 +4261,6 @@ if(visitN>=2)setTimeout(function(){
   }
 })();
 </script>
-<script>
-(function(){
-  const q=new URLSearchParams(location.search),intro=document.getElementById('intro'),enter=document.getElementById('btn-enter');
-  let seen=false;try{seen=!!localStorage.getItem('stillroom-entered');}catch{}
-  function start(){
-    const net=navigator.connection;
-    if((net && (/2g/.test(net.effectiveType||'')||net.saveData))||navigator.saveData===true){location.replace('/classic'+location.search);return;}
-    const source=document.getElementById('scene-source'),module=document.createElement('script');
-    module.type='module';module.textContent=source.textContent;
-    module.onerror=function(){enter.disabled=false;enter.textContent={zh:'重试',ko:'다시 시도',en:'Retry'}[document.documentElement.lang.slice(0,2)]||'Retry';enter.onclick=()=>location.reload();};
-    source.replaceWith(module);
-  }
-  if(location.pathname!=='/'||seen||['room','inst','preview','practice'].some(key=>q.has(key))){start();return;}
-  enter.addEventListener('click',function(){
-    enter.disabled=true;enter.textContent+=' …';intro.dataset.entered='1';
-    try{localStorage.setItem('stillroom-entered','1');}catch{}
-    try{window.stillroomEntryAudio=new (window.AudioContext||window.webkitAudioContext)();window.stillroomEntryAudio.resume().catch(()=>{});}catch{}
-    start();
-  },{once:true});
-})();
-</script>
+<script>window.stillroomSourceReady=true;document.dispatchEvent(new Event('stillroom-source-ready'));</script>
 </body>
 </html>
