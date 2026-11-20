@@ -13,6 +13,15 @@ const match = (pattern, label) => {
 async function main(){
 const nav=await import('./public/nav.mjs');
 
+// A changed model must get a different URL, including during takeover from an old cache-first worker.
+const modelUrls=[...html.matchAll(/'(\/assets\/models\/[\w-]+\.glb)([^']*)'/g)];
+assert(modelUrls.length>=12);
+for(const [,path,query] of modelUrls){
+  const bytes=fs.readFileSync(require('path').join(__dirname,'public',path));
+  const digest=require('crypto').createHash('sha256').update(bytes).digest('hex').slice(0,12);
+  assert.equal(query,'?v='+digest,'stale model URL '+path);
+}
+
 // Dropping the skin from a re-export previously made the textured kitten slide as a rigid body.
 {
   const file=fs.readFileSync(require('path').join(__dirname,'public/assets/models/cat2-hy.glb'));

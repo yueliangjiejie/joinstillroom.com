@@ -1,0 +1,5 @@
+.DS_Store
+**/.DS_Store
+**/.mimosa/**
+/assets/models/old-*.glb
+/assets/models/preview/**

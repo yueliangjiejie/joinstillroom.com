@@ -415,6 +415,7 @@ var GLB_STATIC = {};
       var list;
       try { list = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return; }
       list.forEach(function (ent) {
+        if(ent.name.startsWith('.') || (prefix==='/assets/models' && (ent.name==='preview'||/^old-.*\.glb$/.test(ent.name)))) return;
         var full = path.join(dir, ent.name);
         if (ent.isDirectory()) walk(full, prefix + '/' + ent.name);
         else GLB_STATIC[prefix + '/' + ent.name.split(path.sep).join('/')] = full;

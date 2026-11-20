@@ -197,6 +197,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <div id="intro"><h1 id="intro-title">__L_SITE__</h1><p id="intro-desc">__L_DESC__</p><p id="intro-sub" style="margin-bottom:22px;font-size:13px;color:#8ba9ac"></p><button class="btn" id="btn-enter">__L_ENTER__</button><a id="intro-guide" href="/guide#__L_LANG__">__L_GUIDE__</a></div>
 <script type="module">
 import * as THREE from './vendor/three.module.js';
+import {mergeGeometries} from './vendor/loaders/utils/BufferGeometryUtils.js';
 import {bindHorse,poseHorse} from './horse-pose.mjs';
 import {bindResident,saluteAt,saluteSeconds} from './resident-pose.mjs?v=relaxed-cuffs-3';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
@@ -645,8 +646,8 @@ function saveSettings(){try{localStorage.setItem('stillroom-settings',JSON.strin
 /* ─────────────── THREE WORLD ─────────────── */
 var MOBILE=innerWidth<=600;
 var canvas=document.getElementById('scene');
-var renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:!MOBILE,preserveDrawingBuffer:true,alpha:false});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,MOBILE?1.75:2));
+var renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:!MOBILE,alpha:false});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,MOBILE?1.25:1.5));
 renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -677,7 +678,7 @@ var camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,0.1,500);
 var hemi=new THREE.HemisphereLight(0xe1e5eb,0x4a4038,1.1); scene.add(hemi);
 var sun=new THREE.DirectionalLight(0xffe6bd,1.0); sun.position.set(18,32,14); scene.add(sun);
 sun.castShadow=!MOBILE;
-sun.shadow.mapSize.set(2048,2048);
+sun.shadow.mapSize.set(1024,1024);
 sun.shadow.camera.left=-42;sun.shadow.camera.right=42;
 sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;
 sun.shadow.camera.near=1;sun.shadow.camera.far=140;
@@ -784,16 +785,32 @@ function updateSun(){
   sun.target.position.set(area.x,0,area.z);
   sun.target.updateMatrixWorld();
 }
+var lampTexture,nearLamps=[],lampPool=[],nextLightSelection=0;
 function lampGlow(x,y,z,color){
-  var cv=document.createElement('canvas');cv.width=cv.height=128;var g=cv.getContext('2d');
-  var rg=g.createRadialGradient(64,64,2,64,64,64);
-  rg.addColorStop(0,'rgba(255,232,180,.85)');rg.addColorStop(.35,'rgba(255,214,140,.30)');rg.addColorStop(1,'rgba(255,214,140,0)');
-  g.fillStyle=rg;g.fillRect(0,0,128,128);
-  var t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace;
-  var s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+  if(!lampTexture){
+    var cv=document.createElement('canvas');cv.width=cv.height=128;var g=cv.getContext('2d');
+    var rg=g.createRadialGradient(64,64,2,64,64,64);
+    rg.addColorStop(0,'rgba(255,232,180,.85)');rg.addColorStop(.35,'rgba(255,214,140,.30)');rg.addColorStop(1,'rgba(255,214,140,0)');
+    g.fillStyle=rg;g.fillRect(0,0,128,128);
+    var t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace;
+    lampTexture=t;
+  }
+  var s=new THREE.Sprite(new THREE.SpriteMaterial({map:lampTexture,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
   s.position.set(x,y,z); s.scale.set(2.6,2.6,1); scene.add(s);
-  var pl=new THREE.PointLight(color||0xffd28a,1.3,18,2); pl.position.set(x,y,z); scene.add(pl);
-  lights.push({sprite:s,light:pl,ph:Math.random()*6.28,baseInt:1.3}); /* ph：烛火呼吸的随机相位；baseInt：时段基准 */
+  lights.push({sprite:s,color:color||0xffd28a,position:new THREE.Vector3(),ph:Math.random()*6.28,baseInt:1.3});
+}
+function updateLamps(now){
+  if(now>=nextLightSelection){
+    nextLightSelection=now+240;
+    lights.forEach(l=>{l.sprite.getWorldPosition(l.position);l.distance=l.position.distanceToSquared(camTarget);});
+    nearLamps=lights.slice().sort((a,b)=>a.distance-b.distance).slice(0,4);
+  }
+  for(var i=0;i<nearLamps.length;i++){
+    var lamp=nearLamps[i],light=lampPool[i];
+    if(!light){light=new THREE.PointLight(0xffffff,0,18,2);scene.add(light);lampPool.push(light);}
+    light.color.setHex(lamp.color);light.position.copy(lamp.position);
+    light.intensity=lamp.baseInt*(.9+.1*Math.sin(now*.0009+lamp.ph));
+  }
 }
 function warmLamp(cx,cz,h){
   cyl(.10,.14,h||1.5,0x4a4740,cx,(h||1.5)/2,cz,scene,10);
@@ -831,10 +848,10 @@ function roundPalace(cx,cz){
      保留所有功能锚点：正面门洞 cz+4.95、殿内 24 蒲团、GLB 柱窗加载。 */
   var R=5.9,i,a,L=0,firstChild=scene.children.length,windowBays=[],columnFallback=[];
   var TILE=0x4c5158,TILE_DARK=0x3a3f45,EAVE=0x6d2f26,RED=0x9c3f30,CREAM=0xe7dcc6,WOOD=0x5a3128,GOLD=0xe0a53f;
-  cyl(6.5,6.8,.08,0xe0e0d0,cx,.02,cz,scene,20);
+  walkSurfaces.push(cyl(6.5,6.8,.08,0xe0e0d0,cx,.02,cz,scene,20));
   var floor=new THREE.Mesh(new THREE.CylinderGeometry(4.55,4.55,.025,32),new THREE.MeshStandardMaterial({map:woodTex,color:0xf1d3ac,roughness:.9}));
   floor.position.set(cx,.065,cz);floor.receiveShadow=true;scene.add(floor);
-  box(3.6,.08,1.2,0xe0e0d0,cx,.04,cz+6.2,scene);
+  walkSurfaces.push(floor,box(3.6,.08,1.2,0xe0e0d0,cx,.04,cz+6.2,scene));
   /* 栏板避开正面入口，台阶直接通向殿内 */
   for(i=0;i<12;i++){
     a=i/12*Math.PI*2;
@@ -885,7 +902,7 @@ function roundPalace(cx,cz){
     cyl(.36,.40,.22,0xd8d4cc,cx+Math.cos(a)*5.05,.11+L,cz+Math.sin(a)*5.05,scene,8);
   }
   for(var row=0;row<4;row++)for(var col=0;col<6;col++){
-    box(.75,.11,.75,0x383a38,cx+HALL_PAD_X[col],.11,cz+HALL_PAD_Z[row],scene);
+    walkSurfaces.push(box(.75,.11,.75,0x383a38,cx+HALL_PAD_X[col],.11,cz+HALL_PAD_Z[row],scene));
   }
   var mural=new THREE.Mesh(new THREE.PlaneGeometry(3.5,2.55),new THREE.MeshStandardMaterial({map:templeMural(),roughness:1,side:THREE.DoubleSide}));
   mural.position.set(cx,1.72,cz-4.36);scene.add(mural);
@@ -1000,12 +1017,39 @@ function roundPalace(cx,cz){
   var hall=new THREE.Group(),parts=scene.children.slice(firstChild);
   parts.forEach(function(o){scene.remove(o);o.position.x-=cx;o.position.z-=cz;hall.add(o);});
   hall.position.set(cx,0,cz);hall.scale.set(ROUND_HALL_SCALE,1,ROUND_HALL_SCALE);scene.add(hall);
+  // Keep replaceable window panels, columns and walk surfaces as separate objects.
+  var excluded=new Set([...columnFallback,...walkSurfaces]);
+  windowBays.forEach(w=>w.fallback.traverse(o=>excluded.add(o)));
+  batchHallMeshes(hall,excluded);
   loadPalaceParts(hall,windowBays,columnFallback);
+}
+function batchHallMeshes(hall,excluded){
+  hall.updateMatrixWorld(true);
+  var local=hall.matrixWorld.clone().invert(),groups=new Map();
+  hall.traverse(function(mesh){
+    if(!mesh.isMesh||excluded.has(mesh))return;
+    var m=mesh.material;
+    if(!m.isMeshStandardMaterial||m.map||m.transparent)return;
+    var key=[m.color.getHex(),m.emissive.getHex(),m.emissiveIntensity,m.roughness,m.metalness,m.flatShading,m.side,mesh.castShadow,mesh.receiveShadow].join('/');
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(mesh);
+  });
+  groups.forEach(function(meshes){
+    if(meshes.length<3)return;
+    var first=meshes[0],parts=meshes.map(mesh=>mesh.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(local,mesh.matrixWorld)));
+    var geometry=mergeGeometries(parts);
+    parts.forEach(part=>part.dispose());
+    if(!geometry)return;
+    var batch=new THREE.Mesh(geometry,first.material);
+    batch.castShadow=first.castShadow;batch.receiveShadow=first.receiveShadow;
+    hall.add(batch);
+    meshes.forEach(function(mesh){mesh.removeFromParent();mesh.geometry.dispose();});
+  });
 }
 function loadPalaceParts(hall,windowBays,columnFallback){
   import('./vendor/loaders/GLTFLoader.js').then(function(mod){
     var loader=new mod.GLTFLoader(),dummy=new THREE.Object3D();
-    loader.load('/assets/models/gj6-column.glb',function(gltf){
+    loader.load('/assets/models/gj6-column.glb?v=41fa28ab3387',function(gltf){
       var source=gltf.scene.children[0],columns=new THREE.InstancedMesh(source.geometry,source.material,10);
       columns.name='palace-columns';columns.castShadow=true;columns.receiveShadow=true;
       for(var i=0;i<10;i++){
@@ -1016,7 +1060,7 @@ function loadPalaceParts(hall,windowBays,columnFallback){
       hall.add(columns);
       columnFallback.forEach(function(m){hall.remove(m);m.geometry.dispose();m.material.dispose();});
     },undefined,function(err){console.warn('Hall column model unavailable:',err);});
-    loader.load('/assets/models/gj6-panel.glb',function(gltf){
+    loader.load('/assets/models/gj6-panel.glb?v=a8e4c69f2cd6',function(gltf){
       var source=gltf.scene.children[0],panels=new THREE.InstancedMesh(source.geometry,source.material,windowBays.length);
       panels.name='palace-windows';panels.castShadow=true;panels.receiveShadow=true;
       windowBays.forEach(function(w,i){
@@ -1078,7 +1122,7 @@ function entranceGate(cx,cz){
   roofTier(cx,5.15,cz,10.4,2.7,.55,0x464b52);
   var parts=scene.children.slice(firstChild);gateFallback=new THREE.Group();
   parts.forEach(function(o){scene.remove(o);o.position.x-=cx;o.position.z-=cz;gateFallback.add(o);});
-  gateFallback.position.set(cx,0,cz);scene.add(gateFallback);
+  gateFallback.position.set(cx,0,cz);gateFallback.visible=false;scene.add(gateFallback);
   var titleMap=plaqueTexture('塔影坪');
   for(var face=-1;face<=1;face+=2){
     var title=new THREE.Mesh(new THREE.PlaneGeometry(2.35,.72),new THREE.MeshBasicMaterial({map:titleMap}));
@@ -1087,7 +1131,7 @@ function entranceGate(cx,cz){
 }
 function loadEntranceGate(){
   import('./vendor/loaders/GLTFLoader.js').then(function(mod){
-    new mod.GLTFLoader().load('/assets/models/paifang-10-compact.glb?v=20261112',function(gltf){
+    new mod.GLTFLoader().load('/assets/models/paifang-10-compact.glb?v=425bd0d6457b',function(gltf){
       var model=gltf.scene,bounds=new THREE.Box3().setFromObject(model),size=new THREE.Vector3(),center=new THREE.Vector3();
       bounds.getSize(size);bounds.getCenter(center);
       model.scale.set(1.7/size.x,6.2/size.y,10/size.z);
@@ -1097,8 +1141,8 @@ function loadEntranceGate(){
       var blocks=AREA_BLOCK.courtyard.circles;
       for(var i=blocks.length-1;i>=0;i--)if(blocks[i][1]===13)blocks.splice(i,1);
       [-3.95,-2.1,2.1,3.95].forEach(function(x){blocks.push([x,13,.35]);});
-    },undefined,function(err){console.warn('Gate model unavailable:',err);});
-  }).catch(function(err){console.warn('Gate model loader unavailable:',err);});
+    },undefined,function(err){gateFallback.visible=true;console.warn('Gate model unavailable:',err);});
+  }).catch(function(err){gateFallback.visible=true;console.warn('Gate model loader unavailable:',err);});
 }
 /* 院墙段：白墙 + 灰瓦帽（院落围合） */
 function courtWall(cx,cz,w){
@@ -1235,7 +1279,7 @@ function cushionGrid(cx,cz){
   var cols=[0x77877c,0x8a7f6a,0x6f7d85];
   for(var r=0;r<5;r++)for(var c=0;c<6;c++){
     var p=new THREE.Mesh(new THREE.BoxGeometry(1.5,.13,1.35),M(cols[(r*2+c)%3],{roughness:1}));
-    p.position.set(cx+(c-2.5)*2.05,.07,cz+(r-2)*2.05);p.castShadow=true;p.receiveShadow=true;scene.add(p);
+    p.position.set(cx+(c-2.5)*2.05,.07,cz+(r-2)*2.05);p.castShadow=true;p.receiveShadow=true;scene.add(p);walkSurfaces.push(p);
   }
 }
 
@@ -1345,7 +1389,7 @@ function buildArea(a){
     palm(x+11,z+9,1.05,2.4);
     warmLamp(x-3.4,z-3); warmLamp(x+3.4,z-3);
   } else if(a.id==='hall'){
-    ground(x,HALL_DECK_FRONT-13,new THREE.MeshStandardMaterial({map:woodTex,roughness:.95}),26);
+    walkSurfaces.push(ground(x,HALL_DECK_FRONT-13,new THREE.MeshStandardMaterial({map:woodTex,roughness:.95}),26));
     cushionGrid(x,z+1);
     for(var c2=0;c2<4;c2++){
       cyl(.42,.5,5.2,0x4a3b2e,x-9,2.6,z-9+c2*6,scene,10);
@@ -1425,14 +1469,14 @@ function buildArea(a){
     box(15.4,.14,.16,0x28363a,x,4.14,z+4.7,scene);
     box(.16,.14,9.4,0x28363a,x-7.7,4.14,z,scene);
     box(.16,.14,9.4,0x28363a,x+7.7,4.14,z,scene);
-    importGLTF().then(function(mod){
-      new mod.GLTFLoader().load('/assets/models/gj7-roof-ridge.glb',function(gltf){
+    nearbyModels.push({area:'tea',load:function(){
+      new GLTFLoader().load('/assets/models/gj7-roof-ridge.glb?v=837aa2568cfc',function(gltf){
         var ridge=gltf.scene,s=5.6/12.588;
         ridge.scale.set(s,s,s);ridge.position.set(x,5.52,z);
         ridge.traverse(function(o){if(o.isMesh){o.material=M(0x626568,{roughness:.86});o.castShadow=true;}});
         scene.add(ridge);
       },undefined,function(err){console.warn('Tea roof ridge unavailable:',err);});
-    }).catch(function(err){console.warn('Tea roof loader unavailable:',err);});
+    }});
     hangLantern(x,4.32,z-3.0);
     box(9,.18,1.6,0x6b5843,x,.95,z,scene);
     cyl(.09,.11,.75,0x4a3b2e,x-4,.55,z,scene,8);
@@ -1455,7 +1499,7 @@ function buildArea(a){
     cycad(x-5.5,z+4.2,.9);cycad(x+5.5,z+4.2,.95);
     buildSteam(x-2.4,1.75,z);
   } else {
-    box(20,.4,10,0x5a4a38,x,.2,z,scene);
+    walkSurfaces.push(box(20,.4,10,0x5a4a38,x,.2,z,scene));
     for(var r2=0;r2<2;r2++){box(14,.22,.7,0x6b5843,x,1.1,z-5+r2*10,scene);cyl(.12,.14,1.0,0x4a3b2e,x-6,.55,z-5+r2*10,scene,8);cyl(.12,.14,1.0,0x4a3b2e,x+6,.55,z-5+r2*10,scene,8);}
     warmLamp(x-8,z);warmLamp(x+8,z);
     /* distant hills are placed once around the whole world */
@@ -1572,7 +1616,7 @@ function spawnRipple(x,z){
   m.rotation.x=-Math.PI/2;m.rotation.z=Math.random()*Math.PI;m.position.set(x,.13,z);scene.add(m);
   ripples.push({m:m,t:performance.now()});
 }
-var teaFloors=[];
+var nearbyModels=[],teaFloors=[],walkSurfaces=[worldGround];
 AREAS.forEach(buildArea);
 var gardenPaths=ROAD_LINKS.map(link=>({p:pavedPoints(link)})).concat([
   {width:3.8,p:[[0,18],[0,15.5],[0,ROUND_HALL_CENTER_Z+6.8*ROUND_HALL_SCALE]]},
@@ -1610,7 +1654,7 @@ var gardenPaths=ROAD_LINKS.map(link=>({p:pavedPoints(link)})).concat([
   geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   geometry.setIndex(indices);geometry.computeVertexNormals();
   var path=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({map:pavingTex,roughness:1}));
-  path.name='GardenPaths';path.receiveShadow=true;scene.add(path);
+  path.name='GardenPaths';path.receiveShadow=true;scene.add(path);walkSurfaces.push(path);
 })();
 /* 各区铭牌：立在行走范围外沿，正对来客（塔影坪用山门匾额） */
 areaSign(1.8,-71.5,'兰园');
@@ -1702,23 +1746,19 @@ function stoneLantern(x,z,s){
   lampGlow(x,.81*s,z,0xffe2b0);
 }
 /* 溪畔石拱桥：台阶直接接岸，桥口留空。 */
-(function(){
-  setTimeout(function(){
-    importGLTF().then(function(m){
-      new m.GLTFLoader().load('/assets/models/qiao-31.glb',function(gltf){
-        var root=gltf.scene||(gltf.scenes&&gltf.scenes[0]);
-        if(!root)return;
-        root.traverse(function(o){
-          if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.userData.streamBridge=true;}
-        });
-        root.position.set(AREA_POS.stream[0]-5,3.06,STREAM_BRIDGE_Z);
-        // The stair mesh spans ±0.878 locally. Each end meets the bank of the 9 m stream.
-        root.scale.set(5.25,4.8,4.8);
-        scene.add(root);
-      },undefined,function(err){console.warn('[glb] qiao-31 load fail',err&&(err.message||err));});
-    }).catch(function(err){console.warn('[glb] loader unavailable for qiao-31',err&&(err.message||err));});
-  },2500);
-})();
+nearbyModels.push({area:'stream',load:function(){
+  new GLTFLoader().load('/assets/models/qiao-31.glb?v=051fd9d73a18',function(gltf){
+    var root=gltf.scene||(gltf.scenes&&gltf.scenes[0]);
+    if(!root)return;
+    root.traverse(function(o){
+      if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.userData.streamBridge=true;walkSurfaces.push(o);}
+    });
+    root.position.set(AREA_POS.stream[0]-5,3.06,STREAM_BRIDGE_Z);
+    // The stair mesh spans ±0.878 locally. Each end meets the bank of the 9 m stream.
+    root.scale.set(5.25,4.8,4.8);
+    scene.add(root);
+  },undefined,function(err){console.warn('[glb] qiao-31 load fail',err&&(err.message||err));});
+}});
 /* 竹林篱笆（东侧一线） */
 (function(){
   var bx=76,bz=0;
@@ -1852,12 +1892,13 @@ function buildCat(){
   cat=g;clickables.push(g);
   scene.add(g);attachCatGLB(g);return g;
 }
-var CAT_GLB_URL='/assets/models/cat2-hy.glb';
+var CAT_GLB_URL='/assets/models/cat2-hy.glb?v=eb5440a016ba';
 var CAT_GLB_SCALE=.52, CAT_STRIDE=.235, CAT_SPEED=.50;
 function attachCatGLB(g){
-  new GLTFLoader().load(CAT_GLB_URL+'?v=kitten-rig-1',function(asset){
+  g.userData.fallback.visible=false;
+  new GLTFLoader().load(CAT_GLB_URL,function(asset){
     var model=asset.scene,body=model.getObjectByName('CatBody');
-    if(!body)return;
+    if(!body){g.userData.fallback.visible=true;return;}
     var rig={body:body,head:model.getObjectByName('CatHead'),legs:[]};
     ['TailBase','TailMiddle','TailTip','EarL','EarR'].forEach(function(name){rig[name]=model.getObjectByName(name);});
     ['FrontL','FrontR','HindL','HindR'].forEach(function(name){
@@ -1868,7 +1909,7 @@ function attachCatGLB(g){
     matteGLB(model);model.scale.setScalar(CAT_GLB_SCALE);model.rotation.y=Math.PI/2;
     g.userData.fallback.visible=false;
     g.add(model);g.userData.rig=rig;g.userData.glbModel=model;g.userData.glbReady=true;
-  });
+  },undefined,function(){g.userData.fallback.visible=true;});
   var shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=32;
   var ctx=shadowCanvas.getContext('2d'),fade=ctx.createRadialGradient(16,16,0,16,16,16);
   fade.addColorStop(0,'rgba(40,28,18,.28)');fade.addColorStop(1,'rgba(40,28,18,0)');
@@ -2233,11 +2274,16 @@ var pgeo=new THREE.BufferGeometry();
 var ppos=new Float32Array(particleCount*3);
 for(var pi=0;pi<particleCount;pi++){ppos[pi*3]=(Math.random()-.5)*40;ppos[pi*3+1]=Math.random()*18;ppos[pi*3+2]=(Math.random()-.5)*40;}
 pgeo.setAttribute('position',new THREE.BufferAttribute(ppos,3));
-var pmat=new THREE.PointsMaterial({color:0xf3d9c0,size:.22,transparent:true,opacity:.75,depthWrite:false});
+var moteTex=tex(function(g,w,h){
+  var fade=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);fade.addColorStop(0,"white");fade.addColorStop(1,"rgba(255,255,255,0)");
+  g.fillStyle=fade;g.fillRect(0,0,w,h);
+},32,32);
+var pmat=new THREE.PointsMaterial({map:moteTex,color:0xf3d9c0,size:3,sizeAttenuation:false,transparent:true,opacity:.75,depthWrite:false});
 var particles=new THREE.Points(pgeo,pmat);scene.add(particles);
 /* 秋季落叶：枫树锚定的小叶片，随季节显隐（对齐 Sansa 的秋枫飘叶氛围） */
 var fallLeaves=[];
-var leafGeoS=new THREE.PlaneGeometry(.32,.22);
+var leafShape=new THREE.Shape();leafShape.moveTo(-.15,0);leafShape.quadraticCurveTo(0,.16,.15,0);leafShape.quadraticCurveTo(0,-.12,-.15,0);
+var leafGeoS=new THREE.ShapeGeometry(leafShape,3);
 var leafMatBase=new THREE.MeshBasicMaterial({color:0xd8763c,side:THREE.DoubleSide,transparent:true,opacity:0,depthWrite:false});
 for(var fl=0;fl<26;fl++){
   var lm=new THREE.Mesh(leafGeoS,leafMatBase.clone());
@@ -2379,10 +2425,10 @@ function refreshLabel(g){
 }
 /* 师徒使用原有贴图与网格，按各自的身形绑定合掌动作。 */
 var RESIDENT_GLB={
-  wukong:{url:'/assets/models/wukong-hy.glb',version:'sleeves-1',scale:1.34,hip:.62,turn:0,light:0xffc890,ring:true},
-  tangseng:{url:'/assets/models/tangseng-hy.glb',version:'sleeves-2',scale:1.34,hip:.62,turn:0,light:0xffd9a0,ring:true},
-  bajie:{url:'/assets/models/bajie-hy.glb',version:'sleeves-2',scale:1.34,hip:.62,turn:0,light:0xffb98a,ring:true},
-  shaseng:{url:'/assets/models/shaseng-hy.glb',version:'sleeves-2',scale:1.34,hip:.62,turn:0,light:0xa8d8c8,ring:true}
+  wukong:{url:'/assets/models/wukong-hy.glb?v=7b3bd825c7ba',scale:1.34,hip:.62,turn:0,ring:true},
+  tangseng:{url:'/assets/models/tangseng-hy.glb?v=3cd0e14492c4',scale:1.34,hip:.62,turn:0,ring:true},
+  bajie:{url:'/assets/models/bajie-hy.glb?v=ea2a02cb26ed',scale:1.34,hip:.62,turn:0,ring:true},
+  shaseng:{url:'/assets/models/shaseng-hy.glb?v=6c6a72982fd3',scale:1.34,hip:.62,turn:0,ring:true}
 };
 /* 脚下取最高的朝上表面；石桥台阶可高于普通地面的 1 米上限。 */
 var _gRay=new THREE.Raycaster(),_gDown=new THREE.Vector3(0,-1,0),_gFrom=new THREE.Vector3();
@@ -2394,18 +2440,10 @@ function groundYAt(x,z){
     var teaHits=_gRay.intersectObjects(teaFloors,false);
     if(teaHits.length)return teaHits[0].point.y;
   }
-  // Characters are separate scene roots. Exclude them before skinning any triangles.
-  var groundRoots=scene.children.filter(function(root){
-    var d=root.userData;return !d.isAvatar&&!d.isHorse&&!d.isCat&&root!==walkMarker&&!root.isSprite;
-  });
-  var hits=_gRay.intersectObjects(groundRoots,true);
+  var hits=_gRay.intersectObjects(walkSurfaces,false);
   for(var i=0;i<hits.length;i++){
     var h=hits[i];
-    if((h.point.y>1.0&&!h.object.userData.streamBridge)||h.object===walkMarker)continue;
-    if(h.object.isSprite)continue;
-    var p=h.object,skip=false;
-    while(p){if(p.userData&&(p.userData.isAvatar||p.userData.isHorse||p.userData.isCat)){skip=true;break;}p=p.parent;}
-    if(skip)continue;
+    if(h.point.y>1&&!h.object.userData.streamBridge)continue;
     if(h.face){
       var n=h.face.normal.clone().transformDirection(h.object.matrixWorld);
       if(n.y<.55)continue;
@@ -2438,12 +2476,14 @@ function attachResidentGLB(g){
   if(!d||!d.dtype||d.glbTried)return;
   var cfg=RESIDENT_GLB[d.dtype];if(!cfg)return;
   d.glbTried=true;
+  var fallback=[d.robe,d.body,d.head,d.apron,d.trim,...d.foot,d.armL,d.armR];
+  fallback.forEach(o=>o.visible=false);
   importGLTF().then(function(m){
-    new m.GLTFLoader().load(cfg.url+'?v='+cfg.version,function(gltf){
+    new m.GLTFLoader().load(cfg.url,function(gltf){
       var model=gltf.scene,holder=new THREE.Group();
       d.residentPose=bindResident(model,d.dtype);
       matteGLB(model);
-      /* 微光：自发光走自身贴图（保色不糊）+ 随身光点，强度随呼吸脉动 */
+      /* 自发光沿用贴图，随呼吸微调亮度。 */
       d.glowMats=[];
       model.traverse(function(o){
         if(o.isMesh&&o.material){
@@ -2454,7 +2494,7 @@ function attachResidentGLB(g){
           }
         }
       });
-      var wl=new THREE.PointLight(cfg.light,.7,3.5,2);wl.position.y=1.1;holder.add(wl);d.glowLight=wl;
+
       holder.position.y=cfg.hip;
       model.scale.setScalar(cfg.scale);model.position.y=-cfg.hip;
       if(cfg.turn)model.rotation.y=cfg.turn;
@@ -2464,16 +2504,18 @@ function attachResidentGLB(g){
       d.apron.visible=false;d.trim.visible=false;
       d.foot[0].visible=false;d.foot[1].visible=false;
       d.armL.visible=false;d.armR.visible=false;
-    },undefined,function(){/* 加载失败：保留程序体，不进入站禅态 */});
+    },undefined,function(){fallback.forEach(o=>o.visible=true);});
   });
 }
 /* 每位访客独立持有骨架和动画状态，几何与贴图共享。 */
 var visitorRigAsset;
 function attachVisitorRig(g){
-  if(!visitorRigAsset)visitorRigAsset=new GLTFLoader().loadAsync('/assets/models/shami-2-rig.glb?v=3d01fe4a').catch(function(){
+  g.visible=false;
+  if(!visitorRigAsset)visitorRigAsset=new GLTFLoader().loadAsync('/assets/models/shami-2-rig.glb?v=3d01fe4aff09').catch(function(){
     visitorRigAsset=null;return null;
   });
   visitorRigAsset.then(function(asset){
+    g.visible=true;
     if(!asset||!g.parent)return;
     var d=g.userData,model=asset.scene.clone(true);
     var mesh=model.getObjectByName('Novice'),source=mesh.skeleton;
@@ -2635,11 +2677,12 @@ function poseVisitor(g,dt,distance,targetSit){
   }
 }
 /* 白龙马：在原贴图网格上绑定颈、头、尾和四肢。 */
-var HORSE_GLB_URL='/assets/models/horse-hy.glb?v=20261114';
+var HORSE_GLB_URL='/assets/models/horse-hy.glb?v=8630127ca906';
 var HORSE_GLB_SCALE=1.9,HORSE_GLB_TURN=0;
 function attachHorseGLB(g){
   var d=g.userData;
   if(!d||d.glbTried)return;
+  g.visible=false;
   d.glbTried=true;
   importGLTF().then(function(m){
     new m.GLTFLoader().load(HORSE_GLB_URL,function(gltf){
@@ -2647,7 +2690,7 @@ function attachHorseGLB(g){
       d.rig=bindHorse(model);
       g.traverse(function(o){if(o.isMesh)o.visible=false;});
       matteGLB(model);
-      /* 微光：自发光走自身贴图 + 随身月白光点（龙气感），与悟空错相位 */
+      /* 贴图微光与悟空错相位。 */
       d.glowMats=[];
       model.traverse(function(o){
         if(o.isMesh&&o.material){
@@ -2658,12 +2701,12 @@ function attachHorseGLB(g){
           }
         }
       });
-      var hl=new THREE.PointLight(0xbfd4ff,.6,3.5,2);hl.position.y=1.3;g.add(hl);d.glowLight=hl;
+
       model.scale.setScalar(HORSE_GLB_SCALE);
       if(HORSE_GLB_TURN)model.rotation.y=HORSE_GLB_TURN;
       g.add(model);
-      d.glbModel=model;d.glbReady=true;
-    },undefined,function(){/* 加载失败：保留程序马 */});
+      d.glbModel=model;d.glbReady=true;g.visible=true;
+    },undefined,function(){g.visible=true;});
   });
 }
 /* ── 各区域禁行区：虚拟伙伴/陪坐/自己统一解析，防与家具器物融体 ──
@@ -2784,7 +2827,7 @@ function renderSeason(){
   moonTgtOpacity=part==='night'?.95:(part==='dusk'?.3:0);
   cloudTgtOpacity={dawn:.5,day:.8,dusk:.65,night:.1}[part];
   pmat.color=C({spring:0xf0c9d6,summer:0xcfe0b8,autumn:0xe0a468,winter:0xf2f6f8}[sea]);
-  pmat.size={spring:.20,summer:.11,autumn:.22,winter:.14}[sea];
+  pmat.size={spring:3,summer:2,autumn:3,winter:2}[sea];
   pmat.opacity={spring:.65,summer:.22,autumn:.60,winter:.55}[sea];
   applyMapleSeason(sea);
   updateSun();
@@ -3884,10 +3927,10 @@ function frame(now){
   }
   /* 灯笼烛火呼吸：PointLight 与光晕同步微脉动（随机相位避免同步闪烁） */
   for(var lb=0;lb<lights.length;lb++){
-    var lo=lights[lb],br=0.9+Math.sin(now*.0009+lo.ph)*.1;
-    lo.light.intensity=lo.baseInt*(br);
+    var lo=lights[lb];
     lo.sprite.material.opacity=.86+Math.sin(now*.0009+lo.ph)*.14;
   }
+  updateLamps(now);
   /* 茶棚蒸汽：缓升淡入淡出循环；高处摆幅增大、烟团散开（P4 细腻化） */
   for(var sm=0;sm<steams.length;sm++){
     var sd=steams[sm];
@@ -3972,7 +4015,6 @@ function frame(now){
       }
       g.rotation.x=0;
       /* 微光呼吸：缓脉（与马错相位） */
-      if(d.glowLight)d.glowLight.intensity=.55+.3*Math.sin(now*.0016);
       if(d.glowMats){var wg=.08+.06*Math.sin(now*.0016);for(var gi3=0;gi3<d.glowMats.length;gi3++)d.glowMats[gi3].emissiveIntensity=wg;}
       /* 念珠环策略：悟空隐藏，其余弟子站禅时保留旋转 */
       d.ring.visible=!!d.keepRing;
@@ -4001,7 +4043,6 @@ function frame(now){
       hp.hmv=(hp.hmv||0)+(moving-(hp.hmv||0))*Math.min(1,dt*6);
       poseHorse(hp.rig,now/1000,hp.hmv,(now-horseSwishT)/1000);
       /* 微光呼吸：月白缓脉 */
-      if(hp.glowLight)hp.glowLight.intensity=.5+.28*Math.sin(now*.0013+2.1);
       if(hp.glowMats){var hg2=.07+.05*Math.sin(now*.0013+2.1);for(var gi4=0;gi4<hp.glowMats.length;gi4++)hp.glowMats[gi4].emissiveIntensity=hg2;}
     }else{
       var sw=(now-horseSwishT)/1000;
@@ -4056,6 +4097,10 @@ function frame(now){
   }
   camTarget.lerp(desired,Math.min(1,dt*((selfV&&avatars[selfV.id]&&avatars[selfV.id].userData.pace>.4)?4:2.2)));
   updateCamera();
+  for(var q=nearbyModels.length-1;q>=0;q--){
+    var region=AREA_POS[nearbyModels[q].area];
+    if(Math.hypot(camTarget.x-region[0],camTarget.z-region[1])<45)nearbyModels.splice(q,1)[0].load();
+  }
   if(pendingFinal&&Date.now()-lastMoveSent>=115)sendMove(pendingFinal.x,pendingFinal.y,pendingFinal.wx,pendingFinal.wz);
   if(audio&&audioRefs&&soundZone()!==lastAudioZone)applyAreaAudio();
   renderer.render(scene,camera);
@@ -4139,8 +4184,8 @@ function localScenePreview(){
 // Raycasting uses matrixWorld, including on the first frame before the renderer updates it.
 scene.updateMatrixWorld(true);
 renderSeason();applyLang();if(!localScenePreview()){syncAvatars();connect();}requestAnimationFrame(frame);
-setTimeout(loadEntranceGate,1500);
-if('serviceWorker' in navigator){try{navigator.serviceWorker.register('/sw.js').catch(function(){});}catch(e){}}
+loadEntranceGate();
+if('serviceWorker' in navigator){try{navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).catch(function(){});}catch(e){}}
 if(visitN>=2)setTimeout(function(){
   var d=L();
   var txt=visitN===7?d.milestone7:(visitN===30?d.milestone30:(visitN===100?d.milestone100:d.visitBack(visitN)));
