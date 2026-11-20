@@ -30,6 +30,7 @@ let WALL_MILES = '100,500,1000'.split(',').map(Number);
 
 /* visits-core：计数/合并纯函数（cf/test/test-visits-core.mjs 对抗测试覆盖，
    2026-11-13 三次回滚事故后所有写路径必须经 mergeVisits） */
+import { practiceApi } from './practice-metrics.mjs';
 import { mergeVisits, snapshotVisits, mergeCounts, snapshotCounts, recordDevice, publicVisits } from './visits-core.js';
 
 export class Engine {
@@ -231,6 +232,11 @@ export class Engine {
     const u = new URL(req.url);
     if (u.pathname === '/ws') return this.handleWs(req, u);
     const p = u.pathname;
+    if (p==='/api/practice') {
+      const run=(sql,...args)=>this.ctx.storage.sql.exec(sql,...args).toArray();
+      const result=practiceApi(run,req.method,req.headers.get('X-Practice-Device'),req.headers.get('X-Practice-Event'),new Date(),u.searchParams.get('date'));
+      return new Response(result.body?JSON.stringify(result.body):null,{status:result.status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
+    }
     // /api/* 与 /rpc/* 双别名：worker.js 转发的是原始 /api/* 请求
     if (p === '/rpc/rooms' || p === '/api/rooms') return this.rpc(this.apiRooms(), 'no-store');
     if (p === '/rpc/lamps' || p === '/api/lamps') return this.rpc(this.apiLamps());
@@ -407,7 +413,7 @@ export class Engine {
         this.sync(ws, m);
         break;
       case 'act': {
-        const valid = ['greet','bow','stand','beads','incense','bell','release','wish'];
+        const valid = ['greet','bow','stand','beads','incense','bell','release','wish','muyu','turnbead'];
         if (!valid.includes(msg.a)) return;
         if (msg.a === 'bow') v.pose = 'bow'; else if (msg.a === 'stand') v.pose = 'stand'; else if (msg.a === 'beads') v.pose = 'beads';
         const actMsg = { t: 'act', id: v.id, a: msg.a };
@@ -416,7 +422,7 @@ export class Engine {
         if (msg.a === 'incense' && Number.isInteger(msg.c) && msg.c >= 0 && msg.c <= 11) actMsg.c = msg.c;
         this.relay(m.room, m.inst, ws, JSON.stringify(actMsg));
         if (msg.a === 'incense') { this.lamps.push({ t: Date.now(), c: actMsg.c || 0 }); this.prune(); this.saveSoon(); }
-        if (msg.a === 'incense' || msg.a === 'bell') this.bumpCount(m, rs);
+        if (msg.a === 'incense' || msg.a === 'bell' || msg.a === 'turnbead') this.bumpCount(m, rs);
         this.bumpFeat(msg.a);
         this.sync(ws, m);
         break;

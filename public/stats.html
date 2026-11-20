@@ -65,6 +65,8 @@ h2{font-size:13px;font-weight:500;letter-spacing:.1em;color:var(--dim);margin:30
 <div class="legend" id="legend-today"><span id="t-total"></span></div>
 <div id="since-note" style="margin-top:8px;font-size:11px;color:var(--dim)"></div>
 
+<h2><label id="practice-title" for="practice-day"></label> <select id="practice-day"></select></h2>
+<div id="practice-metrics"></div>
 <h2 id="t-country">到访国家 / 地区</h2>
 <div id="countries"></div>
 
@@ -88,7 +90,7 @@ h2{font-size:13px;font-weight:500;letter-spacing:.1em;color:var(--dim);margin:30
 <script>
 (function(){
 var Q=new URLSearchParams(location.search).get('lang')||'';
-if(!Q){var al=(navigator.language||'').toLowerCase();Q=al.indexOf('zh')===0?'zh':al.indexOf('ko')===0?'ko':'en';}
+if(!['zh','en','ko'].includes(Q)){var al=(navigator.language||'').toLowerCase();Q=al.indexOf('zh')===0?'zh':al.indexOf('ko')===0?'ko':'en';}
 var T={
  zh:{title:'方寸之间 · 到访日历',h1:'到访日历',sub:'一座不说话的安静房间的到访记录。按天与时段，仅计数、不含任何身份信息。',live:'此刻同在',today:'今日 24 时段',cal:'近 60 天',less:'少',more:'多',
    rooms:{lotus:'晨光间',pine:'林间',cloud:'水畔'},total:'合计',visits:'人次',todayV:'今日人次',
@@ -114,11 +116,11 @@ document.getElementById('t-cal').textContent=T.cal;
 document.getElementById('t-country').textContent=Q==='zh'?'到访国家 / 地区':Q==='ko'?'방문 국가 / 지역':'Visitors by country';
 document.getElementById('t-feat').textContent=Q==='zh'?'功能使用排行（累计）':Q==='ko'?'기능 사용 순위(누적)':'Most-used features (all time)';
 var FEAT_LABEL={
- zh:{bow:'致意',incense:'留一盏灯',bell:'轻音',wish:'心事牌',beads:'安心珠',bead:'呼吸·安心计数',paint:'画墙一笔',release:'放下',greet:'问候',stand:'起身'},
- en:{bow:'Bow',incense:'Leave a lamp',bell:'Chime',wish:'Wish card',beads:'Prayer beads',bead:'Breath · count',paint:'Wall paint',release:'Let go',greet:'Greet',stand:'Stand up'},
- ko:{bow:'인사',incense:'등불 남기기',bell:'종소리',wish:'소원 카드',beads:'염주',bead:'호흡·셈',paint:'벽화 그리기',release:'내려놓기',greet:'환영 인사',stand:'일어서기'}
+ zh:{muyu:'敲木鱼（殿内）',turnbead:'拨珠（经典版）',bow:'致意',incense:'留一盏灯',bell:'轻音',wish:'心事牌',beads:'安心珠',bead:'呼吸·安心计数',paint:'画墙一笔',release:'放下',greet:'问候',stand:'起身'},
+ en:{muyu:'Wooden fish in the hall',turnbead:'Bead turns (classic)',bow:'Bow',incense:'Leave a lamp',bell:'Chime',wish:'Wish card',beads:'Prayer beads',bead:'Breath · count',paint:'Wall paint',release:'Let go',greet:'Greet',stand:'Stand up'},
+ ko:{muyu:'법당 목탁',turnbead:'염주 굴리기 (클래식)',bow:'인사',incense:'등불 남기기',bell:'종소리',wish:'소원 카드',beads:'염주',bead:'호흡·셈',paint:'벽화 그리기',release:'내려놓기',greet:'환영 인사',stand:'일어서기'}
 }[Q]||{};
-var FEAT_ORDER=['bow','incense','bell','wish','beads','bead','paint','release','greet','stand'];
+var FEAT_ORDER=['muyu','turnbead','bow','incense','bell','wish','beads','bead','paint','release','greet','stand'];
 function renderFeats(f){
   var box=document.getElementById('feats');box.innerHTML='';
   if(!f||!Object.keys(f).length){box.appendChild(el('div','sub',Q==='zh'?'尚无数据（从本功能上线起累计）。':Q==='ko'?'아직 데이터가 없습니다.':'No data yet.'));return;}
@@ -237,7 +239,38 @@ function renderCal(days,today){
     cal.appendChild(cell);
   }
 }
+const practiceLabels={
+ zh:['轻量木鱼 · 设备数（UTC）','首次敲击 / 打开','抵达蒲团 / 敲过','次日再敲 / 前一日敲过','暂时无法读取'],
+ en:['Wooden fish · devices (UTC)','Struck / opened','Reached a mat / struck','Returned / struck the previous day','Temporarily unavailable'],
+ ko:['목탁 · 기기 수 (UTC)','두드림 / 열기','방석 도착 / 두드림','다시 두드림 / 전날 두드림','잠시 후 다시 확인해 주세요']
+}[Q];
+const practiceDay=document.getElementById('practice-day');
+function loadPractice(){
+  const today=new Date().toISOString().slice(0,10);
+  if (practiceDay.dataset.today!==today) {
+    const previous=practiceDay.value,followToday=previous===practiceDay.dataset.today;
+    practiceDay.replaceChildren();
+    for(let i=0;i<7;i++){
+      const day=new Date(Date.parse(today)-i*86400000).toISOString().slice(0,10);
+      practiceDay.add(new Option(day,day));
+    }
+    if(previous&&!followToday&&Array.from(practiceDay.options).some(o=>o.value===previous))practiceDay.value=previous;
+    practiceDay.dataset.today=today;
+  }
+  document.getElementById('practice-title').textContent=practiceLabels[0];
+  const metrics=document.getElementById('practice-metrics');
+  const selected=practiceDay.value;
+  fetch('/api/practice?date='+selected,{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(d=>{
+    if(practiceDay.value!==selected)return;
+    metrics.replaceChildren();
+    for(const [i,a,b] of [[1,d.struck,d.opened],[2,d.arrived,d.struck],[3,d.returned,d.previous]]){
+      metrics.appendChild(el('div','crow',practiceLabels[i]+'　'+a+' / '+b+'　'+(b?Math.round(100*a/b)+'%':'—')));
+    }
+  }).catch(()=>{if(practiceDay.value===selected)metrics.textContent=practiceLabels[4];});
+}
+practiceDay.onchange=loadPractice;
 function load(){
+  loadPractice();
   fetch('/api/rooms',{cache:'no-store'}).then(function(r){return r.json()}).then(function(rooms){renderLive(rooms)}).catch(function(){});
   fetch('/api/visits',{cache:'no-store'}).then(function(r){return r.json()}).then(function(v){
     renderToday(v.today);

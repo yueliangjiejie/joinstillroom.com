@@ -439,19 +439,19 @@ function canonBase(req) {
 const DEFAULT_LANG = String(process.env.DEFAULT_LANG || 'ko').toLowerCase().slice(0, 2);
 const OG_L10N = {
   zh: {
-    lang: 'zh-CN', enter: '走进庭院', guide: '静坐指南', site: '方寸之间', locale: 'zh_CN', localeAlt: 'ko_KR',
+    lang: 'zh-CN', enter: '走进庭院', guide: '静坐指南', practice: '敲木鱼 · 拨念珠', site: '方寸之间', locale: 'zh_CN', localeAlt: 'ko_KR',
     title: '方寸之间 · 线上寺院静坐空间',
     desc: '从塔影坪走进圆殿，选一方蒲团静坐。也可以在庭院自由走走；不用注册，没有聊天框。',
     descOg: '走进线上寺院的圆殿，选一方蒲团静坐。'
   },
   en: {
-    lang: 'en', enter: 'Enter the garden', guide: 'Sitting guide', site: 'Stillroom', locale: 'en_US', localeAlt: 'ko_KR',
+    lang: 'en', enter: 'Enter the garden', guide: 'Sitting guide', practice: 'Wooden fish & beads', site: 'Stillroom', locale: 'en_US', localeAlt: 'ko_KR',
     title: 'Stillroom · A quiet online temple',
     desc: 'Walk from the courtyard into the round hall, choose a mat, and sit quietly. No sign-up or chat.',
     descOg: 'Walk into the round hall, choose a mat, and sit quietly.'
   },
   ko: {
-    lang: 'ko', enter: '정원으로 들어가기', guide: '명상 안내', site: '고요한 방', locale: 'ko_KR', localeAlt: 'zh_CN',
+    lang: 'ko', enter: '정원으로 들어가기', guide: '명상 안내', practice: '목탁 · 염주', site: '고요한 방', locale: 'ko_KR', localeAlt: 'zh_CN',
     title: '고요한 방 · 온라인 사찰 명상 공간',
     desc: '마당에서 원형 법당으로 걸어가 방석을 골라 조용히 앉아 보세요. 가입이나 채팅은 없습니다.',
     descOg: '원형 법당에서 방석을 골라 조용히 앉아 보세요.'
@@ -512,6 +512,7 @@ function serveHtml(req, res, html) {
              .replace(/__L_SITE__/g, escHtml(t.site))
              .replace(/__L_ENTER__/g, escHtml(t.enter))
              .replace(/__L_GUIDE__/g, escHtml(t.guide))
+             .replace(/__L_PRACTICE__/g, escHtml(t.practice))
              .replace(/__L_LOCALE_ALT__/g, escHtml(t.localeAlt))
              .replace(/__L_LOCALE__/g, escHtml(t.locale))
              .replace(/__L_LANG__/g, escHtml(t.lang));
@@ -639,11 +640,17 @@ function countMerit(v, rs, roomId) {
 }
 
 // ── HTTP server ────────────────────────────────────────────────
-const server = http.createServer((req, res) => {
+let practiceDb;
+const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://localhost');
 
   if (u.pathname === '/' && req.method === 'GET') {
     serveHtml(req, res, HOME_CLASSIC ? indexHtml : readHtml('quiet.html', quietHtml));
+  } else if (u.pathname === '/muyu' && req.method === 'GET') {
+    serveHtml(req,res,readHtml('muyu.html',''));
+  } else if (u.pathname === '/assets/practice/wooden-fish.webp' && req.method==='GET') {
+    res.writeHead(200,{'Content-Type':'image/webp'});
+    res.end(fs.readFileSync(path.join(__dirname,'public/assets/practice/wooden-fish.webp')));
   } else if (u.pathname === '/classic' && req.method === 'GET') {
     serveHtml(req, res, indexHtml);
   } else if (u.pathname === '/quiet' && req.method === 'GET') {
@@ -698,11 +705,11 @@ const server = http.createServer((req, res) => {
   } else if (u.pathname === '/sitemap.xml' && req.method === 'GET') {
     const cb = canonBase(req);
     res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8' });
-    res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>' + cb + '/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n<url><loc>' + cb + '/?lang=zh</loc></url>\n<url><loc>' + cb + '/?lang=en</loc></url>\n<url><loc>' + cb + '/?lang=ko</loc></url>\n<url><loc>' + cb + '/gallery</loc><changefreq>hourly</changefreq><priority>0.8</priority></url>\n<url><loc>' + cb + '/guide</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>\n</urlset>\n');
+    res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>' + cb + '/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n<url><loc>' + cb + '/?lang=zh</loc></url>\n<url><loc>' + cb + '/?lang=en</loc></url>\n<url><loc>' + cb + '/?lang=ko</loc></url>\n<url><loc>' + cb + '/gallery</loc><changefreq>hourly</changefreq><priority>0.8</priority></url>\n<url><loc>' + cb + '/guide</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>\n<url><loc>' + cb + '/muyu</loc></url>\n</urlset>\n');
   } else if (u.pathname === '/favicon.ico' && req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' });
     res.end(icon192);
-  } else if (['/nav.mjs','/resident-pose.mjs','/horse-pose.mjs'].includes(u.pathname) && req.method === 'GET') {
+  } else if (['/practice-tools.mjs','/practice.mjs','/nav.mjs','/resident-pose.mjs','/horse-pose.mjs'].includes(u.pathname) && req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
     res.end(fs.readFileSync(path.join(__dirname, 'public', u.pathname.slice(1))));
   } else if (u.pathname === '/vendor/three.module.js' && req.method === 'GET') {
@@ -775,6 +782,19 @@ const server = http.createServer((req, res) => {
       'Cache-Control': 'public, max-age=30'
     });
     res.end(JSON.stringify({ count: lampLog.length, recent: lampLog.slice(-24).map(l => l.c) }));
+  } else if (u.pathname === '/api/practice') {
+    try {
+      if (!practiceDb) {
+        const {DatabaseSync}=require('node:sqlite');
+        if (PERSIST) fs.mkdirSync(DATA_DIR,{recursive:true});
+        practiceDb=new DatabaseSync(PERSIST?path.join(DATA_DIR,'practice.sqlite'):':memory:');
+      }
+      const {practiceApi}=await import('./cf/src/practice-metrics.mjs');
+      const run=(sql,...args)=>practiceDb.prepare(sql).all(...args);
+      const result=practiceApi(run,req.method,req.headers['x-practice-device'],req.headers['x-practice-event'],new Date(),u.searchParams.get('date'));
+      res.writeHead(result.status,{'Content-Type':'application/json','Cache-Control':'no-store'});
+      res.end(result.body?JSON.stringify(result.body):undefined);
+    } catch { res.writeHead(503); res.end(); }
   } else if (u.pathname === '/api/visits' && req.method === 'GET') {
     res.writeHead(200, {
       'Content-Type': 'application/json',
@@ -946,7 +966,7 @@ wss.on('connection', (ws, req) => {
         break;
 
       case 'act': {
-        const valid = ['greet','bow','stand','beads','incense','bell','release','wish'];
+        const valid = ['greet','bow','stand','beads','incense','bell','release','wish','muyu','turnbead'];
         if (!valid.includes(msg.a)) return;
         if (msg.a === 'bow') v.pose = 'bow';
         else if (msg.a === 'stand') v.pose = 'stand';
@@ -976,7 +996,7 @@ wss.on('connection', (ws, req) => {
           lampLog.push({ t: Date.now(), c: actMsg.c || 0 });
           pruneLamps();
         }
-        if (msg.a === 'incense' || msg.a === 'bell') {
+        if (msg.a === 'incense' || msg.a === 'bell' || msg.a === 'turnbead') {
           countMerit(v, rs2, ws._room);
         }
         bumpFeat(msg.a);

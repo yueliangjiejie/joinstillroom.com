@@ -479,7 +479,7 @@ document.getElementById('beads-count').textContent=beadsCount+' / '+BEADS;
 function tapBead(){
 if(beadsCount<BEADS){
 beadsCount++;drawBeadsRing();playClick();
-if(ws&&ws.readyState===1)ws.send(JSON.stringify({t:'bead'}));
+if(ws&&ws.readyState===1)ws.send(JSON.stringify({t:'act',a:'turnbead'}));
 }
 }
 function closeBeads(){
@@ -559,7 +559,7 @@ document.getElementById('btn-people-close').onclick=closePanels;
 document.getElementById('btn-servers-close').onclick=closePanels;
 document.getElementById('btn-settings-close').onclick=closePanels;
 document.getElementById('btn-beads-back').onclick=closeBeads;
-document.getElementById('btn-beads-canvas')&&document.getElementById('beads-canvas').addEventListener('click',tapBead);
+document.getElementById('beads-canvas').addEventListener('click',tapBead);
 document.getElementById('btn-release-send').onclick=sendRelease;
 document.getElementById('slider-ambient').oninput=function(e){ambientVol=parseFloat(e.target.value);if(ambientNodes){ambientNodes.g1.gain.value=ambientVol*.08;ambientNodes.g2.gain.value=ambientVol*.04}saveSettings()};
 document.getElementById('slider-chanting').oninput=function(e){chantingVol=parseFloat(e.target.value);if(chantingNodes)chantingNodes.g.gain.value=chantingVol*.05;saveSettings()};

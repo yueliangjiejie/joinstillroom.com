@@ -5,7 +5,7 @@
   "assets": {
     "directory": "../public",
     "binding": "ASSETS",
-    "run_worker_first": ["/", "/classic", "/quiet", "/gallery", "/guide", "/stats", "/robots.txt", "/sitemap.xml", "/api/*", "/ws"]
+    "run_worker_first": ["/", "/muyu", "/classic", "/quiet", "/gallery", "/guide", "/stats", "/robots.txt", "/sitemap.xml", "/api/*", "/ws"]
   },
   "durable_objects": {
     "bindings": [{ "name": "ENGINE", "class_name": "Engine" }]

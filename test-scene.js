@@ -12,6 +12,10 @@ const match = (pattern, label) => {
 
 async function main(){
 const nav=await import('./public/nav.mjs');
+const classic=fs.readFileSync(require('path').join(__dirname,'public/index.html'),'utf8');
+assert(classic.includes("document.getElementById('beads-canvas').addEventListener('click',tapBead)"));
+assert(!classic.includes("getElementById('btn-beads-canvas')"));
+assert(html.includes('id="scene-source" type="text/plain"'),'first-time visitors choose before WebGL loads');
 
 // A changed model must get a different URL, including during takeover from an old cache-first worker.
 const modelUrls=[...html.matchAll(/'(\/assets\/models\/[\w-]+\.glb)([^']*)'/g)];

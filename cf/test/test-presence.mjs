@@ -34,6 +34,9 @@ for(const [own,other] of [[first,second],[second,first]]){
   assert.equal(msg.self.id,own.attachment.v.id);
   assert.deepEqual(msg.peers.map(p=>p.id),[other.attachment.v.id]);
 }
+await engine.webSocketMessage(first, JSON.stringify({t:'act',a:'muyu'}));
+assert.equal(second.sent.at(-1).a,'muyu');
+assert.equal(engine.rooms.lotus.merit,7);
 await engine.webSocketMessage(first, JSON.stringify({t:'act',a:'bell'}));
 await engine.flushNow();
 clearTimeout(engine.saveT);

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>在线敲木鱼与拨念珠 · 方寸之间</title>
+<meta name="description" content="轻敲木鱼，或用拇指拨动一串木珠。随时静音，敲完可走进方寸之间的圆殿静坐。">
+<meta property="og:title" content="在线敲木鱼与拨念珠 · 方寸之间">
+<meta property="og:description" content="轻轻敲一下，或用指尖拨过一颗木珠。">
+<meta property="og:image" content="__CANON__/assets/practice/wooden-fish.webp">
+<meta property="og:url" content="__CANON__/muyu">
+<link rel="canonical" href="__CANON__/muyu">
+<link rel="icon" href="/icon-192.png">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+:root{color-scheme:light;--ink:#382e26;--dim:#68594c;--line:#cfc1ab;--red:#843f32}
+body{margin:0;background:#f3eee2;color:var(--ink);font:16px/1.5 system-ui,"PingFang SC",sans-serif}
+main{max-width:740px;min-height:100svh;margin:auto;padding:clamp(16px,3.5vh,34px) clamp(20px,5vw,48px);display:flex;flex-direction:column}
+header,footer,.meter,.tools{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header,footer{border-color:var(--line);border-style:solid;border-width:0 0 1px;padding-bottom:14px}
+header span,h1,.number{font-family:"Songti SC","Noto Serif CJK SC",Georgia,serif}
+header span{letter-spacing:.12em;font-size:18px}button,a{font:inherit;color:inherit;touch-action:manipulation}
+button{cursor:pointer;border:0;background:transparent}
+a:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+#sound{min-height:40px;border:1px solid var(--line);border-radius:22px;padding:4px 15px;font-size:13px}
+nav{align-self:flex-start;display:flex;gap:4px;border:1px solid var(--line);border-radius:24px;padding:3px;margin-top:clamp(18px,4vh,44px)}
+nav button{min-height:40px;border-radius:20px;padding:3px 20px;font-size:14px}
+nav button[aria-pressed=true]{color:#fffaf0;background:#4d463c}
+h1{font-weight:500;line-height:1.12;margin:24px 0 8px;font-size:clamp(36px,7vw,58px);letter-spacing:.05em}
+#instruction{color:var(--dim);margin:0}
+.stage{display:grid;place-items:center;flex:1;min-height:200px}
+#instrument{width:100%;height:clamp(210px,40svh,370px);position:relative;display:grid;place-items:center;user-select:none;-webkit-tap-highlight-color:transparent;isolation:isolate}
+#instrument:before{content:"";position:absolute;inset:8% 2% 0;background:radial-gradient(ellipse at 50% 65%,#dfceb08c,transparent 65%);z-index:-1}
+#fish{position:relative;width:min(66%,275px);pointer-events:none}
+#fish img{display:block;width:100%;filter:drop-shadow(0 9px 7px #54412b33)}
+#mallet{position:absolute;left:59%;top:7%;width:52%;height:5%;border-radius:999px;background:linear-gradient(#bd8b58,#693f25 70%,#765334);transform:rotate(-30deg);transform-origin:98% 50%;box-shadow:0 3px 3px #523e2422}
+#mallet:before{content:"";position:absolute;left:-6%;top:-104%;width:26%;height:307%;border-radius:50%;background:radial-gradient(circle at 35% 24%,#cfac78,#966237 50%,#54361e 90%)}
+#bead-scene{display:block;width:min(100%,440px);height:auto;pointer-events:none}
+.meter{padding:14px 0;justify-content:flex-start;border-top:1px solid var(--line);align-items:baseline}
+.number{font-variant-numeric:tabular-nums;font-size:42px;line-height:1;color:var(--red)}
+#unit{color:var(--dim);font-size:14px}
+footer{border-width:1px 0 0;padding:14px 0 max(8px,env(safe-area-inset-bottom));justify-content:flex-end}
+footer a{font-size:15px;text-underline-offset:5px;color:var(--red);padding:8px 0}
+@media(max-height:570px){main{padding-block:8px}nav,h1{margin-top:6px}.stage{min-height:130px}#instrument{height:150px}#fish{width:125px}#bead-scene{width:210px}.meter,header,footer{padding-block:3px}}
+</style></head>
+<body><main>
+<header><span id="brand">方寸之间</span><button id="sound" aria-pressed="true">声音开启</button></header>
+<nav aria-label="练习"><button id="wood" aria-pressed="true">木鱼</button><button id="beads" aria-pressed="false">念珠</button></nav>
+<h1 id="heading">敲木鱼</h1><p id="instruction">轻点木鱼，按自己的节奏敲。</p>
+<div class="stage"><button type="button" id="instrument" aria-label="敲一下木鱼"><span id="fish"><img src="/assets/practice/wooden-fish.webp" width="540" height="500" style="height:auto" alt="" draggable="false"><i id="mallet"></i></span><canvas id="bead-scene" width="840" height="500" hidden></canvas></button></div>
+<div class="meter"><output class="number" id="count">0</output><span id="unit">本次敲击</span></div>
+<footer><a id="hall" href="/quiet?practice=hall&amp;lang=zh">去圆殿坐一会儿 →</a></footer>
+</main><script type="module" async src="/practice.mjs"></script></body></html>

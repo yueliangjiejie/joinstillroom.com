@@ -8,32 +8,33 @@ export { Engine };
 
 const HTML_PAGES = {
   '/': 'quiet.html',
+  '/muyu': 'muyu.html',
   '/quiet': 'quiet.html',
   '/classic': 'index.html',
   '/gallery': 'gallery.html',
   '/guide': 'guide.html',
   '/stats': 'stats.html'
 };
-const DO_API = { '/api/rooms': '/rpc/rooms', '/api/lamps': '/rpc/lamps', '/api/wall': '/rpc/wall', '/api/visits': '/rpc/visits' };
+const DO_API = { '/api/practice': '/api/practice', '/api/rooms': '/rpc/rooms', '/api/lamps': '/rpc/lamps', '/api/wall': '/rpc/wall', '/api/visits': '/rpc/visits' };
 
 // 分享卡片三语字典，与 Node 版 server.js 保持一致。
 // Threads / IG / Google 抓 og 时不执行 JS，必须由 Worker 按每次请求注入；
 // 启动时写死中文会让韩语主战场的分享卡片失效。
 const OG_L10N = {
   zh: {
-    lang: 'zh-CN', enter: '走进庭院', guide: '静坐指南', site: '方寸之间', locale: 'zh_CN', localeAlt: 'ko_KR',
+    lang: 'zh-CN', enter: '走进庭院', guide: '静坐指南', practice: '敲木鱼 · 拨念珠', site: '方寸之间', locale: 'zh_CN', localeAlt: 'ko_KR',
     title: '方寸之间 · 线上寺院静坐空间',
     desc: '从塔影坪走进圆殿，选一方蒲团静坐。也可以在庭院自由走走；不用注册，没有聊天框。',
     descOg: '走进线上寺院的圆殿，选一方蒲团静坐。'
   },
   en: {
-    lang: 'en', enter: 'Enter the garden', guide: 'Sitting guide', site: 'Stillroom', locale: 'en_US', localeAlt: 'ko_KR',
+    lang: 'en', enter: 'Enter the garden', guide: 'Sitting guide', practice: 'Wooden fish & beads', site: 'Stillroom', locale: 'en_US', localeAlt: 'ko_KR',
     title: 'Stillroom · A quiet online temple',
     desc: 'Walk from the courtyard into the round hall, choose a mat, and sit quietly. No sign-up or chat.',
     descOg: 'Walk into the round hall, choose a mat, and sit quietly.'
   },
   ko: {
-    lang: 'ko', enter: '정원으로 들어가기', guide: '명상 안내', site: '고요한 방', locale: 'ko_KR', localeAlt: 'zh_CN',
+    lang: 'ko', enter: '정원으로 들어가기', guide: '명상 안내', practice: '목탁 · 염주', site: '고요한 방', locale: 'ko_KR', localeAlt: 'zh_CN',
     title: '고요한 방 · 온라인 사찰 명상 공간',
     desc: '마당에서 원형 법당으로 걸어가 방석을 골라 조용히 앉아 보세요. 가입이나 채팅은 없습니다.',
     descOg: '원형 법당에서 방석을 골라 조용히 앉아 보세요.'
@@ -125,6 +126,7 @@ function inject(html, req, env, canon) {
              .replace(/__L_SITE__/g, escHtml(t.site))
              .replace(/__L_ENTER__/g, escHtml(t.enter))
              .replace(/__L_GUIDE__/g, escHtml(t.guide))
+             .replace(/__L_PRACTICE__/g, escHtml(t.practice))
              .replace(/__L_LOCALE_ALT__/g, escHtml(t.localeAlt))
              .replace(/__L_LOCALE__/g, escHtml(t.locale))
              .replace(/__L_LANG__/g, escHtml(t.lang));
@@ -225,7 +227,7 @@ export default {
       return new Response(robotsTxt(canon), { headers: { 'content-type': 'text/plain; charset=utf-8' } });
     }
     if (p === '/sitemap.xml') {
-      return new Response('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>' + canon + '/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n<url><loc>' + canon + '/?lang=zh</loc></url>\n<url><loc>' + canon + '/?lang=en</loc></url>\n<url><loc>' + canon + '/?lang=ko</loc></url>\n<url><loc>' + canon + '/gallery</loc><changefreq>hourly</changefreq><priority>0.8</priority></url>\n<url><loc>' + canon + '/guide</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>\n</urlset>\n', { headers: { 'content-type': 'application/xml; charset=utf-8' } });
+      return new Response('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>' + canon + '/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n<url><loc>' + canon + '/?lang=zh</loc></url>\n<url><loc>' + canon + '/?lang=en</loc></url>\n<url><loc>' + canon + '/?lang=ko</loc></url>\n<url><loc>' + canon + '/gallery</loc><changefreq>hourly</changefreq><priority>0.8</priority></url>\n<url><loc>' + canon + '/guide</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>\n<url><loc>' + canon + '/muyu</loc></url>\n</urlset>\n', { headers: { 'content-type': 'application/xml; charset=utf-8' } });
     }
     // HTML 页：走注入
     if (HTML_PAGES[p] && req.method === 'GET') {
