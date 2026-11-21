@@ -26,7 +26,8 @@ function refresh() {
   $('hall').textContent=w[embedded?12:11];$('hall').href='/quiet?practice=hall&lang='+lang;
   instrument.setAttribute('aria-label',w[13+mode]);instrument.style.touchAction=mode?'none':'manipulation';
   $('fish').hidden=!!mode;$('bead-scene').hidden=!mode;$('count').textContent=count[mode];
-  if (mode) drawBeads(); else if (!embedded) practiceEvent('open');
+  if (mode) drawBeads();
+  if (!embedded) practiceEvent('open');
 }
 function drawBeads(offset=0) {
   const g=$('bead-scene').getContext('2d'),n=18;
