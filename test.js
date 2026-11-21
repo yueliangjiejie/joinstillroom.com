@@ -541,9 +541,10 @@ async function main() {
       const entry = (await httpGet(port2, '/quiet?room=pine&inst=2&lang=' + lang)).body.toString();
       check(lang + ' readable entry and guide before JS', entry.includes('href="/guide#' + anchor + '">' + label + '</a>') &&
         /id="intro-desc">[^<]+</.test(entry) && !entry.includes('__L_'));
-      check(lang + ' has separate first-screen wooden fish and bead links',
+      check(lang + ' has first-screen links for all three instruments',
         entry.includes('href="/muyu?lang=' + anchor + '">') &&
-        entry.includes('href="/muyu?mode=beads&amp;lang=' + anchor + '">'));
+        entry.includes('href="/muyu?mode=beads&amp;lang=' + anchor + '">') &&
+        entry.includes('href="/muyu?mode=bowl&amp;lang=' + anchor + '">'));
       check(lang + ' room shares use clean canonical and OG URL', entry.includes('rel="canonical" href="' + href + '"') &&
         entry.includes('property="og:url" content="' + href + '"') && sitemapResp.body.toString().includes('<loc>' + href + '</loc>'));
       check(lang + ' guide returns to matching language', guideResp.body.toString().includes('id="' + anchor + '"') &&

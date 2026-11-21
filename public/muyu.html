@@ -2,9 +2,9 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>在线敲木鱼与拨念珠 · 方寸之间</title>
+<title>木鱼、念珠与颂钵 · 方寸之间</title>
 <meta name="description" content="轻敲木鱼，或用拇指拨动一串木珠。随时静音，敲完可走进方寸之间的圆殿静坐。">
-<meta property="og:title" content="在线敲木鱼与拨念珠 · 方寸之间">
+<meta property="og:title" content="木鱼、念珠与颂钵 · 方寸之间">
 <meta property="og:description" content="轻轻敲一下，或用指尖拨过一颗木珠。">
 <meta property="og:image" content="__CANON__/assets/practice/wooden-fish.webp">
 <meta property="og:url" content="__CANON__/muyu">
@@ -41,12 +41,26 @@ h1{font-weight:500;line-height:1.12;margin:24px 0 8px;font-size:clamp(36px,7vw,5
 footer{border-width:1px 0 0;padding:14px 0 max(8px,env(safe-area-inset-bottom));justify-content:flex-end}
 footer a{font-size:15px;text-underline-offset:5px;color:var(--red);padding:8px 0}
 @media(max-height:570px){main{padding-block:8px}nav,h1{margin-top:6px}.stage{min-height:130px}#instrument{height:150px}#fish{width:125px}#bead-scene{width:210px}.meter,header,footer{padding-block:3px}}
+
+.stage{margin:14px 0;border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at 46% 38%,#48423a 0,#242621 47%,#131a19 85%);box-shadow:inset 0 0 0 1px #423e35}
+#instrument{overflow:hidden;height:clamp(220px,47svh,470px);touch-action:none}
+#instrument:before{inset:auto 18% 12%;height:12%;background:radial-gradient(ellipse,#080a08aa,transparent 68%)}
+#fish{width:min(71%,320px);transform:translateY(7%)}
+#mallet{left:51%;top:19%;transform:rotate(20deg);background:linear-gradient(#d7ba8a,#a87b48 48%,#684326)}
+#bead-scene{height:100%;width:auto;mask-image:linear-gradient(transparent,#000 10% 90%,transparent)}
+#bronze{display:block;position:relative;width:min(70%,280px);height:auto;aspect-ratio:1.7;pointer-events:none;isolation:isolate}
+#bronze:before,#rim,#bronze:after{content:"";position:absolute}
+#bronze:before{inset:19% 0 0;border-radius:7% 7% 45% 45% / 16% 16% 80% 80%;background:repeating-linear-gradient(1deg,transparent 0 3px,#51382128 4px,transparent 5px),linear-gradient(99deg,#58401f,#ad8544 18%,#e0bd76 38%,#a67d3a 60%,#624420 87%,#907044);box-shadow:inset 0 -16px 19px #3a2b1999}
+#rim{inset:0 0 auto;height:39%;border-radius:50%;background:radial-gradient(ellipse at 51% 108%,#d8af62,#997136 46%,#4d3216 84%);border:3px solid #d6b776;box-shadow:0 2px 2px #4d351c,inset 0 6px 9px #422e18}
+#bronze:after{width:66%;height:18%;bottom:-5%;left:17%;border-radius:50%;background:linear-gradient(#744a34,#493024);z-index:-1}
+#striker{position:absolute;left:92%;top:0;width:42%;height:8%;border-radius:20%;background:linear-gradient(#cea677,#79522f);transform-origin:left;transform:rotate(-38deg);box-shadow:inset 22px 0 #7d5a40}
+@media(max-height:570px){#instrument{height:185px}.stage{margin:4px 0}}
 </style></head>
 <body><main>
 <header><span id="brand">方寸之间</span><button id="sound" aria-pressed="true">声音开启</button></header>
-<nav aria-label="练习"><button id="wood" aria-pressed="true">木鱼</button><button id="beads" aria-pressed="false">念珠</button></nav>
+<nav aria-label="练习"><button id="wood" aria-pressed="true">木鱼</button><button id="beads" aria-pressed="false">念珠</button><button id="bowl" aria-pressed="false">颂钵</button></nav>
 <h1 id="heading">敲木鱼</h1><p id="instruction">轻点木鱼，按自己的节奏敲。</p>
-<div class="stage"><button type="button" id="instrument" aria-label="敲一下木鱼"><span id="fish"><img src="/assets/practice/wooden-fish.webp" width="540" height="500" style="height:auto" alt="" draggable="false"><i id="mallet"></i></span><canvas id="bead-scene" width="840" height="500" hidden></canvas></button></div>
+<div class="stage"><button type="button" id="instrument" aria-label="敲一下木鱼"><span id="fish"><img src="/assets/practice/wooden-fish.webp" width="540" height="500" style="height:auto" alt="" draggable="false"><i id="mallet"></i></span><canvas id="bead-scene" width="300" height="700" hidden></canvas><span id="bronze" hidden><i id="rim"></i><i id="striker"></i></span></button></div>
 <div class="meter"><output class="number" id="count">0</output><span id="unit">本次敲击</span></div>
 <footer><a id="hall" href="/quiet?practice=hall&amp;lang=zh">去圆殿坐一会儿 →</a></footer>
 </main><script type="module" async src="/practice.mjs"></script></body></html>

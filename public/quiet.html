@@ -99,7 +99,8 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 #practice-dialog::backdrop{background:#161810b8}
 #practice-dialog iframe{width:100%;height:min(780px,86svh);display:block;border:0}
 #intro-tools,#scene-tools{display:flex;gap:8px}
-#intro-tools{margin:18px 0 0}
+#intro-tools{margin:18px 0 0;flex-wrap:wrap;justify-content:center}
+.tool-pick[data-tool=bowl]::before{width:27px;height:16px;border-radius:50% 50% 44% 44% / 22% 22% 85% 85%;border-top:3px solid #efcb81;background:linear-gradient(105deg,#704721,#d4ad64 42%,#926331 78%,#634321)}
 #scene-tools{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:calc(72px + env(safe-area-inset-bottom));flex-direction:column;z-index:10}
 .tool-pick{display:inline-flex;gap:8px;align-items:center;justify-content:center;min-height:46px;padding:5px 14px;border:1px solid #c2a47966;border-radius:12px;background:#202b2ded;color:#f0dfbd;cursor:pointer;font:inherit;font-size:14px;text-decoration:none}
 .tool-pick:hover,.tool-pick:focus-visible{background:#364041;border-color:#dec08c}
@@ -125,6 +126,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <div id="scene-tools">
 <button type="button" class="tool-pick" data-tool="wood">__L_FISH__</button>
 <button type="button" class="tool-pick" data-tool="beads">__L_BEADS__</button>
+<button type="button" class="tool-pick" data-tool="bowl">__L_BOWL__</button>
 </div>
 <div id="bottombar" class="glass">
 <button class="btn" id="btn-greet">致意</button>
@@ -205,7 +207,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <div id="panel-medset" class="panel glass hidden"><h3 id="medset-title">选择冥想词</h3><div id="medset-list"></div><div class="slider-row"><input type="text" id="ai-mood" maxlength="30" placeholder="此刻的心情（可不填）" style="flex:1"><button class="btn" id="btn-aigen">AI 生成</button></div><button class="btn" style="margin-top:12px" id="btn-medset-close">关闭</button></div>
 <div id="fade-veil"></div>
 <dialog id="practice-dialog"><iframe title="木鱼与念珠"></iframe></dialog>
-<div id="intro"><h1 id="intro-title">__L_SITE__</h1><p id="intro-desc">__L_DESC__</p><p id="intro-sub" style="margin-bottom:22px;font-size:13px;color:#8ba9ac"></p><button class="btn" id="btn-enter">__L_ENTER__</button><div id="intro-tools"><a class="tool-pick" data-tool="wood" href="/muyu?lang=__L_LANG__">__L_FISH__</a><a class="tool-pick" data-tool="beads" href="/muyu?mode=beads&amp;lang=__L_LANG__">__L_BEADS__</a></div><a id="intro-guide" href="/guide#__L_LANG__">__L_GUIDE__</a></div>
+<div id="intro"><h1 id="intro-title">__L_SITE__</h1><p id="intro-desc">__L_DESC__</p><p id="intro-sub" style="margin-bottom:22px;font-size:13px;color:#8ba9ac"></p><button class="btn" id="btn-enter">__L_ENTER__</button><div id="intro-tools"><a class="tool-pick" data-tool="wood" href="/muyu?lang=__L_LANG__">__L_FISH__</a><a class="tool-pick" data-tool="beads" href="/muyu?mode=beads&amp;lang=__L_LANG__">__L_BEADS__</a><a class="tool-pick" data-tool="bowl" href="/muyu?mode=bowl&amp;lang=__L_LANG__">__L_BOWL__</a></div><a id="intro-guide" href="/guide#__L_LANG__">__L_GUIDE__</a></div>
 <script>
 (function(){
   const q=new URLSearchParams(location.search),intro=document.getElementById('intro'),enter=document.getElementById('btn-enter');
@@ -639,11 +641,11 @@ function applyLang(){
   document.getElementById('btn-enter').textContent=d.enter;
   document.getElementById('intro-title').textContent=d.title.split(' · ')[0];
   document.getElementById('intro-desc').textContent=d.desc;
-  var tools={zh:['木鱼','念珠'],en:['Wooden fish','Beads'],ko:['목탁','염주']}[lang];
+  var tools={zh:{wood:'木鱼',beads:'念珠',bowl:'颂钵'},en:{wood:'Wooden fish',beads:'Beads',bowl:'Singing bowl'},ko:{wood:'목탁',beads:'염주',bowl:'싱잉볼'}}[lang];
   document.querySelectorAll('.tool-pick').forEach(function(tool){
-    var beads=tool.dataset.tool==='beads';
-    tool.textContent=tools[beads?1:0];
-    if(tool.tagName==='A')tool.href='/muyu?'+(beads?'mode=beads&':'')+'lang='+lang;
+    var mode=tool.dataset.tool;
+    tool.textContent=tools[mode];
+    if(tool.tagName==='A')tool.href='/muyu?'+(mode==='wood'?'':'mode='+mode+'&')+'lang='+lang;
   });
   var guide=document.getElementById('intro-guide');guide.textContent=d.introGuide;guide.href='/guide#'+d.guideAnchor;
   document.getElementById('intro-sub').textContent=d.entered;
