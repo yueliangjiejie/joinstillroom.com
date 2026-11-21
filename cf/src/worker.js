@@ -22,19 +22,19 @@ const DO_API = { '/api/practice': '/api/practice', '/api/rooms': '/rpc/rooms', '
 // 启动时写死中文会让韩语主战场的分享卡片失效。
 const OG_L10N = {
   zh: {
-    lang: 'zh-CN', enter: '走进庭院', guide: '静坐指南', practice: '敲木鱼 · 拨念珠', site: '方寸之间', locale: 'zh_CN', localeAlt: 'ko_KR',
+    lang: 'zh-CN', enter: '走进庭院', guide: '静坐指南', fish: '木鱼', beads: '念珠', site: '方寸之间', locale: 'zh_CN', localeAlt: 'ko_KR',
     title: '方寸之间 · 线上寺院静坐空间',
     desc: '从塔影坪走进圆殿，选一方蒲团静坐。也可以在庭院自由走走；不用注册，没有聊天框。',
     descOg: '走进线上寺院的圆殿，选一方蒲团静坐。'
   },
   en: {
-    lang: 'en', enter: 'Enter the garden', guide: 'Sitting guide', practice: 'Wooden fish & beads', site: 'Stillroom', locale: 'en_US', localeAlt: 'ko_KR',
+    lang: 'en', enter: 'Enter the garden', guide: 'Sitting guide', fish: 'Wooden fish', beads: 'Beads', site: 'Stillroom', locale: 'en_US', localeAlt: 'ko_KR',
     title: 'Stillroom · A quiet online temple',
     desc: 'Walk from the courtyard into the round hall, choose a mat, and sit quietly. No sign-up or chat.',
     descOg: 'Walk into the round hall, choose a mat, and sit quietly.'
   },
   ko: {
-    lang: 'ko', enter: '정원으로 들어가기', guide: '명상 안내', practice: '목탁 · 염주', site: '고요한 방', locale: 'ko_KR', localeAlt: 'zh_CN',
+    lang: 'ko', enter: '정원으로 들어가기', guide: '명상 안내', fish: '목탁', beads: '염주', site: '고요한 방', locale: 'ko_KR', localeAlt: 'zh_CN',
     title: '고요한 방 · 온라인 사찰 명상 공간',
     desc: '마당에서 원형 법당으로 걸어가 방석을 골라 조용히 앉아 보세요. 가입이나 채팅은 없습니다.',
     descOg: '원형 법당에서 방석을 골라 조용히 앉아 보세요.'
@@ -126,7 +126,8 @@ function inject(html, req, env, canon) {
              .replace(/__L_SITE__/g, escHtml(t.site))
              .replace(/__L_ENTER__/g, escHtml(t.enter))
              .replace(/__L_GUIDE__/g, escHtml(t.guide))
-             .replace(/__L_PRACTICE__/g, escHtml(t.practice))
+             .replace(/__L_FISH__/g, escHtml(t.fish))
+             .replace(/__L_BEADS__/g, escHtml(t.beads))
              .replace(/__L_LOCALE_ALT__/g, escHtml(t.localeAlt))
              .replace(/__L_LOCALE__/g, escHtml(t.locale))
              .replace(/__L_LANG__/g, escHtml(t.lang));

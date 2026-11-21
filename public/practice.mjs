@@ -2,9 +2,9 @@ import { woodenTap,practiceEvent } from './practice-tools.mjs';
 
 const $=id=>document.getElementById(id);
 const words={
-  zh:['方寸之间','木鱼','念珠','敲木鱼','拨念珠','轻点木鱼，按自己的节奏敲。','左右拨动木珠，也可以轻点一颗。','本次敲击','本次拨珠','声音开启','已静音','去圆殿坐一会儿 →','回到殿内','敲一下木鱼','拨一颗念珠'],
-  en:['Stillroom','Wooden fish','Beads','Tap the wooden fish','Turn the beads','Tap at your own pace.','Slide left or right, or tap to turn one bead.','taps this session','beads this session','Sound on','Muted','Sit in the round hall →','Back to the hall','Strike the wooden fish','Turn one bead'],
-  ko:['고요한 방','목탁','염주','목탁 두드리기','염주 굴리기','원하는 속도로 목탁을 가볍게 두드려 보세요.','좌우로 밀거나 살짝 눌러 한 알씩 굴려 보세요.','이번 두드림','이번에 굴린 알','소리 켜짐','음소거','원형 법당에 앉으러 가기 →','법당으로 돌아가기','목탁 한 번 두드리기','염주 한 알 굴리기']
+  zh:['方寸之间','木鱼','念珠','敲木鱼','拨念珠','轻点木鱼，按自己的节奏敲。','左右拨动木珠，也可以轻点一颗。','本次敲击','本次拨珠','声音开启','已静音','去圆殿坐一会儿 →','返回场景','敲一下木鱼','拨一颗念珠'],
+  en:['Stillroom','Wooden fish','Beads','Tap the wooden fish','Turn the beads','Tap at your own pace.','Slide left or right, or tap to turn one bead.','taps this session','beads this session','Sound on','Muted','Sit in the round hall →','Back to the garden','Strike the wooden fish','Turn one bead'],
+  ko:['고요한 방','목탁','염주','목탁 두드리기','염주 굴리기','원하는 속도로 목탁을 가볍게 두드려 보세요.','좌우로 밀거나 살짝 눌러 한 알씩 굴려 보세요.','이번 두드림','이번에 굴린 알','소리 켜짐','음소거','원형 법당에 앉으러 가기 →','정원으로 돌아가기','목탁 한 번 두드리기','염주 한 알 굴리기']
 };
 const query=new URLSearchParams(location.search);
 let savedLang='',sound=true;

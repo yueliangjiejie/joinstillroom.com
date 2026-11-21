@@ -89,16 +89,24 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 #fade-veil{position:fixed;inset:0;background:#0d1519;opacity:0;pointer-events:none;transition:opacity .38s ease;z-index:35}
 #fade-veil.on{opacity:1}
 #intro{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 42%,rgba(35,52,60,.97),rgba(10,18,22,.99));transition:opacity .6s ease;text-align:center;padding:0 24px}
-#intro.off{opacity:0;pointer-events:none}
+#intro.off{opacity:0;pointer-events:none;visibility:hidden}
 #intro h1{font-size:42px;font-weight:500;color:#e8c88a;letter-spacing:.35em;text-indent:.35em;margin-bottom:14px}
 #intro p{color:#b9d4d6;font-size:15px;line-height:2;max-width:430px;margin-bottom:26px}
-#intro-practice,#intro-guide{margin-top:16px;color:#c6d6d5;font-size:14px}
+#intro-guide{margin-top:16px;color:#c6d6d5;font-size:14px}
 #intro .btn{font-size:16px;padding:10px 34px}
 #map-canvas{display:block;margin:0 auto 6px;border-radius:10px;max-width:100%}
-#practice-dialog{padding:0;border:1px solid #bca98a;border-radius:14px;width:min(540px,94vw);background:#f3eee2}
+#practice-dialog{margin:auto;padding:0;border:1px solid #bca98a;border-radius:14px;width:min(540px,94vw);background:#f3eee2}
 #practice-dialog::backdrop{background:#161810b8}
 #practice-dialog iframe{width:100%;height:min(780px,86svh);display:block;border:0}
-#bottombar:has(#btn-practice:not(.hidden)) .btn{padding-inline:clamp(4px,1.5vw,13px)}
+#intro-tools,#scene-tools{display:flex;gap:8px}
+#intro-tools{margin:18px 0 0}
+#scene-tools{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:calc(72px + env(safe-area-inset-bottom));flex-direction:column;z-index:10}
+.tool-pick{display:inline-flex;gap:8px;align-items:center;justify-content:center;min-height:46px;padding:5px 14px;border:1px solid #c2a47966;border-radius:12px;background:#202b2ded;color:#f0dfbd;cursor:pointer;font:inherit;font-size:14px;text-decoration:none}
+.tool-pick:hover,.tool-pick:focus-visible{background:#364041;border-color:#dec08c}
+.tool-pick::before{content:"";width:30px;height:30px;background:center/contain no-repeat url(/assets/practice/wooden-fish.webp)}
+.tool-pick[data-tool="beads"]::before{background-image:url(/assets/practice/bead-icon.png)}
+#scene-tools .tool-pick{flex-direction:column;gap:1px;padding:5px 7px;font-size:12px}
+@media(max-height:500px){#intro{overflow-y:auto;justify-content:safe center;padding-block:10px}#intro p{margin-bottom:6px}#intro-tools{margin-top:8px}#scene-tools{flex-direction:row}}
 </style>
 </head>
 <body>
@@ -114,10 +122,13 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <button class="btn" id="btn-rooms">房间</button>
 <button class="btn" id="btn-settings">设置</button>
 </div>
+<div id="scene-tools">
+<button type="button" class="tool-pick" data-tool="wood">__L_FISH__</button>
+<button type="button" class="tool-pick" data-tool="beads">__L_BEADS__</button>
+</div>
 <div id="bottombar" class="glass">
 <button class="btn" id="btn-greet">致意</button>
 <button class="btn" id="btn-sit">静坐</button>
-<button class="btn hidden" id="btn-practice">木鱼 · 念珠</button>
 <button class="btn hidden" id="btn-enter-hall">入殿</button>
 <button class="btn" id="btn-breath">呼吸</button>
 <button class="btn hidden" id="btn-lantern">放河灯</button>
@@ -129,7 +140,6 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <button class="btn" id="btn-lamp">留灯</button>
 <button class="btn" id="btn-chime">轻音</button>
 <button class="btn" id="btn-release">放下</button>
-<a class="btn" style="text-align:center" id="more-practice" href="/muyu">敲木鱼 · 拨念珠</a>
 <button class="btn" id="btn-photo">留影</button>
 <button class="btn" id="btn-share">分享</button>
 <button class="btn" id="btn-support">支持</button>
@@ -195,7 +205,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <div id="panel-medset" class="panel glass hidden"><h3 id="medset-title">选择冥想词</h3><div id="medset-list"></div><div class="slider-row"><input type="text" id="ai-mood" maxlength="30" placeholder="此刻的心情（可不填）" style="flex:1"><button class="btn" id="btn-aigen">AI 生成</button></div><button class="btn" style="margin-top:12px" id="btn-medset-close">关闭</button></div>
 <div id="fade-veil"></div>
 <dialog id="practice-dialog"><iframe title="木鱼与念珠"></iframe></dialog>
-<div id="intro"><h1 id="intro-title">__L_SITE__</h1><p id="intro-desc">__L_DESC__</p><p id="intro-sub" style="margin-bottom:22px;font-size:13px;color:#8ba9ac"></p><button class="btn" id="btn-enter">__L_ENTER__</button><a id="intro-practice" href="/muyu?lang=__L_LANG__">__L_PRACTICE__</a><a id="intro-guide" href="/guide#__L_LANG__">__L_GUIDE__</a></div>
+<div id="intro"><h1 id="intro-title">__L_SITE__</h1><p id="intro-desc">__L_DESC__</p><p id="intro-sub" style="margin-bottom:22px;font-size:13px;color:#8ba9ac"></p><button class="btn" id="btn-enter">__L_ENTER__</button><div id="intro-tools"><a class="tool-pick" data-tool="wood" href="/muyu?lang=__L_LANG__">__L_FISH__</a><a class="tool-pick" data-tool="beads" href="/muyu?mode=beads&amp;lang=__L_LANG__">__L_BEADS__</a></div><a id="intro-guide" href="/guide#__L_LANG__">__L_GUIDE__</a></div>
 <script>
 (function(){
   const q=new URLSearchParams(location.search),intro=document.getElementById('intro'),enter=document.getElementById('btn-enter');
@@ -629,11 +639,11 @@ function applyLang(){
   document.getElementById('btn-enter').textContent=d.enter;
   document.getElementById('intro-title').textContent=d.title.split(' · ')[0];
   document.getElementById('intro-desc').textContent=d.desc;
-  var practiceName={zh:'木鱼 · 念珠',en:'Fish & beads',ko:'목탁 · 염주'}[lang];
-  document.getElementById('btn-practice').textContent=practiceName;
-  document.querySelector('#practice-dialog iframe').title=practiceName;
-  ['intro-practice','more-practice'].forEach(function(id){
-    var link=document.getElementById(id);link.textContent=practiceName;link.href='/muyu?lang='+lang;
+  var tools={zh:['木鱼','念珠'],en:['Wooden fish','Beads'],ko:['목탁','염주']}[lang];
+  document.querySelectorAll('.tool-pick').forEach(function(tool){
+    var beads=tool.dataset.tool==='beads';
+    tool.textContent=tools[beads?1:0];
+    if(tool.tagName==='A')tool.href='/muyu?'+(beads?'mode=beads&':'')+'lang='+lang;
   });
   var guide=document.getElementById('intro-guide');guide.textContent=d.introGuide;guide.href='/guide#'+d.guideAnchor;
   document.getElementById('intro-sub').textContent=d.entered;
@@ -2174,7 +2184,6 @@ function renderRiverLanterns(count,recent){
 function updateAreaButtons(){
   document.getElementById('btn-lantern').classList.toggle('hidden',area.id!=='stream');
   document.getElementById('btn-meditate').classList.toggle('hidden',area.id!=='bamboo');
-  document.getElementById('btn-practice').classList.toggle('hidden',!(area.id==='courtyard' && selfV && selfV.y<.3));
   var hallButton=document.getElementById('btn-enter-hall');
   hallButton.classList.toggle('hidden',area.id!=='courtyard');
   hallButton.textContent=selfV&&selfV.y<.3?L().leaveHall:L().enterHall;
@@ -3483,15 +3492,20 @@ document.getElementById('btn-sit').onclick=function(){
   initAudio();var sitting=selfV&&selfV.pose==='bow';act(sitting?'stand':'bow');tone(sitting?392:330,.5,'sine',.12);
 };
 var practiceDialog=document.getElementById('practice-dialog'),practiceFrame=practiceDialog.querySelector('iframe');
-document.getElementById('btn-practice').onclick=function(){
-  practiceFrame.src='/muyu?embed=1&lang='+lang+'&level='+settings.effects;
-  practiceDialog.showModal();
+document.querySelectorAll('#scene-tools button').forEach(function(button){
+  button.onclick=function(){
+    practiceFrame.title=button.textContent;
+    practiceFrame.src='/muyu?embed=1&mode='+button.dataset.tool+'&lang='+lang+'&level='+settings.effects;
+    practiceDialog.showModal();
+  };
+});
+practiceDialog.onclose=function(){
+  if(!practiceDialog.open)practiceFrame.removeAttribute('src');
 };
-practiceDialog.onclose=function(){practiceFrame.removeAttribute('src');};
 window.addEventListener('message',function(e){
   if(!practiceDialog.open||e.origin!==location.origin||e.source!==practiceFrame.contentWindow)return;
   if(e.data==='stillroom-practice-close')practiceDialog.close();
-  if(e.data==='stillroom-practice-strike'){muyuSwingT=performance.now();send({t:'act',a:'muyu'});}
+  if(e.data==='stillroom-practice-strike' && area.id==='courtyard' && selfV && selfV.y<.3){muyuSwingT=performance.now();send({t:'act',a:'muyu'});}
 });
 document.getElementById('btn-breath').onclick=function(){
   initAudio();closeAll();breathOpen=true;
