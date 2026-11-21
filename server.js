@@ -439,7 +439,7 @@ function canonBase(req) {
 const DEFAULT_LANG = String(process.env.DEFAULT_LANG || 'ko').toLowerCase().slice(0, 2);
 const OG_L10N = {
   zh: {
-    lang: 'zh-CN', enter: '走进庭院', guide: '静坐指南', fish: '木鱼', beads: '念珠', bowl: '颂钵', site: '方寸之间', locale: 'zh_CN', localeAlt: 'ko_KR',
+    lang: 'zh-CN', enter: '走进庭院', guide: '静坐指南', fish: '木鱼', beads: '盘手串', bowl: '颂钵', site: '方寸之间', locale: 'zh_CN', localeAlt: 'ko_KR',
     title: '方寸之间 · 线上寺院静坐空间',
     desc: '从塔影坪走进圆殿，选一方蒲团静坐。也可以在庭院自由走走；不用注册，没有聊天框。',
     descOg: '走进线上寺院的圆殿，选一方蒲团静坐。'
@@ -649,11 +649,15 @@ const server = http.createServer(async (req, res) => {
   if (u.pathname === '/' && req.method === 'GET') {
     serveHtml(req, res, HOME_CLASSIC ? indexHtml : readHtml('quiet.html', quietHtml));
   } else if (u.pathname === '/muyu' && req.method === 'GET') {
-    serveHtml(req,res,readHtml('muyu.html',''));
-  } else if (['/assets/practice/wooden-fish.webp','/assets/practice/bead-icon.png'].includes(u.pathname) && req.method==='GET') {
+    const {practicePage}=await import('./cf/src/practice-page.mjs');
+    serveHtml(req,res,practicePage(readHtml('muyu.html',''),u.searchParams,reqLang(req)));
+  } else if (['/assets/practice/wooden-fish.webp','/assets/practice/bead-icon.png','/assets/practice/sandalwood.webp','/assets/practice/bronze-bowl.webp','/assets/practice/night-court.webp'].includes(u.pathname) && req.method==='GET') {
     res.writeHead(200,{'Content-Type':u.pathname.endsWith('.png')?'image/png':'image/webp'});
     res.end(fs.readFileSync(path.join(__dirname,'public',u.pathname)));
-  } else if (u.pathname === '/classic' && req.method === 'GET') {
+  } else if (u.pathname === '/classic' && (req.method === 'GET' || req.method === 'HEAD')) {
+    res.writeHead(302,{'Location':'/quiet'+u.search,'Cache-Control':'no-store'});
+    res.end();
+  } else if (u.pathname === '/classic/2d' && req.method === 'GET') {
     serveHtml(req, res, indexHtml);
   } else if (u.pathname === '/quiet' && req.method === 'GET') {
     serveHtml(req, res, readHtml('quiet.html', quietHtml));
@@ -711,7 +715,7 @@ const server = http.createServer(async (req, res) => {
   } else if (u.pathname === '/favicon.ico' && req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' });
     res.end(icon192);
-  } else if (['/practice-tools.mjs','/practice.mjs','/nav.mjs','/resident-pose.mjs','/horse-pose.mjs'].includes(u.pathname) && req.method === 'GET') {
+  } else if (['/practice-tools.mjs','/practice-copy.mjs','/practice.mjs','/nav.mjs','/resident-pose.mjs','/horse-pose.mjs'].includes(u.pathname) && req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
     res.end(fs.readFileSync(path.join(__dirname, 'public', u.pathname.slice(1))));
   } else if (u.pathname === '/vendor/three.module.js' && req.method === 'GET') {

@@ -545,6 +545,16 @@ async function main() {
         entry.includes('href="/muyu?lang=' + anchor + '">') &&
         entry.includes('href="/muyu?mode=beads&amp;lang=' + anchor + '">') &&
         entry.includes('href="/muyu?mode=bowl&amp;lang=' + anchor + '">'));
+      for(const [mode,scene] of [['wood','fish'],['beads','bead-scene'],['bowl','bronze']]){
+        const page=await httpGet(port2,'/muyu?mode='+mode+'&lang='+lang);
+        const body=page.body.toString();
+        check(lang+' '+mode+' is ready in the first document',page.status===200 &&
+          body.includes('id="'+mode+'" aria-pressed="true"') && !body.includes('__P_') &&
+          ['fish','bead-scene','bronze'].every(id=>{
+            const tag=body.match(new RegExp('<(?:span|canvas) id="'+id+'"[^>]*>'))?.[0];
+            return tag && tag.includes('hidden')===(id!==scene);
+          }));
+      }
       check(lang + ' room shares use clean canonical and OG URL', entry.includes('rel="canonical" href="' + href + '"') &&
         entry.includes('property="og:url" content="' + href + '"') && sitemapResp.body.toString().includes('<loc>' + href + '</loc>'));
       check(lang + ' guide returns to matching language', guideResp.body.toString().includes('id="' + anchor + '"') &&
@@ -600,7 +610,9 @@ async function main() {
     check('home has plausible tag', homeBody.indexOf('<script defer data-domain="joinstillroom.com"') >= 0 && homeBody.indexOf('https://plausible.shipsolo.io/js/script.js') >= 0);
     check('analytics tag inside head', homeBody.indexOf('data-domain=') >= 0 && homeBody.indexOf('data-domain=') < homeBody.indexOf('</head>'));
     check('analytics tag not duplicated', (homeBody.match(/data-domain=/g) || []).length === 1);
-    const classicAnalytics = await httpGet(port2, '/classic');
+    const oldRoom = await httpGet(port2, '/classic?room=lotus&inst=0');
+    check('old room link opens the matching garden',oldRoom.status===302 && oldRoom.headers.location==='/quiet?room=lotus&inst=0');
+    const classicAnalytics = await httpGet(port2, '/classic/2d');
     check('classic tagged without editing frozen baseline', classicAnalytics.body.toString().indexOf('<script defer data-domain="joinstillroom.com"') >= 0);
     check('gallery tagged', galleryBody.indexOf('<script defer data-domain="joinstillroom.com"') >= 0);
     // 反向验证：置空必须真能关掉（`'' || 默认值` 会让开关静默失效）

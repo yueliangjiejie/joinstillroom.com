@@ -1,66 +1,76 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="__P_lang__">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>木鱼、念珠与颂钵 · 方寸之间</title>
-<meta name="description" content="轻敲木鱼，或用拇指拨动一串木珠。随时静音，敲完可走进方寸之间的圆殿静坐。">
-<meta property="og:title" content="木鱼、念珠与颂钵 · 方寸之间">
-<meta property="og:description" content="轻轻敲一下，或用指尖拨过一颗木珠。">
-<meta property="og:image" content="__CANON__/assets/practice/wooden-fish.webp">
-<meta property="og:url" content="__CANON__/muyu">
-<link rel="canonical" href="__CANON__/muyu">
+<title>__P_heading__ · __P_brand__</title>
+<meta name="description" content="敲木鱼、盘手串，或沿颂钵钵口缓缓画圈。随时静音，敲完可走进方寸之间的圆殿静坐。">
+<meta property="og:title" content="__P_heading__ · __P_brand__">
+<meta property="og:description" content="轻轻敲一下，或用指腹轻拂一颗木珠。">
+<meta property="og:image" content="__CANON__/assets/practice/__P_image__">
+<meta property="og:url" content="__CANON__/muyu__P_canonical__">
+<link rel="canonical" href="__CANON__/muyu__P_canonical__">
 <link rel="icon" href="/icon-192.png">
+<script>
+if(parent!==window && new URLSearchParams(location.search).get('embed')==='1')document.documentElement.classList.add('embedded');
+</script>
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}
-:root{color-scheme:light;--ink:#382e26;--dim:#68594c;--line:#cfc1ab;--red:#843f32}
-body{margin:0;background:#f3eee2;color:var(--ink);font:16px/1.5 system-ui,"PingFang SC",sans-serif}
-main{max-width:740px;min-height:100svh;margin:auto;padding:clamp(16px,3.5vh,34px) clamp(20px,5vw,48px);display:flex;flex-direction:column}
-header,footer,.meter,.tools{display:flex;align-items:center;justify-content:space-between;gap:12px}
-header,footer{border-color:var(--line);border-style:solid;border-width:0 0 1px;padding-bottom:14px}
-header span,h1,.number{font-family:"Songti SC","Noto Serif CJK SC",Georgia,serif}
-header span{letter-spacing:.12em;font-size:18px}button,a{font:inherit;color:inherit;touch-action:manipulation}
+:root{color-scheme:dark;--ink:#eee5d6;--dim:#adaea7;--gold:#e5c58c;--line:#ddd3ae24}
+body{margin:0;color:var(--ink);font:15px/1.5 system-ui,"PingFang SC",sans-serif}
+main{position:relative;isolation:isolate;width:min(100%,820px);margin:auto;min-height:100svh;padding:0 clamp(16px,5vw,42px);display:grid;grid-template-rows:auto auto minmax(220px,1fr) auto auto}
+body{background-color:#10191a;background-image:linear-gradient(180deg,#0711137d,#101a19a8 42%,#0c1619bc 74%,#091215f2),url(/assets/practice/night-court.webp);background-size:cover;background-position:center 50%}
+header,nav,.meter{display:flex;align-items:center;justify-content:center}
+header{display:grid;grid-template-columns:1fr auto 1fr;padding: max(12px,env(safe-area-inset-top)) 0 0}
+#brand,h1,.number{font-family:"Songti SC","Noto Serif CJK SC",Georgia,serif;font-weight:400}
+#brand{font-size:15px;letter-spacing:.14em;color:#c4bba9}
+button,a{font:inherit;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button{cursor:pointer;border:0;background:transparent}
-a:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-offset:3px}
-#sound{min-height:40px;border:1px solid var(--line);border-radius:22px;padding:4px 15px;font-size:13px}
-nav{align-self:flex-start;display:flex;gap:4px;border:1px solid var(--line);border-radius:24px;padding:3px;margin-top:clamp(18px,4vh,44px)}
-nav button{min-height:40px;border-radius:20px;padding:3px 20px;font-size:14px}
-nav button[aria-pressed=true]{color:#fffaf0;background:#4d463c}
-h1{font-weight:500;line-height:1.12;margin:24px 0 8px;font-size:clamp(36px,7vw,58px);letter-spacing:.05em}
-#instruction{color:var(--dim);margin:0}
-.stage{display:grid;place-items:center;flex:1;min-height:200px}
-#instrument{width:100%;height:clamp(210px,40svh,370px);position:relative;display:grid;place-items:center;user-select:none;-webkit-tap-highlight-color:transparent;isolation:isolate}
-#instrument:before{content:"";position:absolute;inset:8% 2% 0;background:radial-gradient(ellipse at 50% 65%,#dfceb08c,transparent 65%);z-index:-1}
-#fish{position:relative;width:min(66%,275px);pointer-events:none}
-#fish img{display:block;width:100%;filter:drop-shadow(0 9px 7px #54412b33)}
-#mallet{position:absolute;left:59%;top:7%;width:52%;height:5%;border-radius:999px;background:linear-gradient(#bd8b58,#693f25 70%,#765334);transform:rotate(-30deg);transform-origin:98% 50%;box-shadow:0 3px 3px #523e2422}
-#mallet:before{content:"";position:absolute;left:-6%;top:-104%;width:26%;height:307%;border-radius:50%;background:radial-gradient(circle at 35% 24%,#cfac78,#966237 50%,#54361e 90%)}
-#bead-scene{display:block;width:min(100%,440px);height:auto;pointer-events:none}
-.meter{padding:14px 0;justify-content:flex-start;border-top:1px solid var(--line);align-items:baseline}
-.number{font-variant-numeric:tabular-nums;font-size:42px;line-height:1;color:var(--red)}
-#unit{color:var(--dim);font-size:14px}
-footer{border-width:1px 0 0;padding:14px 0 max(8px,env(safe-area-inset-bottom));justify-content:flex-end}
-footer a{font-size:15px;text-underline-offset:5px;color:var(--red);padding:8px 0}
-@media(max-height:570px){main{padding-block:8px}nav,h1{margin-top:6px}.stage{min-height:130px}#instrument{height:150px}#fish{width:125px}#bead-scene{width:210px}.meter,header,footer{padding-block:3px}}
-
-.stage{margin:14px 0;border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at 46% 38%,#48423a 0,#242621 47%,#131a19 85%);box-shadow:inset 0 0 0 1px #423e35}
-#instrument{overflow:hidden;height:clamp(220px,47svh,470px);touch-action:none}
-#instrument:before{inset:auto 18% 12%;height:12%;background:radial-gradient(ellipse,#080a08aa,transparent 68%)}
-#fish{width:min(71%,320px);transform:translateY(7%)}
-#mallet{left:51%;top:19%;transform:rotate(20deg);background:linear-gradient(#d7ba8a,#a87b48 48%,#684326)}
-#bead-scene{height:100%;width:auto;mask-image:linear-gradient(transparent,#000 10% 90%,transparent)}
-#bronze{display:block;position:relative;width:min(70%,280px);height:auto;aspect-ratio:1.7;pointer-events:none;isolation:isolate}
-#bronze:before,#rim,#bronze:after{content:"";position:absolute}
-#bronze:before{inset:19% 0 0;border-radius:7% 7% 45% 45% / 16% 16% 80% 80%;background:repeating-linear-gradient(1deg,transparent 0 3px,#51382128 4px,transparent 5px),linear-gradient(99deg,#58401f,#ad8544 18%,#e0bd76 38%,#a67d3a 60%,#624420 87%,#907044);box-shadow:inset 0 -16px 19px #3a2b1999}
-#rim{inset:0 0 auto;height:39%;border-radius:50%;background:radial-gradient(ellipse at 51% 108%,#d8af62,#997136 46%,#4d3216 84%);border:3px solid #d6b776;box-shadow:0 2px 2px #4d351c,inset 0 6px 9px #422e18}
-#bronze:after{width:66%;height:18%;bottom:-5%;left:17%;border-radius:50%;background:linear-gradient(#744a34,#493024);z-index:-1}
-#striker{position:absolute;left:92%;top:0;width:42%;height:8%;border-radius:20%;background:linear-gradient(#cea677,#79522f);transform-origin:left;transform:rotate(-38deg);box-shadow:inset 22px 0 #7d5a40}
-@media(max-height:570px){#instrument{height:185px}.stage{margin:4px 0}}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+#sound,#hall,#exit{display:inline-flex;min-height:44px;align-items:center;font-size:13px;color:#cacbc2}
+#exit{justify-self:start;min-width:44px;text-decoration:none;gap:8px}
+#exit::before{content:"";width:8px;height:8px;border:solid var(--gold);border-width:0 0 1.5px 1.5px;transform:rotate(45deg)}
+.embedded #exit{visibility:hidden}.embedded #hall{display:none}
+#sound{justify-self:end;gap:7px;padding:0 2px 0 12px}
+#sound::before{content:"";width:10px;height:12px;background:linear-gradient(var(--gold),var(--gold)) left center/2px 5px,linear-gradient(var(--gold),var(--gold)) center/2px 12px,linear-gradient(var(--gold),var(--gold)) right center/2px 8px;background-repeat:no-repeat}
+#sound[aria-pressed=false]::before{opacity:.55;background-size:2px 2px}
+.summary{text-align:center;margin-top:clamp(8px,3svh,30px)}
+h1{font-size:clamp(24px,4.5vw,36px);letter-spacing:.08em;line-height:1.2;margin:0 0 6px}
+.meter{gap:9px;color:var(--dim);font-size:12px}
+.number{font-variant-numeric:tabular-nums;font-size:22px;color:var(--gold)}
+.stage{position:relative;display:grid;min-height:0}
+#instrument{position:relative;isolation:isolate;display:grid;place-items:center;overflow:hidden;width:100%;height:100%;min-height:220px;padding:0;touch-action:none;user-select:none}
+#instrument::before{content:"";position:absolute;inset:10% 0 4%;background:radial-gradient(ellipse at 48% 50%,#c7aa7220,transparent 60%);z-index:-1}
+#fish,#bronze{position:relative;display:block;pointer-events:none;filter:drop-shadow(0 17px 13px #05080777)}
+#fish{width:min(79%,340px,50svh)}
+#fish img,#bronze img{display:block;width:100%;height:auto}
+#mallet,#striker{position:absolute;display:block;border-radius:99px;background:linear-gradient(180deg,#d1ac74,#a17749 40%,#5b3b23 88%,#86613c);box-shadow:0 2px 3px #170e0b44}
+#mallet{left:52%;top:17%;width:49%;height:3.6%;transform:rotate(20deg);transform-origin:98% 50%}
+#mallet::before{content:"";position:absolute;left:-6%;top:-125%;width:25%;height:350%;border-radius:50%;background:radial-gradient(circle at 34% 24%,#cca574,#997445 43%,#513723 85%)}
+#bead-scene{position:absolute;height:min(95%,520px);width:auto;max-width:100%;pointer-events:none;mask-image:linear-gradient(transparent,#000 13% 87%,transparent)}
+#bronze{width:min(63%,290px,40svh)}
+#rim{position:absolute;top:.6%;left:3%;width:94%;height:19%;border-radius:50%}
+#striker{left:95%;top:10%;width:35%;height:3.4%;transform-origin:left center;transform:rotate(-49deg)}
+#striker::before{content:"";position:absolute;inset:-38% 60% -38% -5%;border-radius:32%;background:linear-gradient(#9e7453,#614430 65%,#473327)}
+.guidance{text-align:center;padding-bottom:clamp(8px,2svh,18px)}
+#instruction{margin:0;color:#d0cdc0;font-size:14px}
+#hall{text-decoration:none;text-underline-offset:4px;color:var(--dim)}
+#hall:hover{text-decoration:underline}
+#bead-scene:not([data-painted]){background:url(/assets/practice/sandalwood.webp) center center / auto 14.2857% repeat-y}
+nav{border-top:1px solid var(--line);padding:5px 0 max(6px,env(safe-area-inset-bottom));gap:4px}
+nav button{position:relative;display:grid;justify-items:center;align-content:center;gap:3px;min-height:62px;flex:1;max-width:155px;padding:4px;font-size:13px;color:#a6aaa3}
+nav button::before{content:"";width:33px;height:25px;background:center/contain no-repeat;opacity:.73}
+#wood::before{background-image:url(/assets/practice/wooden-fish.webp)}
+#beads::before{background-image:url(/assets/practice/sandalwood.webp);background-size:17px}
+#bowl::before{background-image:url(/assets/practice/bronze-bowl.webp)}
+nav button[aria-pressed=true]{color:var(--gold)}
+nav button[aria-pressed=true]::before{opacity:1}
+nav button[aria-pressed=true]::after{content:"";position:absolute;top:-6px;width:29px;height:2px;background:var(--gold)}
+@media(max-height:530px){main{grid-template-rows:auto auto minmax(130px,1fr) auto auto}header{padding-top:0}.summary{margin:0}.stage #instrument{min-height:130px}#fish{width:min(45%,29svh)}#bronze{width:min(55%,46svh)}.guidance{padding:0}nav button{min-height:44px}nav button::before{height:17px}}
 </style></head>
 <body><main>
-<header><span id="brand">方寸之间</span><button id="sound" aria-pressed="true">声音开启</button></header>
-<nav aria-label="练习"><button id="wood" aria-pressed="true">木鱼</button><button id="beads" aria-pressed="false">念珠</button><button id="bowl" aria-pressed="false">颂钵</button></nav>
-<h1 id="heading">敲木鱼</h1><p id="instruction">轻点木鱼，按自己的节奏敲。</p>
-<div class="stage"><button type="button" id="instrument" aria-label="敲一下木鱼"><span id="fish"><img src="/assets/practice/wooden-fish.webp" width="540" height="500" style="height:auto" alt="" draggable="false"><i id="mallet"></i></span><canvas id="bead-scene" width="300" height="700" hidden></canvas><span id="bronze" hidden><i id="rim"></i><i id="striker"></i></span></button></div>
-<div class="meter"><output class="number" id="count">0</output><span id="unit">本次敲击</span></div>
-<footer><a id="hall" href="/quiet?practice=hall&amp;lang=zh">去圆殿坐一会儿 →</a></footer>
+<header><a id="exit" href="/?lang=__P_lang__">__P_back__</a><span id="brand">__P_brand__</span><button id="sound" __P_sound_hidden__ aria-pressed="true">__P_sound__</button></header>
+<div class="summary"><h1 id="heading">__P_heading__</h1><div class="meter"><output class="number" id="count">0</output><span id="unit">__P_unit__</span></div></div>
+<div class="stage"><button type="button" id="instrument" aria-label="__P_action__" aria-describedby="instruction"><span id="fish" __P_wood_hidden__><img src="/assets/practice/wooden-fish.webp" width="540" height="494" alt="" draggable="false"><i id="mallet"></i></span><canvas id="bead-scene" width="300" height="700" __P_beads_hidden__></canvas><span id="bronze" __P_bowl_hidden__><img src="/assets/practice/bronze-bowl.webp" width="660" height="635" alt="" draggable="false"><i id="rim"></i><i id="striker"></i></span></button></div>
+<div class="guidance"><p id="instruction">__P_hint__</p><a id="hall" href="/quiet?practice=hall&amp;lang=__P_lang__">__P_hall__</a></div>
+<nav aria-label="练习"><button id="wood" aria-pressed="__P_wood_pressed__">__P_wood__</button><button id="beads" aria-pressed="__P_beads_pressed__">__P_beads__</button><button id="bowl" aria-pressed="__P_bowl_pressed__">__P_bowl__</button></nav>
 </main><script type="module" async src="/practice.mjs"></script></body></html>

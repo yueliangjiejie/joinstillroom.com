@@ -95,17 +95,20 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 #intro-guide{margin-top:16px;color:#c6d6d5;font-size:14px}
 #intro .btn{font-size:16px;padding:10px 34px}
 #map-canvas{display:block;margin:0 auto 6px;border-radius:10px;max-width:100%}
-#practice-dialog{margin:auto;padding:0;border:1px solid #bca98a;border-radius:14px;width:min(540px,94vw);background:#f3eee2}
+#practice-dialog{margin:auto;padding:0;border:1px solid #716d5c;border-radius:14px;width:min(540px,94vw);background:#101819}
 #practice-dialog::backdrop{background:#161810b8}
+#practice-dialog form{position:absolute;z-index:1;top:max(12px,env(safe-area-inset-top));left:clamp(16px,5%,42px);margin:0}
+#practice-close{display:inline-flex;align-items:center;gap:7px;min-width:44px;min-height:44px;padding:0;border:0;background:transparent;color:#ddd5c9;font:13px system-ui;cursor:pointer}
+#practice-close::before{content:"×";font-size:21px;color:#e5c58c}
 #practice-dialog iframe{width:100%;height:min(780px,86svh);display:block;border:0}
 #intro-tools,#scene-tools{display:flex;gap:8px}
 #intro-tools{margin:18px 0 0;flex-wrap:wrap;justify-content:center}
-.tool-pick[data-tool=bowl]::before{width:27px;height:16px;border-radius:50% 50% 44% 44% / 22% 22% 85% 85%;border-top:3px solid #efcb81;background:linear-gradient(105deg,#704721,#d4ad64 42%,#926331 78%,#634321)}
+.tool-pick[data-tool=bowl]::before{background-image:url(/assets/practice/bronze-bowl.webp)}
 #scene-tools{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:calc(72px + env(safe-area-inset-bottom));flex-direction:column;z-index:10}
 .tool-pick{display:inline-flex;gap:8px;align-items:center;justify-content:center;min-height:46px;padding:5px 14px;border:1px solid #c2a47966;border-radius:12px;background:#202b2ded;color:#f0dfbd;cursor:pointer;font:inherit;font-size:14px;text-decoration:none}
 .tool-pick:hover,.tool-pick:focus-visible{background:#364041;border-color:#dec08c}
 .tool-pick::before{content:"";width:30px;height:30px;background:center/contain no-repeat url(/assets/practice/wooden-fish.webp)}
-.tool-pick[data-tool="beads"]::before{background-image:url(/assets/practice/bead-icon.png)}
+.tool-pick[data-tool="beads"]::before{background-image:url(/assets/practice/sandalwood.webp);background-size:19px}
 #scene-tools .tool-pick{flex-direction:column;gap:1px;padding:5px 7px;font-size:12px}
 @media(max-height:500px){#intro{overflow-y:auto;justify-content:safe center;padding-block:10px}#intro p{margin-bottom:6px}#intro-tools{margin-top:8px}#scene-tools{flex-direction:row}}
 </style>
@@ -169,7 +172,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <div class="slider-row"><label id="label-language">界面语言</label><select id="lang-select"><option value="zh">中文</option><option value="en">English</option><option value="ko">한국어</option></select></div>
 <div class="slider-row"><label id="label-outfit">装扮</label><button class="btn" id="btn-outfit" style="flex:1">装扮与改名</button></div>
 <div class="slider-row"><label id="label-stats">到访日历</label><a class="btn" id="link-stats" href="/stats?lang=zh" style="flex:1;text-align:center;text-decoration:none;display:inline-block" target="_blank" rel="noopener">查看到访日历</a></div>
-<div class="note" id="classic-note"></div>
+<div class="note"><a id="classic-note" href="/classic/2d"></a></div>
 <div class="note" id="sound-note"></div><div class="note"><a href="https://commons.wikimedia.org/wiki/File:Meow.ogg">Meow · Dan Crosby</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a> (edited)</div><div class="note" id="source-note"></div>
 <button class="btn" style="margin-top:12px" id="btn-settings-close">关闭</button></div>
 <div id="breath-overlay" class="hidden">
@@ -206,18 +209,24 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 </div>
 <div id="panel-medset" class="panel glass hidden"><h3 id="medset-title">选择冥想词</h3><div id="medset-list"></div><div class="slider-row"><input type="text" id="ai-mood" maxlength="30" placeholder="此刻的心情（可不填）" style="flex:1"><button class="btn" id="btn-aigen">AI 生成</button></div><button class="btn" style="margin-top:12px" id="btn-medset-close">关闭</button></div>
 <div id="fade-veil"></div>
-<dialog id="practice-dialog"><iframe title="木鱼与念珠"></iframe></dialog>
-<div id="intro"><h1 id="intro-title">__L_SITE__</h1><p id="intro-desc">__L_DESC__</p><p id="intro-sub" style="margin-bottom:22px;font-size:13px;color:#8ba9ac"></p><button class="btn" id="btn-enter">__L_ENTER__</button><div id="intro-tools"><a class="tool-pick" data-tool="wood" href="/muyu?lang=__L_LANG__">__L_FISH__</a><a class="tool-pick" data-tool="beads" href="/muyu?mode=beads&amp;lang=__L_LANG__">__L_BEADS__</a><a class="tool-pick" data-tool="bowl" href="/muyu?mode=bowl&amp;lang=__L_LANG__">__L_BOWL__</a></div><a id="intro-guide" href="/guide#__L_LANG__">__L_GUIDE__</a></div>
+<dialog id="practice-dialog"><form method="dialog"><button id="practice-close" type="submit">关闭</button></form><iframe title="木鱼、手串与颂钵"></iframe></dialog>
+<div id="intro"><h1 id="intro-title">__L_SITE__</h1><p id="intro-desc">__L_DESC__</p><p id="intro-sub" style="margin-bottom:22px;font-size:13px;color:#8ba9ac"></p><button class="btn" id="btn-enter">__L_ENTER__</button><div id="intro-tools"><a class="tool-pick" data-tool="wood" href="/muyu?lang=__L_LANG__">__L_FISH__</a><a class="tool-pick" data-tool="beads" href="/muyu?mode=beads&amp;lang=__L_LANG__">__L_BEADS__</a><a class="tool-pick" data-tool="bowl" href="/muyu?mode=bowl&amp;lang=__L_LANG__">__L_BOWL__</a></div><a id="intro-guide" href="/guide#__L_LANG__">__L_GUIDE__</a><a id="load-fallback" class="hidden" href="/classic/2d"></a></div>
 <script>
 (function(){
   const q=new URLSearchParams(location.search),intro=document.getElementById('intro'),enter=document.getElementById('btn-enter');
   let seen=false;try{seen=!!localStorage.getItem('stillroom-entered');}catch{}
   function loadScene(){
-    const net=navigator.connection;
-    if((net && (/2g/.test(net.effectiveType||'')||net.saveData))||navigator.saveData===true){location.replace('/classic'+location.search);return;}
     const source=document.getElementById('scene-source'),module=document.createElement('script');
     module.type='module';module.textContent=source.textContent;
-    module.onerror=function(){enter.disabled=false;enter.textContent={zh:'重试',ko:'다시 시도',en:'Retry'}[document.documentElement.lang.slice(0,2)]||'Retry';enter.onclick=()=>location.reload();};
+    function showLoadError(){
+      const lang=document.documentElement.lang.slice(0,2),fallback=document.getElementById('load-fallback');
+      const labels={zh:['庭院暂时未能加载','重试','打开二维轻量版'],en:['The garden could not load','Retry','Open the lightweight 2D view'],ko:['정원을 불러올 수 없어요','다시 시도','가벼운 2D 버전 열기']}[lang]||['The garden could not load','Retry','Open the lightweight 2D view'];
+      intro.classList.remove('off');document.getElementById('intro-sub').textContent=labels[0];
+      enter.disabled=false;enter.textContent=labels[1];enter.onclick=()=>location.reload();
+      fallback.textContent=labels[2];fallback.href='/classic/2d'+location.search;fallback.classList.remove('hidden');
+    }
+    module.onerror=showLoadError;
+    document.addEventListener('stillroom-renderer-unavailable',showLoadError,{once:true});
     source.replaceWith(module);
   }
   function start(){
@@ -410,7 +419,7 @@ var LANGS = {
     dayParts:{dawn:'清晨',day:'白天',dusk:'傍晚',night:'夜里'},
     seasons:{spring:'春 · 花瓣',summer:'夏 · 浓荫',autumn:'秋 · 落叶',winter:'冬 · 细雪'},
     seasonTag:function(a,s){return a+' · '+s},
-    saved:'已保存留影', copied:'已复制名字', classic:'经典版本在 /classic',
+    saved:'已保存留影', copied:'已复制名字', classic:'打开二维轻量版',
     share:'分享', shareCopied:'链接已复制，发给朋友吧',
     lantern:'放河灯', meditate:'冥想', more:'更多', medsetTitle:'选择冥想词',
     aiGen:'AI 生成', aiMoodPh:'此刻的心情（可不填）', aiLoading:'AI 正在写…', aiFail:'AI 走神了，先用内置引导词',
@@ -464,7 +473,7 @@ var LANGS = {
     dayParts:{dawn:'Dawn',day:'Daylight',dusk:'Dusk',night:'Night'},
     seasons:{spring:'Spring · petals',summer:'Summer · shade',autumn:'Autumn · leaves',winter:'Winter · snow'},
     seasonTag:function(a,s){return a+' · '+s},
-    saved:'Photo saved', copied:'Name copied', classic:'Classic version at /classic',
+    saved:'Photo saved', copied:'Name copied', classic:'Open the lightweight 2D view',
     share:'Share', shareCopied:'Link copied. Share it with a friend.',
     lantern:'River lantern', meditate:'Meditate', more:'More', medsetTitle:'Choose a meditation',
     aiGen:'AI write', aiMoodPh:'Mood right now (optional)', aiLoading:'AI is writing…', aiFail:'AI drifted off. Using built-in lines.',
@@ -518,7 +527,7 @@ var LANGS = {
     dayParts:{dawn:'새벽',day:'낮',dusk:'저녁',night:'밤'},
     seasons:{spring:'봄 · 꽃잎',summer:'여름 · 짙은 그늘',autumn:'가을 · 낙엽',winter:'겨울 · 눈'},
     seasonTag:function(a,s){return a+' · '+s},
-    saved:'사진을 저장했어요', copied:'이름을 복사했어요', classic:'이전 버전은 /classic 에 있어요',
+    saved:'사진을 저장했어요', copied:'이름을 복사했어요', classic:'가벼운 2D 버전 열기',
     share:'공유', shareCopied:'링크를 복사했어요, 친구에게 보내세요.',
     lantern:'강등 띄우기', meditate:'명상', more:'더보기', medsetTitle:'명상 단어 고르기',
     aiGen:'AI 생성', aiMoodPh:'지금 마음 (선택)', aiLoading:'AI가 쓰고 있어요…', aiFail:'AI가 산만해졌어요. 기본 문구로 진행해요.',
@@ -595,6 +604,7 @@ function applyLang(){
   document.getElementById('btn-more').textContent=d.more;
   document.getElementById('more-title').textContent=d.more;
   document.getElementById('btn-more-close').textContent=d.close;
+  document.getElementById('practice-close').textContent=d.close;
   document.getElementById('medset-title').textContent=d.medsetTitle;
   document.getElementById('ai-mood').placeholder=d.aiMoodPh;
   document.getElementById('btn-aigen').textContent=d.aiGen;
@@ -641,7 +651,7 @@ function applyLang(){
   document.getElementById('btn-enter').textContent=d.enter;
   document.getElementById('intro-title').textContent=d.title.split(' · ')[0];
   document.getElementById('intro-desc').textContent=d.desc;
-  var tools={zh:{wood:'木鱼',beads:'念珠',bowl:'颂钵'},en:{wood:'Wooden fish',beads:'Beads',bowl:'Singing bowl'},ko:{wood:'목탁',beads:'염주',bowl:'싱잉볼'}}[lang];
+  var tools={zh:{wood:'木鱼',beads:'盘手串',bowl:'颂钵'},en:{wood:'Wooden fish',beads:'Beads',bowl:'Singing bowl'},ko:{wood:'목탁',beads:'염주',bowl:'싱잉볼'}}[lang];
   document.querySelectorAll('.tool-pick').forEach(function(tool){
     var mode=tool.dataset.tool;
     tool.textContent=tools[mode];
@@ -653,6 +663,7 @@ function applyLang(){
   document.getElementById('report-line').textContent=d.report+CONTACT;
   document.getElementById('guide-line').innerHTML=d.guideLine;
   document.getElementById('classic-note').textContent=d.classic;
+  document.getElementById('classic-note').onclick=function(){this.href='/classic/2d'+location.search;};
   document.getElementById('sound-note').textContent=d.soundNote;
   document.getElementById('source-note').textContent=d.sourceNote;
   document.getElementById('lang-select').value=lang;
@@ -692,7 +703,9 @@ function saveSettings(){try{localStorage.setItem('stillroom-settings',JSON.strin
 /* ─────────────── THREE WORLD ─────────────── */
 var MOBILE=innerWidth<=600;
 var canvas=document.getElementById('scene');
-var renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:!MOBILE,alpha:false});
+var renderer;
+try{renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:!MOBILE,alpha:false});}
+catch(error){document.dispatchEvent(new Event('stillroom-renderer-unavailable'));throw error;}
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,MOBILE?1.25:1.5));
 renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -1177,7 +1190,7 @@ function entranceGate(cx,cz){
 }
 function loadEntranceGate(){
   import('./vendor/loaders/GLTFLoader.js').then(function(mod){
-    new mod.GLTFLoader().load('/assets/models/paifang-10-compact.glb?v=425bd0d6457b',function(gltf){
+    new mod.GLTFLoader().load('/assets/models/paifang-10-compact.glb?v=22cb84021136',function(gltf){
       var model=gltf.scene,bounds=new THREE.Box3().setFromObject(model),size=new THREE.Vector3(),center=new THREE.Vector3();
       bounds.getSize(size);bounds.getCenter(center);
       model.scale.set(1.7/size.x,6.2/size.y,10/size.z);
@@ -2470,10 +2483,10 @@ function refreshLabel(g){
 }
 /* 师徒使用原有贴图与网格，按各自的身形绑定合掌动作。 */
 var RESIDENT_GLB={
-  wukong:{url:'/assets/models/wukong-hy.glb?v=7b3bd825c7ba',scale:1.34,hip:.62,turn:0,ring:true},
-  tangseng:{url:'/assets/models/tangseng-hy.glb?v=3cd0e14492c4',scale:1.34,hip:.62,turn:0,ring:true},
-  bajie:{url:'/assets/models/bajie-hy.glb?v=ea2a02cb26ed',scale:1.34,hip:.62,turn:0,ring:true},
-  shaseng:{url:'/assets/models/shaseng-hy.glb?v=6c6a72982fd3',scale:1.34,hip:.62,turn:0,ring:true}
+  wukong:{url:'/assets/models/wukong-hy.glb?v=654d5c1204f1',scale:1.34,hip:.62,turn:0,ring:true},
+  tangseng:{url:'/assets/models/tangseng-hy.glb?v=6a8a2ba86c53',scale:1.34,hip:.62,turn:0,ring:true},
+  bajie:{url:'/assets/models/bajie-hy.glb?v=27e2a5abf75b',scale:1.34,hip:.62,turn:0,ring:true},
+  shaseng:{url:'/assets/models/shaseng-hy.glb?v=40d368ccc467',scale:1.34,hip:.62,turn:0,ring:true}
 };
 /* 脚下取最高的朝上表面；石桥台阶可高于普通地面的 1 米上限。 */
 var _gRay=new THREE.Raycaster(),_gDown=new THREE.Vector3(0,-1,0),_gFrom=new THREE.Vector3();

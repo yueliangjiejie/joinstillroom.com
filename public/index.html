@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" data-page-node-id="l2ZRHKE1sUwkA3NMmCYboX">
 <title>方寸之间 · 一处不说话的安静房间</title>
 <meta name="robots" content="noindex,follow">
-<link rel="canonical" href="__CANON__/classic">
+<link rel="canonical" href="__CANON__/classic/2d">
 <meta name="description" content="一处可以和不认识的人一起安静待着的线上空间。" data-page-node-id="STgeht0PoRLER0x1lcA2Av">
 <meta property="og:title" content="方寸之间 · 一处不说话的安静房间" data-page-node-id="HcnKPlYjGonZBdkOUO4VTx">
 <meta property="og:description" content="一处可以和不认识的人一起安静待着的线上空间。" data-page-node-id="9OUqI3HcyxBGFrcTdQFMIt">
@@ -50,7 +50,7 @@ canvas{display:block;position:fixed;top:0;left:0}
 <div id="bottombar" data-page-node-id="ea2ADGjDKB3e13rgkRFkmz">
 <button class="btn" id="btn-greet" data-page-node-id="s7Dw4pqmdNRVqGxn00VryK">问候</button>
 <button class="btn" id="btn-bow" data-page-node-id="o8qCbnkZWZnHBLuOlYjAJu">鞠躬</button>
-<button class="btn" id="btn-beads" data-page-node-id="oK2RNIe7p4DdVjTryk0scc">念珠</button>
+<button class="btn" id="btn-beads" data-page-node-id="oK2RNIe7p4DdVjTryk0scc">盘手串</button>
 <button class="btn" id="btn-incense" data-page-node-id="IVtE5P7jnNnEmajSxChA6v">上香</button>
 <button class="btn" id="btn-bell" data-page-node-id="SqygBB2qyR4llURnaABUuD">敲钟</button>
 <button class="btn" id="btn-release" data-page-node-id="CMyK6akqtOPBCD6W4Q2P1N">放下</button>
@@ -72,7 +72,7 @@ var DONATE_URL="__DONATE_URL__",CONTACT="__CONTACT_EMAIL__";
 var LANGS={
 en:{title:'Online Temple',desc:'A calm live multiplayer temple',greet:'Greet',bow:'Bow',standUp:'Stand Up',beads:'Beads',incense:'Incense',bell:'Bell',release:'Release',photo:'Photo',merit:'Merit',meritFmt:'Merit: {n}',people:'People',servers:'Halls',settings:'Settings',online:'Online',hall:'Hall',hallFmt:'Hall {n}',reportAbuse:'Report abuse: '+CONTACT,hallFull:'The hall is full. Please try another hall.',otherTab:'The temple is open in another tab.',ambient:'Ambient',chanting:'Chanting',effects:'Effects',bellSw:'Bell',back:'Back',nameSep:' ',sharedFlame:'shared a flame with you',writeRelease:'Write and release...',send:'Send',donate:'Offerings',close:'Close',you:'(you)',language:'Language',rooms:{lotus:'Lotus Hall',pine:'Pine Hall',cloud:'Cloud Hall'}},
 ko:{title:'온라인 사찰',desc:'고요히 함께 머무는 실시간 사찰',greet:'인사하기',bow:'절하기',standUp:'일어서기',beads:'염주',incense:'향 올리기',bell:'종 치기',release:'놓아보내기',photo:'사진 남기기',merit:'공덕',meritFmt:'공덕 {n}',people:'함께 있는 이들',servers:'법당',settings:'설정',online:'접속',hall:'법당',hallFmt:'제{n} 법당',reportAbuse:'부적절한 행동은 '+CONTACT+' 로 신고해 주세요',hallFull:'법당이 가득 찼습니다. 잠시 후 다시 오시거나 다른 법당으로 가 주세요.',otherTab:'사찰이 다른 탭에서 열려 있습니다. 그 탭으로 돌아가 주세요.',ambient:'환경음',chanting:'염불',effects:'효과음',bellSw:'종소리',back:'돌아가기',nameSep:'',sharedFlame:'님이 향을 나누어 주셨습니다',writeRelease:'마음을 적고 놓아보내기…',send:'놓아보내기',donate:'공양',close:'닫기',you:'(나)',language:'언어',rooms:{lotus:'연화전',pine:'송풍전',cloud:'운수전'}},
-zh:{title:'线上寺庙',desc:'一处可以静静同坐的线上殿堂',greet:'问候',bow:'鞠躬',standUp:'起身',beads:'念珠',incense:'上香',bell:'敲钟',release:'放下',photo:'留影',merit:'功德',meritFmt:'功德：{n}',people:'在场',servers:'殿堂',settings:'设置',online:'在线',hall:'殿',hallFmt:'第 {n} 殿',reportAbuse:'如遇不当行为，请邮件举报：'+CONTACT,hallFull:'本殿已满，请稍后再来，或换一座殿。',otherTab:'寺庙已在另一个标签页打开，请回到那个标签页。',ambient:'环境音',chanting:'诵经',effects:'音效',bellSw:'钟声',back:'返回',nameSep:' ',sharedFlame:'为你添了一炷香',writeRelease:'写下心事，让它慢慢散去…',send:'散去',donate:'供养',close:'关闭',you:'（我）',language:'界面语言',rooms:{lotus:'莲华殿',pine:'松风殿',cloud:'云水殿'}}
+zh:{title:'线上寺庙',desc:'一处可以静静同坐的线上殿堂',greet:'问候',bow:'鞠躬',standUp:'起身',beads:'盘手串',incense:'上香',bell:'敲钟',release:'放下',photo:'留影',merit:'功德',meritFmt:'功德：{n}',people:'在场',servers:'殿堂',settings:'设置',online:'在线',hall:'殿',hallFmt:'第 {n} 殿',reportAbuse:'如遇不当行为，请邮件举报：'+CONTACT,hallFull:'本殿已满，请稍后再来，或换一座殿。',otherTab:'寺庙已在另一个标签页打开，请回到那个标签页。',ambient:'环境音',chanting:'诵经',effects:'音效',bellSw:'钟声',back:'返回',nameSep:' ',sharedFlame:'为你添了一炷香',writeRelease:'写下心事，让它慢慢散去…',send:'散去',donate:'供养',close:'关闭',you:'（我）',language:'界面语言',rooms:{lotus:'莲华殿',pine:'松风殿',cloud:'云水殿'}}
 };
 var NAME_WORDS={
 en:null,
@@ -421,14 +421,6 @@ g2.gain.setValueAtTime(0,now);g2.gain.linearRampToValueAtTime(effectsVol*.3,now+
 g2.gain.exponentialRampToValueAtTime(.001,now+1.5);
 o2.connect(g2);g2.connect(audioCtx.destination);o2.start(now);o2.stop(now+1.5);
 }
-function playClick(){
-if(!audioCtx||effectsVol===0)return;
-var now=audioCtx.currentTime;
-var o=audioCtx.createOscillator(),g=audioCtx.createGain();
-o.type='square';o.frequency.value=800;
-g.gain.setValueAtTime(effectsVol*.3,now);g.gain.exponentialRampToValueAtTime(.001,now+.05);
-o.connect(g);g.connect(audioCtx.destination);o.start(now);o.stop(now+.05);
-}
 function playIncense(){
 if(!audioCtx||effectsVol===0)return;
 var now=audioCtx.currentTime;
@@ -478,7 +470,7 @@ document.getElementById('beads-count').textContent=beadsCount+' / '+BEADS;
 }
 function tapBead(){
 if(beadsCount<BEADS){
-beadsCount++;drawBeadsRing();playClick();
+beadsCount++;drawBeadsRing();
 if(ws&&ws.readyState===1)ws.send(JSON.stringify({t:'act',a:'turnbead'}));
 }
 }
@@ -547,7 +539,7 @@ localStorage.setItem('temple-settings',JSON.stringify({ambient:ambientVol,chanti
 // ===BUTTONS===
 document.getElementById('btn-greet').onclick=function(){initAudio();sendAct({t:'act',a:'greet'});if(selfV)greetBubbles.push({id:selfV.id,until:Date.now()+3000})};
 document.getElementById('btn-bow').onclick=function(){initAudio();if(selfV){if(selfV.pose==='bow'){sendAct({t:'act',a:'stand'});selfV.pose='stand'}else{sendAct({t:'act',a:'bow'});selfV.pose='bow'}updateUI()}};
-document.getElementById('btn-beads').onclick=function(){initAudio();showBeads()};
+document.getElementById('btn-beads').onclick=showBeads;
 document.getElementById('btn-incense').onclick=function(){initAudio();doIncense()};
 document.getElementById('btn-bell').onclick=function(){initAudio();sendAct({t:'act',a:'bell'});playBell()};
 document.getElementById('btn-release').onclick=function(){openRelease()};

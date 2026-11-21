@@ -1,5 +1,6 @@
 'use strict';
 // 方寸之间 · Cloudflare Worker 入口：静态资产 + HTML 注入 + 转发 DO
+import { practicePage } from './practice-page.mjs';
 import { Engine } from './engine.do.js';
 import { apiSign } from './sign.js';
 import { entitlementProxy } from './entitlement.js';
@@ -10,7 +11,7 @@ const HTML_PAGES = {
   '/': 'quiet.html',
   '/muyu': 'muyu.html',
   '/quiet': 'quiet.html',
-  '/classic': 'index.html',
+  '/classic/2d': 'index.html',
   '/gallery': 'gallery.html',
   '/guide': 'guide.html',
   '/stats': 'stats.html'
@@ -22,7 +23,7 @@ const DO_API = { '/api/practice': '/api/practice', '/api/rooms': '/rpc/rooms', '
 // 启动时写死中文会让韩语主战场的分享卡片失效。
 const OG_L10N = {
   zh: {
-    lang: 'zh-CN', enter: '走进庭院', guide: '静坐指南', fish: '木鱼', beads: '念珠', bowl: '颂钵', site: '方寸之间', locale: 'zh_CN', localeAlt: 'ko_KR',
+    lang: 'zh-CN', enter: '走进庭院', guide: '静坐指南', fish: '木鱼', beads: '盘手串', bowl: '颂钵', site: '方寸之间', locale: 'zh_CN', localeAlt: 'ko_KR',
     title: '方寸之间 · 线上寺院静坐空间',
     desc: '从塔影坪走进圆殿，选一方蒲团静坐。也可以在庭院自由走走；不用注册，没有聊天框。',
     descOg: '走进线上寺院的圆殿，选一方蒲团静坐。'
@@ -204,6 +205,9 @@ export default {
       } catch (e) {}
     }
 
+    if(p==='/classic' && (req.method==='GET'||req.method==='HEAD')){
+      return new Response(null,{status:302,headers:{location:'/quiet'+u.search,'cache-control':'no-store'}});
+    }
     // WebSocket → DO
     if (p === '/ws' && req.headers.get('upgrade') === 'websocket') {
       const id = env.ENGINE.idFromName('global');
@@ -235,7 +239,8 @@ export default {
     if (HTML_PAGES[p] && req.method === 'GET') {
       const asset = await env.ASSETS.fetch('https://assets/' + HTML_PAGES[p]);
       if (asset.ok) {
-        const html = await asset.text();
+        let html = await asset.text();
+        if (p === '/muyu') html = practicePage(html,u.searchParams,reqLang(req,env));
         // no-store：注入页必须每请求现算（语言/hreflang/canonical），边缘存任何副本都会串语言
         return new Response(inject(html, req, env, canon), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
       }
