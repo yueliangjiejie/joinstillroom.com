@@ -41,6 +41,8 @@ PREMIUM_CODES=CODE1,CODE2 \
 PERSIST=1 PORT=8080 node server.js
 ```
 
+`hi@example.com` 仅为配置示例，部署环境必须设置为可接收邮件的真实联系/举报邮箱。页面若仍显示占位邮箱，应视为发布前待办；更换前不要把示例地址当成实际受理渠道。
+
 ## 访问统计
 
 `<script defer data-domain="…" src="…">` 由 `server.js` 在 `</head>` 前注入，**不在任何 HTML 模板里** —— 所以 `/`、`/classic`（工程书冻结基线）、`/gallery` 自动全覆盖，改配置不用动页面。爬虫抓 og 不执行 JS，三语分享卡片不受影响；`sw.js` 只拦同源白名单资产，第三方脚本请求不受影响。

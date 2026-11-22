@@ -17,6 +17,8 @@ const COUNT_CAP = parseInt(process.env.COUNT_CAP) || 30;
 const CHIME_TIMES_SRV = (process.env.CHIME_TIMES || '05:00,18:00').split(',').map(s => s.trim()).filter(Boolean);
 // 画墙里程碑：落笔总数恰好达到这些值时全房间广播
 const WALL_MILES = (process.env.WALL_MILES || '100,500,1000').split(',').map(s => parseInt(s.trim())).filter(n => n > 0);
+// 节气志 URL 段（与 quiet.html TERM_DATA、tools/gen-terms.cjs 同步）
+const TERM_SLUGS = ['start-of-spring','rain-water','awakening-of-insects','spring-equinox','pure-and-bright','grain-rain','start-of-summer','grain-buds','grain-in-ear','summer-solstice','minor-heat','major-heat','start-of-autumn','end-of-heat','white-dew','autumn-equinox','cold-dew','frosts-descent','start-of-winter','minor-snow','major-snow','winter-solstice','minor-cold','major-cold'];
 
 const ROOMS = [
   { id: 'lotus', name: 'Lotus Hall' },
@@ -439,21 +441,21 @@ function canonBase(req) {
 const DEFAULT_LANG = String(process.env.DEFAULT_LANG || 'ko').toLowerCase().slice(0, 2);
 const OG_L10N = {
   zh: {
-    lang: 'zh-CN', enter: '走进庭院', guide: '静坐指南', fish: '木鱼', beads: '盘手串', bowl: '颂钵', site: '方寸之间', locale: 'zh_CN', localeAlt: 'ko_KR',
+    lang: 'zh-CN', enter: '走进庭院', guide: '静坐指南', fish: '木鱼', beads: '盘手串', bowl: '颂钵', dock: '法器', bowltip: '支持', site: '方寸之间', locale: 'zh_CN', localeAlt: 'ko_KR',
     title: '方寸之间 · 线上寺院静坐空间',
-    desc: '从塔影坪走进圆殿，选一方蒲团静坐。也可以在庭院自由走走；不用注册，没有聊天框。',
+    desc: '方寸之间（Stillroom）是一个可以和不认识的人一起安静待着的线上空间：走进线上寺院的庭院与圆殿，选一方蒲团静坐。没有聊天框，不用注册。',
     descOg: '走进线上寺院的圆殿，选一方蒲团静坐。'
   },
   en: {
-    lang: 'en', enter: 'Enter the garden', guide: 'Sitting guide', fish: 'Wooden fish', beads: 'Beads', bowl: 'Singing bowl', site: 'Stillroom', locale: 'en_US', localeAlt: 'ko_KR',
+    lang: 'en', enter: 'Enter the garden', guide: 'Sitting guide', fish: 'Wooden fish', beads: 'Beads', bowl: 'Singing bowl', dock: 'Tools', bowltip: 'Support', site: 'Stillroom', locale: 'en_US', localeAlt: 'ko_KR',
     title: 'Stillroom · A quiet online temple',
-    desc: 'Walk from the courtyard into the round hall, choose a mat, and sit quietly. No sign-up or chat.',
+    desc: 'Stillroom (方寸之间) is a quiet online space where strangers keep each other company in silence: walk into its temple courtyard and round hall, choose a mat, and sit. No chat, no sign-up.',
     descOg: 'Walk into the round hall, choose a mat, and sit quietly.'
   },
   ko: {
-    lang: 'ko', enter: '정원으로 들어가기', guide: '명상 안내', fish: '목탁', beads: '염주', bowl: '싱잉볼', site: '고요한 방', locale: 'ko_KR', localeAlt: 'zh_CN',
+    lang: 'ko', enter: '정원으로 들어가기', guide: '명상 안내', fish: '목탁', beads: '염주', bowl: '싱잉볼', dock: '법기', bowltip: '후원', site: '고요한 방', locale: 'ko_KR', localeAlt: 'zh_CN',
     title: '고요한 방 · 온라인 사찰 명상 공간',
-    desc: '마당에서 원형 법당으로 걸어가 방석을 골라 조용히 앉아 보세요. 가입이나 채팅은 없습니다.',
+    desc: '고요한 방(方寸之间)은 모르는 사람들과 함께 조용히 머무는 온라인 공간입니다. 사찰 마당과 원형 법당으로 들어가 방석을 골라 앉아 보세요. 채팅도, 가입도 없습니다.',
     descOg: '원형 법당에서 방석을 골라 조용히 앉아 보세요.'
   }
 };
@@ -467,6 +469,10 @@ function reqLang(req) {
     const c = part.trim().slice(0, 2);
     if (OG_L10N[c]) return c;
   }
+  // 无语言偏好头时按来源地分流（Node 环境没有 CF cf.country，用 cf-ipcountry 探测头）
+  const cc = String(req.headers['cf-ipcountry'] || '').toUpperCase();
+  if (cc === 'CN' || cc === 'TW' || cc === 'HK') return 'zh';
+  if (cc === 'KR') return 'ko';
   return OG_L10N[DEFAULT_LANG] ? DEFAULT_LANG : 'zh';
 }
 function escHtml(s) {
@@ -513,6 +519,8 @@ function serveHtml(req, res, html) {
              .replace(/__L_ENTER__/g, escHtml(t.enter))
              .replace(/__L_GUIDE__/g, escHtml(t.guide))
              .replace(/__L_FISH__/g, escHtml(t.fish))
+             .replace(/__L_DOCK__/g, escHtml(t.dock))
+             .replace(/__L_TEA__/g, escHtml(t.bowltip))
              .replace(/__L_BEADS__/g, escHtml(t.beads))
              .replace(/__L_BOWL__/g, escHtml(t.bowl))
              .replace(/__L_LOCALE_ALT__/g, escHtml(t.localeAlt))
@@ -669,6 +677,29 @@ const server = http.createServer(async (req, res) => {
   } else if (u.pathname === '/stats' && req.method === 'GET') {
     if (statsHtml) serveHtml(req, res, readHtml('stats.html', statsHtml));
     else { res.writeHead(404); res.end('Not found'); }
+  } else if (u.pathname === '/breath' && req.method === 'GET') {
+    /* 呼吸练习指南落地页（静态目录型，SEO 词重点页） */
+    try {
+      const buf = fs.readFileSync(path.join(__dirname, 'public', 'breath', 'index.html'));
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
+      res.end(buf);
+    } catch (e) { res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('not found'); }
+  } else if ((u.pathname === '/terms' || /^\/terms\/[a-z0-9-]+$/i.test(u.pathname)) && req.method === 'GET') {
+    /* 节气志：/terms 与 /terms/<slug>/index.html */
+    try {
+      const rel = u.pathname === '/terms' ? 'index.html'
+        : path.join(decodeURIComponent(u.pathname).replace(/^\/terms\//, '').replace(/\/$/, ''), 'index.html');
+      const buf = fs.readFileSync(path.join(__dirname, 'public', 'terms', rel));
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
+      res.end(buf);
+    } catch (e) { res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('not found'); }
+  } else if (u.pathname === '/llms.txt' && req.method === 'GET') {
+    // AI 搜索（ChatGPT / Perplexity / Claude / Kimi 等）抓取入口，文件放 public/llms.txt
+    const f = path.join(__dirname, 'public', 'llms.txt');
+    try {
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=86400' });
+      res.end(fs.readFileSync(f));
+    } catch (e) { res.writeHead(404); res.end('Not found'); }
   } else if (u.pathname === '/robots.txt' && req.method === 'GET') {
     // 自管爬虫策略。Cloudflare 若打开「自动程序偏好同步 / Bot Preference Sync」，
     // 会在此文件之上前置 # BEGIN Cloudflare Managed content 注入块；爬虫只认第一个
@@ -711,7 +742,7 @@ const server = http.createServer(async (req, res) => {
   } else if (u.pathname === '/sitemap.xml' && req.method === 'GET') {
     const cb = canonBase(req);
     res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8' });
-    res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>' + cb + '/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n<url><loc>' + cb + '/?lang=zh</loc></url>\n<url><loc>' + cb + '/?lang=en</loc></url>\n<url><loc>' + cb + '/?lang=ko</loc></url>\n<url><loc>' + cb + '/gallery</loc><changefreq>hourly</changefreq><priority>0.8</priority></url>\n<url><loc>' + cb + '/guide</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>\n<url><loc>' + cb + '/muyu</loc></url>\n</urlset>\n');
+    res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>' + cb + '/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n<url><loc>' + cb + '/?lang=zh</loc></url>\n<url><loc>' + cb + '/?lang=en</loc></url>\n<url><loc>' + cb + '/?lang=ko</loc></url>\n<url><loc>' + cb + '/gallery</loc><changefreq>hourly</changefreq><priority>0.8</priority></url>\n<url><loc>' + cb + '/guide</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>\n<url><loc>' + cb + '/breath</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>\n<url><loc>' + cb + '/terms</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>\n' + TERM_SLUGS.map(function(s){return '<url><loc>' + cb + '/terms/' + s + '</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>';}).join('') + '\n<url><loc>' + cb + '/muyu</loc></url>\n</urlset>\n');
   } else if (u.pathname === '/favicon.ico' && req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' });
     res.end(icon192);

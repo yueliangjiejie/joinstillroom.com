@@ -48,7 +48,7 @@ h1{color:#e8c88a;font-weight:500;font-size:22px;margin-bottom:6px;letter-spacing
 </div>
 <div id="lamps"></div>
 <a class="enter" href="/">进去坐一会儿</a>
-<p class="foot">本作品为虚拟文化空间，场景取材自南宁青秀山风景区与山中寺院（观音禅寺）公开资料，与景区及寺院官方无关。</p>
+<p class="foot">本作品为虚拟文化空间，场景取材自南宁景区的山林与寺院建筑意象，与景区及寺院官方无关。</p>
 <script>
 /* 与 3D 端 WALL_PALETTE 保持一致 */
 var PALETTE=[null,'#e8c88a','#e27d60','#f6c85f','#85dcb0','#7fb3d5','#c38d9e','#d8cdb8','#465b5e','#8a5a3c','#b8523a','#f2ecda','#77877c','#2f3a36','#9fd3c7','#5d4736'];
@@ -69,6 +69,11 @@ function drawWall(cells){
   }
   gllog({fn:'drawWall',nz:n,ts:Date.now()%100000});
   setCount('strokes',n);
+  /* 冷启动：0 落笔时把空墙写成叙事，而不是一个冷清的 0 */
+  var sub=document.querySelector('.sub');
+  if(sub)sub.textContent = n>0
+    ? '每位来到方寸之间的人，都可以往茶棚的墙上添一笔。'
+    : '这幅画还在等第一笔。进来坐一会儿，去添一笔？';
 }
 function renderLamps(j){
   setCount('lamps24',j.count||0);

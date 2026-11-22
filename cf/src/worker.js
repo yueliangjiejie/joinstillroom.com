@@ -23,21 +23,21 @@ const DO_API = { '/api/practice': '/api/practice', '/api/rooms': '/rpc/rooms', '
 // 启动时写死中文会让韩语主战场的分享卡片失效。
 const OG_L10N = {
   zh: {
-    lang: 'zh-CN', enter: '走进庭院', guide: '静坐指南', fish: '木鱼', beads: '盘手串', bowl: '颂钵', site: '方寸之间', locale: 'zh_CN', localeAlt: 'ko_KR',
+    lang: 'zh-CN', enter: '走进庭院', guide: '静坐指南', fish: '木鱼', beads: '盘手串', bowl: '颂钵', dock: '法器', bowltip: '支持', site: '方寸之间', locale: 'zh_CN', localeAlt: 'ko_KR',
     title: '方寸之间 · 线上寺院静坐空间',
-    desc: '从塔影坪走进圆殿，选一方蒲团静坐。也可以在庭院自由走走；不用注册，没有聊天框。',
+    desc: '方寸之间（Stillroom）是一个可以和不认识的人一起安静待着的线上空间：走进线上寺院的庭院与圆殿，选一方蒲团静坐。没有聊天框，不用注册。',
     descOg: '走进线上寺院的圆殿，选一方蒲团静坐。'
   },
   en: {
-    lang: 'en', enter: 'Enter the garden', guide: 'Sitting guide', fish: 'Wooden fish', beads: 'Beads', bowl: 'Singing bowl', site: 'Stillroom', locale: 'en_US', localeAlt: 'ko_KR',
+    lang: 'en', enter: 'Enter the garden', guide: 'Sitting guide', fish: 'Wooden fish', beads: 'Beads', bowl: 'Singing bowl', dock: 'Tools', bowltip: 'Support', site: 'Stillroom', locale: 'en_US', localeAlt: 'ko_KR',
     title: 'Stillroom · A quiet online temple',
-    desc: 'Walk from the courtyard into the round hall, choose a mat, and sit quietly. No sign-up or chat.',
+    desc: 'Stillroom (方寸之间) is a quiet online space where strangers keep each other company in silence: walk into its temple courtyard and round hall, choose a mat, and sit. No chat, no sign-up.',
     descOg: 'Walk into the round hall, choose a mat, and sit quietly.'
   },
   ko: {
-    lang: 'ko', enter: '정원으로 들어가기', guide: '명상 안내', fish: '목탁', beads: '염주', bowl: '싱잉볼', site: '고요한 방', locale: 'ko_KR', localeAlt: 'zh_CN',
+    lang: 'ko', enter: '정원으로 들어가기', guide: '명상 안내', fish: '목탁', beads: '염주', bowl: '싱잉볼', dock: '법기', bowltip: '후원', site: '고요한 방', locale: 'ko_KR', localeAlt: 'zh_CN',
     title: '고요한 방 · 온라인 사찰 명상 공간',
-    desc: '마당에서 원형 법당으로 걸어가 방석을 골라 조용히 앉아 보세요. 가입이나 채팅은 없습니다.',
+    desc: '고요한 방(方寸之间)은 모르는 사람들과 함께 조용히 머무는 온라인 공간입니다. 사찰 마당과 원형 법당으로 들어가 방석을 골라 앉아 보세요. 채팅도, 가입도 없습니다.',
     descOg: '원형 법당에서 방석을 골라 조용히 앉아 보세요.'
   }
 };
@@ -51,6 +51,10 @@ function reqLang(req, env) {
     const c = part.trim().slice(0, 2);
     if (OG_L10N[c]) return c;
   }
+  // 无语言偏好时按 cf.country 分流：大中华区回落到中文
+  const cc = String((req.cf && req.cf.country) || '').toUpperCase();
+  if (cc === 'CN' || cc === 'TW' || cc === 'HK') return 'zh';
+  if (cc === 'KR') return 'ko';
   const d = String(env.DEFAULT_LANG || 'ko').toLowerCase().slice(0, 2);
   return OG_L10N[d] ? d : 'zh';
 }
@@ -128,6 +132,8 @@ function inject(html, req, env, canon) {
              .replace(/__L_ENTER__/g, escHtml(t.enter))
              .replace(/__L_GUIDE__/g, escHtml(t.guide))
              .replace(/__L_FISH__/g, escHtml(t.fish))
+             .replace(/__L_DOCK__/g, escHtml(t.dock))
+             .replace(/__L_TEA__/g, escHtml(t.bowltip))
              .replace(/__L_BEADS__/g, escHtml(t.beads))
              .replace(/__L_BOWL__/g, escHtml(t.bowl))
              .replace(/__L_LOCALE_ALT__/g, escHtml(t.localeAlt))
@@ -233,7 +239,9 @@ export default {
       return new Response(robotsTxt(canon), { headers: { 'content-type': 'text/plain; charset=utf-8' } });
     }
     if (p === '/sitemap.xml') {
-      return new Response('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>' + canon + '/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n<url><loc>' + canon + '/?lang=zh</loc></url>\n<url><loc>' + canon + '/?lang=en</loc></url>\n<url><loc>' + canon + '/?lang=ko</loc></url>\n<url><loc>' + canon + '/gallery</loc><changefreq>hourly</changefreq><priority>0.8</priority></url>\n<url><loc>' + canon + '/guide</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>\n<url><loc>' + canon + '/muyu</loc></url>\n</urlset>\n', { headers: { 'content-type': 'application/xml; charset=utf-8' } });
+      const termUrls = ['start-of-spring','rain-water','awakening-of-insects','spring-equinox','pure-and-bright','grain-rain','start-of-summer','grain-buds','grain-in-ear','summer-solstice','minor-heat','major-heat','start-of-autumn','end-of-heat','white-dew','autumn-equinox','cold-dew','frosts-descent','start-of-winter','minor-snow','major-snow','winter-solstice','minor-cold','major-cold']
+        .map(s => '<url><loc>' + canon + '/terms/' + s + '</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>').join('');
+      return new Response('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>' + canon + '/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n<url><loc>' + canon + '/?lang=zh</loc></url>\n<url><loc>' + canon + '/?lang=en</loc></url>\n<url><loc>' + canon + '/?lang=ko</loc></url>\n<url><loc>' + canon + '/gallery</loc><changefreq>hourly</changefreq><priority>0.8</priority></url>\n<url><loc>' + canon + '/guide</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>\n<url><loc>' + canon + '/breath</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>\n<url><loc>' + canon + '/terms</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>\n' + termUrls + '\n<url><loc>' + canon + '/muyu</loc></url>\n</urlset>\n', { headers: { 'content-type': 'application/xml; charset=utf-8' } });
     }
     // HTML 页：走注入
     if (HTML_PAGES[p] && req.method === 'GET') {

@@ -15,6 +15,42 @@ export function woodenTap(ctx, output, level=1) {
   }
 }
 
+export function createRosarySound(ctx,output){
+  let playing,active=false;
+  const bufferPromise=fetch('/assets/audio/rosary-soft.mp3')
+    .then(response=>response.arrayBuffer())
+    .then(data=>ctx.decodeAudioData(data));
+  function stop(){
+    /* 松手即取消挂起中的播放：解码再慢，结束后也必须保持静默（防持续摩擦声） */
+    active=false;
+    if(!playing)return;
+    const now=ctx.currentTime;
+    playing.gain.gain.cancelScheduledValues(now);
+    playing.gain.gain.setTargetAtTime(.0001,now,.08);
+    playing.source.stop(now+.35);
+    playing=null;
+  }
+  async function startMove(level=1){
+    const buffer=await bufferPromise;
+    if(!active||playing)return;
+    const source=ctx.createBufferSource(),gain=ctx.createGain(),now=ctx.currentTime;
+    source.buffer=buffer;
+    source.loop=true;
+    source.loopStart=1.45;
+    source.loopEnd=buffer.duration;
+    source.playbackRate.value=1;
+    gain.gain.setValueAtTime(.0001,now);
+    gain.gain.linearRampToValueAtTime(level,now+.11);
+    source.connect(gain);gain.connect(output);
+    source.start(now,source.loopStart);
+    playing={source,gain};
+  }
+  return {
+    move(level=1){active=true;return startMove(level);},
+    stop
+  };
+}
+
 // Each server write is idempotent for this browser and UTC day.
 const sent=new Set();
 export async function practiceEvent(event) {

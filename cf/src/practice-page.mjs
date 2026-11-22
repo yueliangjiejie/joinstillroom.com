@@ -4,7 +4,7 @@ import {words,bowlWords,backLabels,modes,practiceMode,instrumentCopy} from '../.
 export function practicePage(template,params,lang){
   const selected=practiceMode(params),w=words[lang];
   const {heading,action,hint,unit}=instrumentCopy(lang,selected);
-  const fields={lang,heading,action,hint,unit,brand:w[0],sound:w[9],sound_hidden:selected===1?'hidden':'',back:backLabels[lang],
+  const fields={lang,heading,action,hint,unit,brand:w[0],sound:w[9],sound_hidden:'',back:backLabels[lang],
     hall:w[params.get('embed')==='1'?12:11],wood:w[1],beads:w[2],bowl:bowlWords[lang][0],
     image:['wooden-fish.webp','sandalwood.webp','bronze-bowl.webp'][selected],
     canonical:selected?'?mode='+modes[selected]:''};

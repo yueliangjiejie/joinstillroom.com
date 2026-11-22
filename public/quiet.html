@@ -23,6 +23,10 @@
 <link rel="icon" href="/icon-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#14100c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="__L_SITE__">
 __VERIFY_METAS__
 <link rel="apple-touch-icon" href="/icon-192.png">
 <script type="application/ld+json">
@@ -38,9 +42,31 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0d1519;font-family:
 #topbar .spacer{flex:1}
 #area-name{color:#e8c88a;font-weight:500;background:rgba(232,200,138,.10);border:1px solid rgba(232,200,138,.22);border-radius:999px;padding:3px 12px}
 #room-no,#online-count,#merit-count{color:#b9d4d6}
+/* 房号与共修数收进「在场」面板，顶栏移动端只留区域与在线人数 */
+#room-no,#merit-count{display:none}
 #merit-count{color:#e8c88a}
 .btn{padding:7px 11px;font-size:14px;border:1px solid rgba(127,216,220,.26);background:rgba(127,216,220,.07);color:#d7eaec;border-radius:999px;cursor:pointer;white-space:nowrap;font-family:inherit}
 .btn:active{background:rgba(127,216,220,.22)}
+/* 图标按钮：简笔画线稿 + 小字，对标 Sansa 的图例按钮 */
+.btn.ic{flex-direction:column;justify-content:center;gap:3px;padding:6px 12px;min-width:56px}
+.btn.ic .ic{display:flex;align-items:center;justify-content:center;line-height:0}
+.btn.ic .ic svg{display:block;width:22px;height:22px}
+.btn.ic .tx{font-size:11px;line-height:1.2;white-space:nowrap}
+@media(min-width:601px){.btn.ic{padding:8px 14px}.btn.ic .ic svg{width:24px;height:24px}.btn.ic .tx{font-size:12px}}
+/* 场景内 🍚 支持钮（顶栏右上角，参考案例的同位）：窄圆角图标钮 */
+#btn-bowl{padding:4px 9px;line-height:0;font-size:16px;min-width:40px;min-height:32px}
+#btn-bowl:active{background:rgba(232,200,138,.22)}
+/* 首屏三乐器直链：弱网/低性能设备不必先加载 3D 庭院即可使用木鱼/念珠/颂钵 */
+#intro-tools{display:flex;gap:8px;margin:18px 0 0;flex-wrap:wrap;justify-content:center}
+#intro-tools .tool-pick{padding:6px 12px;font-size:13px;min-height:40px}
+@media(max-height:500px){#intro-tools{margin:8px 0 0}#intro-tools .tool-pick{min-height:36px;padding:4px 10px}}
+/* 入场一句话引导卡 */
+#tour-tip{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;border-radius:999px;padding:6px 8px 6px 16px;display:flex;align-items:center;gap:8px;max-width:min(86vw,440px);font-size:13px;color:#cfe3e5;animation:tour-in .5s ease}
+#tour-tip.hidden{display:none!important}
+#tour-tip .tx{white-space:normal}
+#tour-tip-x{border:0;background:transparent;color:#8ba9ac;font-size:17px;padding:6px 9px;min-height:34px;min-width:34px;cursor:pointer;line-height:1}
+#tour-tip-x:active{color:#e6f2f3}
+@keyframes tour-in{from{opacity:0;transform:translate(-50%,8px)}to{opacity:.97;transform:translate(-50%,0)}}
 .btn.on{background:rgba(232,200,138,.18);border-color:rgba(232,200,138,.45);color:#f0dcae}
 #bottombar{position:fixed;bottom:0;left:0;right:0;display:flex;flex-wrap:nowrap;justify-content:center;align-items:center;gap:6px;padding:10px 8px calc(10px + env(safe-area-inset-bottom,0px));z-index:10;border-top:1px solid rgba(127,216,220,.18);background:rgba(10,20,26,.72)}
 #more-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(86vw,320px)}
@@ -73,6 +99,12 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 #release-text:focus{border-color:rgba(232,200,138,.5)}
 #release-fade{position:fixed;z-index:26;pointer-events:none;color:#e8dcc0;font-size:17px;line-height:1.9;white-space:pre-wrap;word-break:break-all;text-shadow:0 0 12px rgba(232,200,138,.5)}
 #notice{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:12px;padding:20px 28px;z-index:40;pointer-events:none;color:#d7eaec;font-size:16px;text-align:center;max-width:86vw}
+#sign-slip{position:fixed;top:16vh;left:50%;transform:translateX(-50%);z-index:8;padding:18px 24px;max-width:min(82vw,360px);text-align:center;cursor:pointer;animation:sign-in .7s ease}
+#sign-slip.hidden{display:none!important}
+#sign-line{color:#e8dcc0;font-size:17px;line-height:1.9;letter-spacing:.04em;text-shadow:0 1px 8px rgba(3,12,16,.6)}
+#sign-foot{margin-top:10px;color:#8ba9ac;font-size:12px;letter-spacing:.28em;text-indent:.28em}
+#sign-foot a{color:#8ba9ac;text-decoration:none;border-bottom:1px dashed rgba(139,169,172,.5)}
+@keyframes sign-in{from{opacity:0;transform:translateX(-50%) translateY(-10px)}to{opacity:.97;transform:translateX(-50%) translateY(0)}}
 #hint{position:fixed;left:50%;bottom:68px;transform:translateX(-50%);color:rgba(215,234,236,.62);font-size:12px;z-index:9;pointer-events:none;text-align:center;white-space:nowrap}
 #walk-stop{position:fixed;left:50%;bottom:calc(63px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:11;min-height:44px;background:#263238;color:#f4dbad;border-color:#92774c}
 #season-tag{position:fixed;right:12px;top:52px;color:rgba(215,234,236,.55);font-size:12px;z-index:9;pointer-events:none;text-align:right;line-height:1.7}
@@ -92,6 +124,10 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 #intro.off{opacity:0;pointer-events:none;visibility:hidden}
 #intro h1{font-size:42px;font-weight:500;color:#e8c88a;letter-spacing:.35em;text-indent:.35em;margin-bottom:14px}
 #intro p{color:#b9d4d6;font-size:15px;line-height:2;max-width:430px;margin-bottom:26px}
+#boot-loader{margin:-6px auto 22px;display:flex;flex-direction:column;align-items:center;gap:10px;width:min(72vw,320px)}
+#boot-stage{color:#e8c88a;font-size:14px;letter-spacing:.25em;text-indent:.25em;min-height:1.7em}
+.boot-bar{width:100%;height:2px;background:rgba(232,200,138,.15);border-radius:999px;overflow:hidden}
+#boot-fill{width:0%;height:100%;background:rgba(232,200,138,.8);border-radius:inherit}
 #intro-guide{margin-top:16px;color:#c6d6d5;font-size:14px}
 #intro .btn{font-size:16px;padding:10px 34px}
 #map-canvas{display:block;margin:0 auto 6px;border-radius:10px;max-width:100%}
@@ -101,16 +137,31 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 #practice-close{display:inline-flex;align-items:center;gap:7px;min-width:44px;min-height:44px;padding:0;border:0;background:transparent;color:#ddd5c9;font:13px system-ui;cursor:pointer}
 #practice-close::before{content:"×";font-size:21px;color:#e5c58c}
 #practice-dialog iframe{width:100%;height:min(780px,86svh);display:block;border:0}
-#intro-tools,#scene-tools{display:flex;gap:8px}
-#intro-tools{margin:18px 0 0;flex-wrap:wrap;justify-content:center}
+#scene-tools{display:flex;gap:8px}
 .tool-pick[data-tool=bowl]::before{background-image:url(/assets/practice/bronze-bowl.webp)}
 #scene-tools{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:calc(72px + env(safe-area-inset-bottom));flex-direction:column;z-index:10}
 .tool-pick{display:inline-flex;gap:8px;align-items:center;justify-content:center;min-height:46px;padding:5px 14px;border:1px solid #c2a47966;border-radius:12px;background:#202b2ded;color:#f0dfbd;cursor:pointer;font:inherit;font-size:14px;text-decoration:none}
 .tool-pick:hover,.tool-pick:focus-visible{background:#364041;border-color:#dec08c}
-.tool-pick::before{content:"";width:30px;height:30px;background:center/contain no-repeat url(/assets/practice/wooden-fish.webp)}
-.tool-pick[data-tool="beads"]::before{background-image:url(/assets/practice/sandalwood.webp);background-size:19px}
+.tool-pick::before{content:none}
+.tool-pick[data-tool=bowl]::before,.tool-pick[data-tool=beads]::before{content:none;background-image:none}
+/* 三法器：与底栏同一套简笔线稿（JS 注入 .ic svg），照片式图标退役 */
+.tool-pick .ic{display:inline-flex;align-items:center;justify-content:center;line-height:0}
+.tool-pick .ic svg{width:22px;height:22px;display:block}
 #scene-tools .tool-pick{flex-direction:column;gap:1px;padding:5px 7px;font-size:12px}
-@media(max-height:500px){#intro{overflow-y:auto;justify-content:safe center;padding-block:10px}#intro p{margin-bottom:6px}#intro-tools{margin-top:8px}#scene-tools{flex-direction:row}}
+#scene-tools .tool-pick .ic svg{width:18px;height:18px}
+#intro-tools .tool-pick .ic svg{width:20px;height:20px}
+/* 法器悬浮钮：平时收成一颗圆钮，点开才露出木鱼/念珠/颂钵 */
+#tool-dock{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:calc(72px + env(safe-area-inset-bottom));z-index:10;width:48px;height:48px;border-radius:50%;border:1px solid rgba(232,200,138,.42);background:#202b2ded;color:#f0dfbd;font-size:13px;font-family:inherit;cursor:pointer;padding:2px;display:flex;align-items:center;justify-content:center;overflow:hidden;text-decoration:none}
+#tool-dock:hover{border-color:#dec08c}
+#tool-dock.on{background:#364041;border-color:#dec08c}
+#scene-tools.open{left:auto;right:max(10px,env(safe-area-inset-right))}
+#meditate-text[aria-live]{}
+@media (prefers-reduced-motion:reduce){
+  #sign-slip{animation:none}
+  #fade-veil{transition:none}
+  #notice{display:none!important}
+}
+@media(max-height:500px){#intro{overflow-y:auto;justify-content:safe center;padding-block:10px}#intro p{margin-bottom:6px}#scene-tools{flex-direction:row}}
 </style>
 </head>
 <body>
@@ -121,27 +172,29 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <span id="online-count">—</span>
 <span class="spacer"></span>
 <span id="merit-count">—</span>
-<button class="btn" id="btn-map">地图</button>
+<button class="btn ic" id="btn-map"><span class="tx">地图</span></button>
 <button class="btn" id="btn-people">在场</button>
 <button class="btn" id="btn-rooms">房间</button>
 <button class="btn" id="btn-settings">设置</button>
+<button class="btn" id="btn-bowl" aria-label="__L_TEA__" title="__L_TEA__">🍚</button>
 </div>
-<div id="scene-tools">
+<button type="button" id="tool-dock" aria-expanded="false">__L_DOCK__</button>
+<div id="scene-tools" class="hidden">
 <button type="button" class="tool-pick" data-tool="wood">__L_FISH__</button>
 <button type="button" class="tool-pick" data-tool="beads">__L_BEADS__</button>
 <button type="button" class="tool-pick" data-tool="bowl">__L_BOWL__</button>
 </div>
 <div id="bottombar" class="glass">
-<button class="btn" id="btn-greet">致意</button>
-<button class="btn" id="btn-sit">静坐</button>
-<button class="btn hidden" id="btn-enter-hall">入殿</button>
-<button class="btn" id="btn-breath">呼吸</button>
-<button class="btn hidden" id="btn-lantern">放河灯</button>
-<button class="btn hidden" id="btn-meditate">冥想</button>
-<button class="btn" id="btn-more">更多</button>
+<button class="btn ic" id="btn-greet"><span class="tx">致意</span></button>
+<button class="btn ic" id="btn-sit"><span class="tx">静坐</span></button>
+<button class="btn ic" id="btn-breath"><span class="tx">呼吸</span></button>
+<button class="btn ic" id="btn-more"><span class="tx">更多</span></button>
 </div>
 <div id="panel-more" class="panel glass hidden"><h3 id="more-title">更多</h3>
 <div id="more-grid">
+<button class="btn hidden" id="btn-enter-hall">入殿</button>
+<button class="btn hidden" id="btn-lantern">放河灯</button>
+<button class="btn hidden" id="btn-meditate">冥想</button>
 <button class="btn" id="btn-lamp">留灯</button>
 <button class="btn" id="btn-chime">轻音</button>
 <button class="btn" id="btn-release">放下</button>
@@ -154,7 +207,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <div id="hint">点地面走过去 · 拖动转视角 · 滚轮远近</div>
 <div id="season-tag"></div>
 <div id="panel-map" class="panel glass hidden"><h3 id="map-title">去哪里坐坐</h3><div id="map-list"></div><button class="btn" style="margin-top:12px" id="btn-map-close">关闭</button></div>
-<div id="panel-people" class="panel glass hidden"><h3 id="people-title">此刻在场</h3><div id="people-list"></div><div class="note" id="report-line"></div><div class="note" id="guide-line"></div><button class="btn" style="margin-top:12px" id="btn-people-close">关闭</button></div>
+<div id="panel-people" class="panel glass hidden"><h3 id="people-title">此刻在场</h3><div id="people-list"></div><div class="note" id="people-sub"></div><div class="note" id="report-line"></div><div class="note" id="guide-line"></div><button class="btn" style="margin-top:12px" id="btn-people-close">关闭</button></div>
 <div id="panel-rooms" class="panel glass hidden"><h3 id="rooms-title">安静的几间</h3><div id="rooms-list"></div><button class="btn" style="margin-top:12px" id="btn-rooms-close">关闭</button></div>
 <div id="panel-lamp" class="panel glass hidden"><h3 id="lamp-title">留一盏什么颜色的灯</h3><div id="lamp-swatches"></div><button class="btn" style="margin-top:12px" id="btn-lamp-close">关闭</button></div>
 <div id="panel-paint" class="panel glass hidden"><h3 id="paint-title">给这幅画添一笔</h3><div id="paint-swatches"></div><button class="btn" style="margin-top:12px" id="btn-paint-close">关闭</button></div>
@@ -163,7 +216,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <p class="note" id="outfit-note"></p><button class="btn" style="margin-top:10px" id="btn-outfit-close">关闭</button></div>
 <div id="panel-support" class="panel glass hidden"><h3 id="support-title">支持方寸之间</h3><p class="note" id="support-text" style="font-size:13px;line-height:1.9"></p><div id="support-links" style="display:flex;flex-direction:column;gap:8px;margin-top:12px"></div>
 <div id="tea-zone" style="margin-top:14px;border-top:1px solid rgba(127,216,220,.16);padding-top:12px;display:none"><div class="slider-row"><label id="tea-title">请喝一杯茶</label><button class="btn" id="btn-tea" style="flex:1">¥6 · 请茶</button></div><p class="note" id="tea-note" style="font-size:12px"></p><button class="btn" id="btn-tea-check" style="display:none;margin-top:8px">我已支付，查一下</button></div>
-<div id="tea-qr" style="display:none;margin-top:10px;text-align:center"><img id="tea-qr-img" alt="qr" style="max-width:200px;border-radius:8px;background:#fff;padding:6px"><div class="note" id="tea-scan-note" style="margin-top:6px;font-size:12px"></div></div></div><p class="note" id="support-free"></p><button class="btn" style="margin-top:10px" id="btn-support-close">关闭</button></div>
+<div id="tea-qr" style="display:none;margin-top:10px;text-align:center"><img id="tea-qr-img" alt="qr" style="max-width:200px;border-radius:8px;background:#fff;padding:6px"><div class="note" id="tea-scan-note" style="margin-top:6px;font-size:12px"></div></div></div><div class="note" id="wechat-note" style="display:none"></div><p class="note" id="support-free"></p><button class="btn" style="margin-top:10px" id="btn-support-close">关闭</button></div>
 <div id="panel-settings" class="panel glass hidden"><h3 id="settings-title">设置</h3>
 <div class="slider-row"><label id="label-ambient">环境音</label><input type="range" id="slider-ambient" min="0" max="1" step="0.01"></div>
 <div class="slider-row"><label id="label-rain">雨声</label><input type="range" id="slider-rain" min="0" max="1" step="0.01"></div>
@@ -171,6 +224,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <div class="slider-row"><label id="label-chime">定时轻音</label><input type="checkbox" id="switch-chime"></div>
 <div class="slider-row"><label id="label-language">界面语言</label><select id="lang-select"><option value="zh">中文</option><option value="en">English</option><option value="ko">한국어</option></select></div>
 <div class="slider-row"><label id="label-outfit">装扮</label><button class="btn" id="btn-outfit" style="flex:1">装扮与改名</button></div>
+<div class="slider-row"><label id="label-seals">到此印</label><span class="btn" id="seals-line" style="flex:1;text-align:center;display:inline-block;pointer-events:none"></span></div>
 <div class="slider-row"><label id="label-stats">到访日历</label><a class="btn" id="link-stats" href="/stats?lang=zh" style="flex:1;text-align:center;text-decoration:none;display:inline-block" target="_blank" rel="noopener">查看到访日历</a></div>
 <div class="note"><a id="classic-note" href="/classic/2d"></a></div>
 <div class="note" id="sound-note"></div><div class="note"><a href="https://commons.wikimedia.org/wiki/File:Meow.ogg">Meow · Dan Crosby</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a> (edited)</div><div class="note" id="source-note"></div>
@@ -183,6 +237,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <button class="btn bpre" data-p="4,4,4,4">方箱 4·4·4·4</button>
 <button class="btn bpre" data-p="4,2,6,0">平和 4·2·6</button>
 <button class="btn bpre" data-p="6,0,6,0">安神 6·6</button>
+<button class="btn bpre" data-p="4,7,8,0">助眠 4·7·8</button>
 </div>
 <div class="slider-row"><label id="lbl-bi">吸</label><input type="range" id="br-in" min="1" max="10" step="1" value="4"><span id="bv-in">4s</span></div>
 <div class="slider-row"><label id="lbl-bh1">屏</label><input type="range" id="br-h1" min="0" max="10" step="1" value="4"><span id="bv-h1">4s</span></div>
@@ -197,32 +252,62 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <style>#intro,#scene,#hud,#topbar,#bottom{display:none}body{overflow:auto}</style>
 <div style="max-width:640px;margin:14vh auto;padding:0 24px;color:#d7eaec;font-size:15px;line-height:2">
 <h1 style="font-size:24px;color:#e8c88a;font-weight:500">方寸之间 · 一处不说话的安静房间</h1>
-<p>方寸之间是一个可以和不认识的人一起安静待着的线上空间。没有聊天框，不用注册，进来坐一会儿就好。</p>
+<p>方寸之间（Stillroom）是一个可以和不认识的人一起安静待着的线上空间：走进线上寺院的庭院与圆殿，选一方蒲团静坐。没有聊天框，不用注册。</p>
 <p>这里有六个可以走走的地方：塔影坪、兰园、竹园、天池、望江台和茶棚。光线随一天的时间变化，不同的季节里飘着不同的粒子。</p>
 <p>你可以点地面走动、坐下休息、做一组呼吸练习、给别人留一盏灯、把一句心事写下让它慢慢散去，也可以往茶棚的画墙上添一笔颜色，和此刻在这里的人一起慢慢画成一幅画。</p>
 <p>开启 JavaScript 后即可进入庭院。<a href="/guide#zh-CN">中文指南</a> · <a href="/guide#en">English guide</a> · <a href="/guide#ko">한국어 안내</a></p>
 </div>
 </noscript>
 <div id="meditate-overlay" class="hidden" style="position:fixed;inset:0;background:rgba(8,16,20,.94);z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center">
-<div id="meditate-text" style="color:#e8dcc0;font-size:20px;line-height:2.2;text-align:center;max-width:80vw"></div>
+<div id="meditate-text" role="status" aria-live="polite" style="color:#e8dcc0;font-size:20px;line-height:2.2;text-align:center;max-width:80vw"></div>
 <button class="btn" id="btn-meditate-back" style="margin-top:28px">返回</button>
 </div>
 <div id="panel-medset" class="panel glass hidden"><h3 id="medset-title">选择冥想词</h3><div id="medset-list"></div><div class="slider-row"><input type="text" id="ai-mood" maxlength="30" placeholder="此刻的心情（可不填）" style="flex:1"><button class="btn" id="btn-aigen">AI 生成</button></div><button class="btn" style="margin-top:12px" id="btn-medset-close">关闭</button></div>
+<div id="sign-slip" class="glass hidden"><div id="sign-line"></div><div id="sign-foot"></div></div>
+<div id="tour-tip" class="glass hidden" role="status"><span id="tour-tip-tx" class="tx"></span><button class="btn" id="tour-tip-x" aria-label="关闭">×</button></div>
 <div id="fade-veil"></div>
 <dialog id="practice-dialog"><form method="dialog"><button id="practice-close" type="submit">关闭</button></form><iframe title="木鱼、手串与颂钵"></iframe></dialog>
-<div id="intro"><h1 id="intro-title">__L_SITE__</h1><p id="intro-desc">__L_DESC__</p><p id="intro-sub" style="margin-bottom:22px;font-size:13px;color:#8ba9ac"></p><button class="btn" id="btn-enter">__L_ENTER__</button><div id="intro-tools"><a class="tool-pick" data-tool="wood" href="/muyu?lang=__L_LANG__">__L_FISH__</a><a class="tool-pick" data-tool="beads" href="/muyu?mode=beads&amp;lang=__L_LANG__">__L_BEADS__</a><a class="tool-pick" data-tool="bowl" href="/muyu?mode=bowl&amp;lang=__L_LANG__">__L_BOWL__</a></div><a id="intro-guide" href="/guide#__L_LANG__">__L_GUIDE__</a><a id="load-fallback" class="hidden" href="/classic/2d"></a></div>
+<div id="intro"><h1 id="intro-title">__L_SITE__</h1><p id="intro-desc">__L_DESC__</p><div id="boot-loader" class="hidden" aria-live="polite"><div id="boot-stage"></div><div class="boot-bar"><div id="boot-fill"></div></div></div><p id="intro-sub" style="margin-bottom:22px;font-size:13px;color:#8ba9ac"></p><button class="btn" id="btn-enter">__L_ENTER__</button><a id="intro-guide" href="/guide#__L_LANG__">__L_GUIDE__</a><div id="intro-tools"><a class="tool-pick" data-tool="wood" href="/muyu?lang=__L_LANG__">__L_FISH__</a><a class="tool-pick" data-tool="beads" href="/muyu?mode=beads&amp;lang=__L_LANG__">__L_BEADS__</a><a class="tool-pick" data-tool="bowl" href="/muyu?mode=bowl&amp;lang=__L_LANG__">__L_BOWL__</a></div><a id="load-fallback" class="hidden" href="/classic/2d"></a></div>
 <script>
 (function(){
+  /* 支持通道占位（服务端会把引号内的 URL 占位符换成真实地址；空串则该通道不显示） */
+  const DONATE_URL="__DONATE_URL__", AFDIAN_URL="__AFDIAN_URL__";
   const q=new URLSearchParams(location.search),intro=document.getElementById('intro'),enter=document.getElementById('btn-enter');
+  const bootLoader=document.getElementById('boot-loader'),bootStage=document.getElementById('boot-stage'),bootFill=document.getElementById('boot-fill'),introSub=document.getElementById('intro-sub');
   let seen=false;try{seen=!!localStorage.getItem('stillroom-entered');}catch{}
+  /* 入场序列：把等待渲染的时间讲成一段「洒扫 → 生火 → 添灯 → 开山门」的小叙事 */
+  const BOOT_STAGES={
+    zh:['洒扫庭院','生火煮茶','点亮灯盏','打开山门'],
+    en:['Sweeping the courtyard','Putting on the kettle','Lighting the lamps','Opening the gate'],
+    ko:['마당을 쓸고','차를 준비하고','등불을 켜고','산문을 엽니다']
+  };
+  const bootLabels=BOOT_STAGES[document.documentElement.lang.slice(0,2)]||BOOT_STAGES.en;
+  let bootTimer=null,bootDone=false;
+  function endBoot(){
+    if(bootDone)return;bootDone=true;
+    if(bootTimer){clearInterval(bootTimer);bootTimer=null;}
+    bootFill.style.transition='width .45s ease';bootFill.style.width='100%';
+    setTimeout(function(){bootLoader.classList.add('hidden');},480);
+  }
+  function startBoot(){
+    bootDone=false;
+    enter.classList.add('hidden');introSub.classList.add('hidden');
+    bootLoader.classList.remove('hidden');
+    bootStage.textContent=bootLabels[0]+'…';
+    let i=0;bootTimer=setInterval(function(){i=(i+1)%bootLabels.length;bootStage.textContent=bootLabels[i]+'…';},1500);
+    /* 进度缓慢爬坡，避免场景包体较大时数字长时间不动 */
+    void requestAnimationFrame(function(){bootFill.style.transition='width 8s ease';bootFill.style.width='86%';});
+  }
   function loadScene(){
     const source=document.getElementById('scene-source'),module=document.createElement('script');
     module.type='module';module.textContent=source.textContent;
     function showLoadError(){
       const lang=document.documentElement.lang.slice(0,2),fallback=document.getElementById('load-fallback');
       const labels={zh:['庭院暂时未能加载','重试','打开二维轻量版'],en:['The garden could not load','Retry','Open the lightweight 2D view'],ko:['정원을 불러올 수 없어요','다시 시도','가벼운 2D 버전 열기']}[lang]||['The garden could not load','Retry','Open the lightweight 2D view'];
-      intro.classList.remove('off');document.getElementById('intro-sub').textContent=labels[0];
-      enter.disabled=false;enter.textContent=labels[1];enter.onclick=()=>location.reload();
+      intro.classList.remove('off');introSub.classList.remove('hidden');bootLoader.classList.add('hidden');
+      if(bootTimer){clearInterval(bootTimer);bootTimer=null;}
+      introSub.textContent=labels[0];
+      enter.disabled=false;enter.classList.remove('hidden');enter.textContent=labels[1];enter.onclick=()=>location.reload();
       fallback.textContent=labels[2];fallback.href='/classic/2d'+location.search;fallback.classList.remove('hidden');
     }
     module.onerror=showLoadError;
@@ -234,11 +319,38 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
     if(window.stillroomSourceReady)loadScene();
     else document.addEventListener('stillroom-source-ready',loadScene,{once:true});
   }
+  /* 场景真正开始渲染（intro 让位）即为入场完成 */
+  new MutationObserver(function(){if(intro.classList.contains('off'))endBoot();}).observe(intro,{attributes:true,attributeFilter:['class']});
+  /* 首屏 🍚：场景脚本未就绪时先弹最小支持面板（链接同样可用），
+     就绪后走 /support 完整版（茶区+微信提示）；早期绑定只兜底，模块加载后由模块接管。 */
+  (function bowlInit(){
+    var bowl=document.getElementById('btn-bowl');if(!bowl)return;
+    var LANG_SUP={zh:{t:'支持方寸之间',s:'所有功能永久免费。如果它给过你一刻安静，可以请我们喝杯茶，或通过下方渠道帮衬服务器。',a:'通过爱发电支持',p:'通过 PayPal 支持',x:'关闭'},
+      en:{t:'Support Stillroom',s:'Every feature stays free. If it gave you a quiet moment, buy us a tea or back the servers through a channel below.',a:'Support via Afdian',p:'Support via PayPal',x:'Close'},
+      ko:{t:'고요한 방 후원',s:'모든 기능은 영원히 무료입니다. 잠시의 고요를 주셨다면 차 한 잔을 선물하거나 아래 채널로 서버를 도와주세요.',a:'爱发电로 후원하기',p:'PayPal로 후원하기',x:'닫기'}};
+    bowl.onclick=function(){
+      var mod=document.getElementById('btn-support').onclick;
+      if(window.stillroomSceneReady&&mod){mod();return;}
+      if(document.getElementById('lite-support'))return;
+      var d=LANG_SUP[document.documentElement.lang.slice(0,2)]||LANG_SUP.zh;
+      var el=document.createElement('div');el.id='lite-support';el.className='panel glass';el.setAttribute('role','dialog');
+      var h=document.createElement('h3');h.textContent=d.t;
+      var p=document.createElement('p');p.className='note';p.style.fontSize='13px';p.style.lineHeight='1.9';p.textContent=d.s;
+      var links=document.createElement('div');links.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:12px';
+      if(AFDIAN_URL){var a=document.createElement('button');a.className='btn';a.textContent=d.a;a.onclick=function(){window.open(AFDIAN_URL,'_blank','noopener');};links.appendChild(a);}
+      if(DONATE_URL){var b=document.createElement('button');b.className='btn';b.textContent=d.p;b.onclick=function(){window.open(DONATE_URL,'_blank','noopener');};links.appendChild(b);}
+      var close=document.createElement('button');close.className='btn';close.textContent=d.x;close.style.marginTop='12px';
+      close.onclick=function(){el.remove();};
+      el.appendChild(h);el.appendChild(p);el.appendChild(links);el.appendChild(close);
+      document.body.appendChild(el);
+    };
+  })();
   if(location.pathname!=='/'||seen||['room','inst','preview','practice'].some(key=>q.has(key))){start();return;}
   enter.addEventListener('click',function(){
     enter.disabled=true;enter.textContent+=' …';intro.dataset.entered='1';
     try{localStorage.setItem('stillroom-entered','1');}catch{}
     try{window.stillroomEntryAudio=new (window.AudioContext||window.webkitAudioContext)();window.stillroomEntryAudio.resume().catch(()=>{});}catch{}
+    startBoot();
     start();
   },{once:true});
 })();
@@ -323,6 +435,8 @@ var TERM_GROUPS=[
    en:['Eat something hot','The year is wrapping up','You worked hard this year','This stretch will pass'],
    ko:['뜨거운 것 먹기','연말이 다가와요','올해도 수고했어요','이 고비도 지나가요']}
 ];
+/* 节气志 URL 段，与 tools/gen-terms.cjs 同序 */
+var TERM_SLUG=['start-of-spring','rain-water','awakening-of-insects','spring-equinox','pure-and-bright','grain-rain','start-of-summer','grain-buds','grain-in-ear','summer-solstice','minor-heat','major-heat','start-of-autumn','end-of-heat','white-dew','autumn-equinox','cold-dew','frosts-descent','start-of-winter','minor-snow','major-snow','winter-solstice','minor-cold','major-cold'];
 function currentTerm(){
   var d=new Date(),m=d.getMonth()+1,day=d.getDate();
   /* 1 月视作"13 月"参与比较，否则 1 月条目会被任何 ≥2 月的日期误匹配 */
@@ -376,17 +490,36 @@ var NAME_A_KO = {Quiet:'고요',Calm:'잔잔',Gentle:'다정',Warm:'따뜻',Stil
 var NAME_B_KO = {Wind:'바람',Wave:'물결',Pine:'소나무',Bird:'새',River:'강',Cloud:'구름',Moon:'달',Stone:'돌',Leaf:'잎',Rain:'비'};
 
 /* ─────────────── I18N ─────────────── */
+/* ── 简笔画图标（对标 Sansa 的线稿图例风格），stroke 统一 1.5、随按钮文字色 ── */
+var ICONS={
+  greet:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5c-1.6 1.4-2.7 4-2.7 7v5.5h5.4v-5.5c0-3-1.1-5.6-2.7-7Z"/><path d="M12 16v4"/><path d="M8.5 20h7"/></svg>',
+  sit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5.4" r="2.3"/><path d="M12 9v5"/><path d="M12 14c-3.5 0-6 1.6-7.5 4.5"/><path d="M12 14c3.5 0 6 1.6 7.5 4.5"/></svg>',
+  breath:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".9" fill="currentColor" stroke="none"/></svg>',
+  more:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg>',
+  map:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2Z"/><path d="M9 4v14M15 6v14"/><circle cx="12" cy="10.6" r="1.7"/></svg>',
+  wood:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12.8" r="7"/><path d="M9.2 14.4c1 .9 4.6.9 5.6 0"/><path d="M10 8.6c.5-.7 2.3-.7 2.8.1"/></svg>',
+  bowl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4.2 9.5c0 4.9 3.4 8.2 7.8 8.2s7.8-3.3 7.8-8.2"/><ellipse cx="12" cy="9.5" rx="7.8" ry="1.5"/></svg>'
+};
+/* 念珠：程序化生成一圈珠子，比手绘更匀称 */
+ICONS.beads=(function(){
+  var pts='';
+  for(var i=0;i<18;i++){
+    var a=i/18*Math.PI*2;
+    pts+='<circle cx="'+(12+Math.cos(a)*7.8).toFixed(2)+'" cy="'+(12+Math.sin(a)*7.8).toFixed(2)+'" r="1.55"/>';
+  }
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3.6"/>'+pts+'</svg>';
+})();
 var LANGS = {
   zh:{
-    title:'方寸之间 · 线上寺院静坐空间', desc:'从塔影坪走进圆殿，选一方蒲团静坐。也可以在庭院自由走走；不用注册，没有聊天框。',
+    title:'方寸之间 · 线上寺院静坐空间', desc:'方寸之间（Stillroom）是一个可以和不认识的人一起安静待着的线上空间：走进线上寺院的庭院与圆殿，选一方蒲团静坐。没有聊天框，不用注册。',
     roomNo:function(n){return '第 '+(n+1)+' 间'}, online:function(n,c){return n+' / '+c}, meritLabel:'共修次数',meritHint:'本房型各分间累计：点灯、敲钟或完成一轮呼吸各计一次。每个连接每分钟最多计 30 次。',current:'当前',connecting:'正在连接…',
     map:'地图', people:'在场', rooms:'房间', settings:'设置', support:'支持', back:'返回', close:'关闭',
     greet:'致意', sit:'静坐', standUp:'起身', stopWalk:'停止行走', enterHall:'入殿', leaveHall:'回前院', allMatsUsed:'殿内坐垫已满，先在前院坐坐', breath:'呼吸', lamp:'留灯', chime:'轻音', release:'放下', photo:'留影',
     mapTitle:'去哪里坐坐', peopleTitle:'此刻在场', roomsTitle:'安静的几间', settingsTitle:'设置',
-    ambient:'环境音（默认关）', rain:'雨声（默认关）', effects:'提示音', chimeSw:'整点轻音（默认关）', language:'界面语言',
-    soundNote:'环境音和雨声默认关闭。想安静地互动，可将提示音调到 0。',
+    ambient:'环境音 · 风声与鸟鸣', rain:'雨声', effects:'提示音', chimeSw:'整点轻音（默认关）', language:'界面语言',
+    soundNote:'默认伴着轻微的风声与远处的鸟鸣。要保持彻底的安静，在设置里把环境音调到 0；提示音与雨声仍各自独立。',
     sendRelease:'让它散去', writeRelease:'写下心事，让它慢慢散去…',
-    lampPickTitle:'留一盏什么颜色的灯', releaseOr:'或者挑一句，留一块牌子在这里，在场的人都看得见',
+    lampPickTitle:'留一盏什么颜色的灯', releaseOr:'或者挑一句，留一块牌子在这里，在场的人都看得见', lampNames:['暖杏','绛红','明黄','青梅','天青','藕荷','樱粉','松石','烟紫','月白','缃叶','苔痕'],
     wishPhrases:['会过去的','先深呼吸','明天再想','已经很好了','慢慢来','没关系的','吃顿好的','早点睡'],
     enter:'走进庭院', entered:'塔影坪 → 圆殿 → 蒲团 · 也可打开地图选路',
     visitBack:function(n){return '你来过 '+n+' 次，今天也来坐一会儿'},
@@ -400,6 +533,7 @@ var LANGS = {
     sourceNote:'本作品为虚拟文化空间，场景借鉴南宁景区的山林与寺院建筑意象，与景区及寺院官方无关。',
     disciples:{tangseng:'唐僧',wukong:'孙悟空',bajie:'猪八戒',shaseng:'沙僧'}, horse:'白龙马',
     supportTitle:'支持方寸之间', supportFree:'所有功能永久免费，不设付费墙。',
+    wechatTip:'检测到微信内置浏览器：微信会屏蔽支付宝唤起。点右上角「…」选「在浏览器打开」，心意不会丢。',
     teaTitle:'请喝一杯茶', teaBtn:'¥6 · 请茶', teaNoteUn:'一份小小的心意。买断制，付款后名牌旁会多一只茶杯（🍵）。', teaNoteOk:'谢谢你的茶 🍵 名牌上的茶杯已点亮。', teaCheck:'我已支付，查一下', teaScan:'电脑付不了？用手机支付宝扫这个码', teaOpen:'正在唤起支付宝…', teaPending:'查询中…', teaFail:'查询没成功，稍后再试试。',
     supportText:'方寸之间对所有人免费开放。如果它给过你一刻安静，可以请我们喝杯热茶，帮我们分担一点服务器费用。',
     viaAfdian:'通过爱发电支持', viaPaypal:'通过 PayPal 支持',
@@ -411,6 +545,7 @@ var LANGS = {
     hint:'点地面移动 · 拖动转视角',
     hint2:'入殿后选一方蒲团，静坐多久都可以',
     report:'需要反馈或举报，请写信到 ', otherTab:'这个安静房间已经在另一个标签页打开了',
+    tourTx:'点地面走一走：从塔影坪到圆殿，看上哪处就坐哪处。', tourX:'知道了',
     guideLine:'想先了解这里？<a href="/guide#zh-CN">使用指南</a>',
     introGuide:'静坐指南', guideAnchor:'zh-CN', copyRoom:'复制房间链接',
     hallFull:'房间满了，稍等一会儿再来', dropped:'连接断开了，正在重新回来…',
@@ -425,22 +560,25 @@ var LANGS = {
     aiGen:'AI 生成', aiMoodPh:'此刻的心情（可不填）', aiLoading:'AI 正在写…', aiFail:'AI 走神了，先用内置引导词',
     brIn:'吸', brHold:'屏', brOut:'呼', bSec:'秒', bTimes:function(n){return n+' 次'},
     pPhase:{in:'吸气',hold:'屏息',out:'呼气'},
-    pNames:['方箱 4·4·4·4','平和 4·2·6','安神 6·6'],
+    pNames:['方箱 4·4·4·4','平和 4·2·6','安神 6·6','助眠 4·7·8'],
+    bDone:'四轮完成，钟声为证。慢慢回来',
     medLines:['听，风穿过竹叶','吸气，空气慢慢进来','呼气，肩膀轻轻放下','此刻，只是坐着'],
     wallMile:function(n){return '画墙的第 '+n+' 笔落下了'},
+    signBy:'今日签', greetTo:function(n){return '向 '+n+' 致意'}, greetBack:'师父合十回礼了',
+    sealLabel:'到此印', sealGot:function(a,n,t){return '「'+a+'」到此一印 · '+n+' / '+t}, sealFull:'六处都到过了，这座小院都认得你了',
     roomNames:{lotus:'晨光间',pine:'林间',cloud:'水畔'},
     empty:'还没有别人，先坐一会儿', noRoom:'暂时没有房间'
   },
   en:{
-    title:'Stillroom · A quiet online temple', desc:'Walk from the courtyard into the round hall, choose a mat, and sit quietly. Wander the garden too. No sign-up or chat.',
+    title:'Stillroom · A quiet online temple', desc:'Stillroom (方寸之间) is a quiet online space where strangers keep each other company in silence: walk into its temple courtyard and round hall, choose a mat, and sit. No chat, no sign-up.',
     roomNo:function(n){return 'Room '+(n+1)}, online:function(n,c){return n+' / '+c}, meritLabel:'Practices',meritHint:'Lamps, bell strikes and completed breathing cycles across instances of this room. Up to 30 per connection per minute.',current:'Current',connecting:'Connecting…',
     map:'Map', people:'Here', rooms:'Rooms', settings:'Settings', support:'Support', back:'Back', close:'Close',
     greet:'Greet', sit:'Settle', standUp:'Stand up', stopWalk:'Stop walking', enterHall:'Enter hall', leaveHall:'Courtyard', allMatsUsed:'The hall mats are occupied. Rest in the courtyard for now.', breath:'Breathe', lamp:'Leave a light', chime:'Soft chime', release:'Let go', photo:'Photo',
     mapTitle:'Where to sit', peopleTitle:'Here right now', roomsTitle:'Quiet rooms', settingsTitle:'Settings',
-    ambient:'Ambient (off by default)', rain:'Rain (off by default)', effects:'Effects', chimeSw:'Hourly chime (off)', language:'Language',
-    soundNote:'Ambience and rain start muted. Set Effects to 0 for silent interactions.',
+    ambient:'Ambience · wind & birds', rain:'Rain', effects:'Effects', chimeSw:'Hourly chime (off)', language:'Language',
+    soundNote:'A light bed of wind and distant birds begins on its own. For full silence, set Ambience to 0 — rain and effect sounds stay independently adjustable.',
     sendRelease:'Let it go', writeRelease:'Write it down, then let it drift away…',
-    lampPickTitle:'Pick a color for your light', releaseOr:'Or pick a line and leave it here, visible to everyone present',
+    lampPickTitle:'Pick a color for your light', releaseOr:'Or pick a line and leave it here, visible to everyone present', lampNames:['Apricot','Cinnabar','Marigold','Green','Sky','Lotus','Cherry','Turquoise','Violet','Moonwhite','Mulberry','Moss'],
     wishPhrases:['This will pass','Breathe first','Tomorrow is another day','This is enough','Slowly is fine','It is okay','Eat something warm','Sleep early'],
     enter:'Enter the garden', entered:'Courtyard → round hall → meditation mat · or choose a path on the map',
     visitBack:function(n){return 'You have been here '+n+' times'},
@@ -454,6 +592,7 @@ var LANGS = {
     sourceNote:'A virtual cultural space inspired by the mountain and temple architecture of a Nanning scenic area. Not affiliated with the scenic area or any temple.',
     disciples:{tangseng:'Tang Sanzang',wukong:'Sun Wukong',bajie:'Zhu Bajie',shaseng:'Sha Wujing'}, horse:'White Dragon Horse',
     supportTitle:'Support Stillroom', supportFree:'Every feature stays free. No paywalls, ever.',
+    wechatTip:'WeChat blocks Alipay inside its built-in browser. Tap “⋯” then “Open in Browser” — your support goes through.',
     teaTitle:'Buy us a tea', teaBtn:'¥6 · Tea', teaNoteUn:'A small one-time thank-you. Your name tag gains a tea cup (🍵).', teaNoteOk:'Thanks for the tea 🍵 Your cup is lit.', teaCheck:'I have paid — check', teaScan:'Scan this with Alipay on your phone', teaOpen:'Opening Alipay…', teaPending:'Checking…', teaFail:'Check failed, try again later.',
     supportText:'Stillroom is free for everyone. If it gave you a moment of quiet, you can buy us a warm tea and help cover the servers.',
     viaAfdian:'Support via Afdian', viaPaypal:'Support via PayPal',
@@ -465,6 +604,7 @@ var LANGS = {
     hint:'Tap the ground to walk · drag to look around',
     hint2:'Choose a mat inside the hall and sit for as long as you like.',
     report:'To report abuse, write to ', otherTab:'This quiet room is already open in another tab',
+    tourTx:'Tap the ground to wander — from the pagoda lawn to the round hall, sit wherever feels right.', tourX:'Got it',
     guideLine:'New here? <a href="/guide#en">Guide</a>',
     introGuide:'Sitting guide', guideAnchor:'en', copyRoom:'Copy the room link',
     hallFull:'The room is full, please try again shortly', dropped:'Connection lost, finding my way back…',
@@ -479,22 +619,25 @@ var LANGS = {
     aiGen:'AI write', aiMoodPh:'Mood right now (optional)', aiLoading:'AI is writing…', aiFail:'AI drifted off. Using built-in lines.',
     brIn:'In', brHold:'Hold', brOut:'Out', bSec:'s', bTimes:function(n){return n+' cycles'},
     pPhase:{in:'Inhale',hold:'Hold',out:'Exhale'},
-    pNames:['Box 4·4·4·4','Calm 4·2·6','Ease 6·6'],
+    pNames:['Box 4·4·4·4','Calm 4·2·6','Ease 6·6','Sleep 4·7·8'],
+    bDone:'Four full cycles. A bell to mark it. Come back slowly',
     medLines:['Listen, wind through the leaves','Breathe in, slowly','Breathe out, let your shoulders rest','This moment, just sitting'],
     wallMile:function(n){return 'Stroke '+n+' just landed on the wall'},
+    signBy:'Today’s slip', greetTo:function(n){return 'You bow to '+n}, greetBack:'The monk joins his palms and bows back',
+    sealLabel:'Seals visited', sealGot:function(a,n,t){return 'A seal for '+a+' · '+n+' / '+t}, sealFull:'You have been to all six places. This little courtyard knows you now',
     roomNames:{lotus:'Daylight',pine:'Grove',cloud:'Waterside'},
     empty:'Nobody else yet. Sit for a while.', noRoom:'No rooms right now'
   },
   ko:{
-    title:'고요한 방 · 온라인 사찰 명상 공간', desc:'마당에서 원형 법당으로 걸어가 방석을 골라 조용히 앉아 보세요. 정원을 거닐어도 좋아요. 가입이나 채팅은 없습니다.',
+    title:'고요한 방 · 온라인 사찰 명상 공간', desc:'고요한 방(方寸之间)은 모르는 사람들과 함께 조용히 머무는 온라인 공간입니다. 사찰 마당과 원형 법당으로 들어가 방석을 골라 앉아 보세요. 채팅도, 가입도 없습니다.',
     roomNo:function(n){return (n+1)+'번 방'}, online:function(n,c){return n+' / '+c}, meritLabel:'수행 횟수',meritHint:'이 방 전체의 등불, 타종, 완료한 호흡 주기를 합산합니다. 연결당 분당 최대 30회입니다.',current:'현재',connecting:'연결 중…',
     map:'지도', people:'함께', rooms:'방', settings:'설정', support:'후원', back:'돌아가기', close:'닫기',
     greet:'인사', sit:'앉기', standUp:'일어나기', stopWalk:'걷기 멈추기', enterHall:'법당으로', leaveHall:'앞마당', allMatsUsed:'법당의 방석이 모두 찼어요. 앞마당에서 쉬어가세요.', breath:'호흡', lamp:'등불 남기기', chime:'작은 소리', release:'놓아보내기', photo:'사진',
     mapTitle:'어디에 앉을까요', peopleTitle:'지금 함께 있는 사람', roomsTitle:'조용한 방들', settingsTitle:'설정',
-    ambient:'배경음 (기본 꺼짐)', rain:'빗소리 (기본 꺼짐)', effects:'효과음', chimeSw:'정시 소리 (꺼짐)', language:'언어',
-    soundNote:'배경음과 빗소리는 처음에 꺼져 있어요. 조용히 이용하려면 효과음을 0으로 맞춰 주세요.',
+    ambient:'배경음 · 바람과 새 울음', rain:'빗소리', effects:'효과음', chimeSw:'정시 소리 (꺼짐)', language:'언어',
+    soundNote:'기본적으로 잔잔한 바람과 멀리서 들리는 새 울음소리가 함께 시작해요. 완전한 고요를 원하면 배경음을 0으로. 빗소리와 효과음은 따로 조절할 수 있어요.',
     sendRelease:'흩어지게 하기', writeRelease:'마음을 적고, 천천히 흩어지게 하세요…',
-    lampPickTitle:'등불 색을 고르세요', releaseOr:'또는 한마디를 골라 이곳에 남겨 주세요. 함께 있는 사람에게 보여요',
+    lampPickTitle:'등불 색을 고르세요', releaseOr:'또는 한마디를 골라 이곳에 남겨 주세요. 함께 있는 사람에게 보여요', lampNames:['살구','진홍','금황','청매','하늘','연꽃','벚꽃','비취','자색','달빛','뽕잎','이끼'],
     wishPhrases:['지나갈 거예요','숨을 고르고','내일 생각은 내일에','이 정도면 충분해요','천천히 해도 괜찮아요','괜찮아요','따뜻한 거 먹기','일찍 자기'],
     enter:'정원으로 들어가기', entered:'마당 → 원형 법당 → 방석 · 지도에서 길을 고를 수도 있어요',
     visitBack:function(n){return '여기 '+n+'번 왔어요'},
@@ -508,6 +651,7 @@ var LANGS = {
     sourceNote:'본 작품은 난닝 관광지의 산림과 사찰 건축에서 영감을 얻은 가상 문화 공간입니다. 관광지 및 사찰 공식과는 무관합니다.',
     disciples:{tangseng:'당승',wukong:'손오공',bajie:'저팔계',shaseng:'사오정'}, horse:'백룡마',
     supportTitle:'고요한 방 후원', supportFree:'모든 기능은 영원히 무료입니다.',
+    wechatTip:'위챗 내장 브라우저는 알리페이를 막아요. 오른쪽 위 ⋯ → 「브라우저로 열기」를 눌러 주세요.',
     teaTitle:'차 한 잔 사주기', teaBtn:'¥6 · 차', teaNoteUn:'일회성 작은 감사 표시입니다. 결제 후 이름표에 찻잔(🍵)이 생겨요.', teaNoteOk:'차 감사합니다 🍵 찻잔이 켜졌어요.', teaCheck:'결제했어요 — 확인', teaScan:'휴대폰 알리페이로 이 코드를 스캔하세요', teaOpen:'알리페이 여는 중…', teaPending:'확인 중…', teaFail:'확인에 실패했어요. 잠시 후 다시.',
     supportText:'고요한 방은 모두에게 무료입니다. 잠시의 고요를 얻었다면, 따뜻한 차 한 잔으로 서버 비용을 도와주실 수 있어요.',
     viaAfdian:'爱发电로 후원하기', viaPaypal:'PayPal로 후원하기',
@@ -519,6 +663,7 @@ var LANGS = {
     hint:'바닥을 눌러 걷기 · 드래그로 둘러보기',
     hint2:'법당 안에서 방석을 골라 원하는 만큼 앉아 있어요.',
     report:'불편한 일이 있으면 이곳으로 알려주세요 ', otherTab:'이 조용한 방은 다른 탭에서 이미 열려 있어요',
+    tourTx:'바닥을 눌러 걸어가 보세요. 탑 그늘 마당에서 원형 법당까지, 마음에 드는 곳에 앉아요.', tourX:'알겠어요',
     guideLine:'처음이세요? <a href="/guide#ko">가이드</a>',
     introGuide:'명상 안내', guideAnchor:'ko', copyRoom:'방 링크 복사',
     hallFull:'방이 가득 찼어요. 잠시 후 다시 와주세요', dropped:'연결이 끊어졌어요. 다시 돌아오는 중…',
@@ -533,9 +678,12 @@ var LANGS = {
     aiGen:'AI 생성', aiMoodPh:'지금 마음 (선택)', aiLoading:'AI가 쓰고 있어요…', aiFail:'AI가 산만해졌어요. 기본 문구로 진행해요.',
     brIn:'들숨', brHold:'참', brOut:'날숨', bSec:'초', bTimes:function(n){return n+'번'},
     pPhase:{in:'들이쉬기',hold:'참기',out:'내쉬기'},
-    pNames:['박스 4·4·4·4','평온 4·2·6','안정 6·6'],
+    pNames:['박스 4·4·4·4','평온 4·2·6','안정 6·6','수면 4·7·8'],
+    bDone:'네 번 완료했어요. 종소리와 함께, 천천히 돌아오세요',
     medLines:['들어보세요, 대나무 사이의 바람','숨을 들이쉬어요, 천천히','내쉬어요, 어깨에 힘을 빼고','지금 이 순간, 그저 앉아 있어요'],
     wallMile:function(n){return '벽에 '+n+'번째 획이 그려졌어요'},
+    signBy:'오늘의 한마디', greetTo:function(n){return n+'님께 예를 표했어요'}, greetBack:'스님이 합장으로 예를 갚았어요',
+    sealLabel:'다녀온 인', sealGot:function(a,n,t){return '「'+a+'」에 다녀온 인 · '+n+' / '+t}, sealFull:'여섯 곳을 모두 다녀오셨어요. 이 작은 마당이 당신을 알아요',
     roomNames:{lotus:'햇살 방',pine:'숲',cloud:'물가'},
     empty:'아직 아무도 없어요. 잠시 앉아 계세요', noRoom:'지금은 방이 없어요'
   }
@@ -543,7 +691,10 @@ var LANGS = {
 function pickLang(){
   var q=new URLSearchParams(location.search).get('lang');
   var saved=null; try{saved=localStorage.getItem('stillroom-lang')}catch(e){}
-  var raw=[q,saved,(navigator.language||'').slice(0,2)].filter(function(x){return !!x});
+  /* 优先级：URL 参数 > 用户手动选择 > 服务端按 GeoIP/语言头发好的 <html lang> > 浏览器语言。
+     否则会出现首屏韩语、进园后客户端用不支持的浏览器语言（如 fr）回退成中文。 */
+  var attr=(document.documentElement.lang||'').toLowerCase();
+  var raw=[q,saved,attr,(navigator.language||'').slice(0,2)].filter(function(x){return !!x});
   for(var i=0;i<raw.length;i++){var c=String(raw[i]).toLowerCase().slice(0,2); if(LANGS[c])return c;}
   return 'zh';
 }
@@ -585,14 +736,14 @@ function applyLang(){
   var tt=document.querySelector('meta[name="twitter:title"]'); if(tt)tt.content=d.title;
   var td=document.querySelector('meta[name="twitter:description"]'); if(td)td.content=d.desc;
   syncLangUrl();
-  document.getElementById('btn-map').textContent=d.map;
+  document.getElementById('btn-map').querySelector('.tx').textContent=d.map;
   document.getElementById('btn-people').textContent=d.people;
   document.getElementById('btn-rooms').textContent=d.rooms;
   document.getElementById('btn-settings').textContent=d.settings;
   document.getElementById('btn-support').textContent=d.support;
-  document.getElementById('btn-greet').textContent=d.greet;
-  document.getElementById('btn-sit').textContent=(selfV&&selfV.pose==='bow')?d.standUp:d.sit;
-  document.getElementById('btn-breath').textContent=d.breath;
+  document.getElementById('btn-greet').querySelector('.tx').textContent=d.greet;
+  document.getElementById('btn-sit').querySelector('.tx').textContent=(selfV&&selfV.pose==='bow')?d.standUp:d.sit;
+  document.getElementById('btn-breath').querySelector('.tx').textContent=d.breath;
   document.getElementById('btn-lamp').textContent=d.lamp;
   document.getElementById('btn-chime').textContent=d.chime;
   document.getElementById('btn-release').textContent=d.release;
@@ -601,7 +752,7 @@ function applyLang(){
   document.getElementById('btn-lantern').textContent=d.lantern;
   document.getElementById('btn-meditate').textContent=d.meditate;
   document.getElementById('btn-meditate-back').textContent=d.back;
-  document.getElementById('btn-more').textContent=d.more;
+  document.getElementById('btn-more').querySelector('.tx').textContent=d.more;
   document.getElementById('more-title').textContent=d.more;
   document.getElementById('btn-more-close').textContent=d.close;
   document.getElementById('practice-close').textContent=d.close;
@@ -639,6 +790,7 @@ function applyLang(){
   document.getElementById('btn-outfit-close').textContent=d.close;
   document.getElementById('btn-outfit').textContent=d.outfitTitle;
   document.getElementById('label-stats').textContent=d.statsLink.split('查看')[0].split('View')[0]||d.statsLink;
+  document.getElementById('label-seals').textContent=d.sealLabel;
   document.getElementById('link-stats').textContent=d.statsLink;
   document.getElementById('link-stats').href='/stats?lang='+lang;
   document.getElementById('support-title').textContent=d.supportTitle;
@@ -647,12 +799,13 @@ function applyLang(){
   var teaZone=document.getElementById('tea-zone');if(teaZone){document.getElementById('tea-title').textContent=d.teaTitle;document.getElementById('btn-tea').textContent=d.teaBtn;document.getElementById('btn-tea-check').textContent=d.teaCheck;var tn=document.getElementById('tea-note');tn.textContent=teaUnlocked()?d.teaNoteOk:d.teaNoteUn;
   var sn=document.getElementById('tea-scan-note');if(sn)sn.textContent=d.teaScan;document.getElementById('btn-tea').style.display=teaUnlocked()?'none':'';document.getElementById('btn-tea-check').style.display='none';}
   document.getElementById('btn-support-close').textContent=d.close;
+  document.getElementById('btn-bowl').setAttribute('aria-label',d.support);
   renderSupportLinks();
   document.getElementById('btn-enter').textContent=d.enter;
   document.getElementById('intro-title').textContent=d.title.split(' · ')[0];
   document.getElementById('intro-desc').textContent=d.desc;
   var tools={zh:{wood:'木鱼',beads:'盘手串',bowl:'颂钵'},en:{wood:'Wooden fish',beads:'Beads',bowl:'Singing bowl'},ko:{wood:'목탁',beads:'염주',bowl:'싱잉볼'}}[lang];
-  document.querySelectorAll('.tool-pick').forEach(function(tool){
+  document.querySelectorAll('#scene-tools .tool-pick').forEach(function(tool){
     var mode=tool.dataset.tool;
     tool.textContent=tools[mode];
     if(tool.tagName==='A')tool.href='/muyu?'+(mode==='wood'?'':'mode='+mode+'&')+'lang='+lang;
@@ -672,7 +825,7 @@ function applyLang(){
   document.getElementById('lbl-bh1').textContent=d.brHold;
   document.getElementById('lbl-bo').textContent=d.brOut;
   document.getElementById('lbl-bh2').textContent=d.brHold;
-  var pn=d.pNames||['方箱 4·4·4·4','平和 4·2·6','安神 6·6'];
+  var pn=d.pNames||['方箱 4·4·4·4','平和 4·2·6','安神 6·6','助眠 4·7·8'];
   document.querySelectorAll('#breath-presets .bpre').forEach(function(b,i){
     var pp=b.getAttribute('data-p').split(',').join('·');
     b.textContent=pn[i]+' '+pp;
@@ -695,8 +848,11 @@ var ws=null, backoff=1, pingTimer=null, reconnectTimer=null, hiddenAt=0;
 var presenceReady=false,roomRows=null,roomsLoading=false;
 var breathOpen=false, audio=null, audioGains={}, bubbles=[], lights=[];
 var brState={params:[4,4,4,4],phase:0,phaseT:0,env:0,cycle:0,elapsed:0};
+var brBellTimer=null; /* 每满四轮的完成钟声 */
 /* 环境音、雨声与定时轻音默认关闭，交互提示音单独调节。 */
-var settings={ambient:0,rain:0,effects:0.5,chime:false};
+/* ambient 默认开：新访客进来就是风声树叶与远鸟鸣（对标 Sansa 的自然声开场）。
+   已在本地关过环境音的用户不受影响（偏好从 localStorage 加载）。 */
+var settings={ambient:.5,rain:0,effects:.5,chime:false};
 try{var ss=JSON.parse(localStorage.getItem('stillroom-settings')||'null'); if(ss)for(var k in settings)if(typeof ss[k]==='number'||typeof ss[k]==='boolean')settings[k]=ss[k];}catch(e){}
 function saveSettings(){try{localStorage.setItem('stillroom-settings',JSON.stringify(settings))}catch(e){}}
 
@@ -921,7 +1077,7 @@ function tower9(cx,cz){
 /* ── 观音禅寺基准样板区构件（Phase 2 一期，依据 temple/design-refs/视觉规范-青秀山观音禅寺基准-v1.md） ── */
 /* 正面可进入的圆形三重檐大殿；低台基与庭院地面衔接 */
 function roundPalace(cx,cz){
-  /* 参考图（南宁青秀山大士阁）形制重做：上部双层圆形攒尖顶（圆檐、不起翘）
+  /* 参考图（南宁大士阁）形制重做：上部双层圆形攒尖顶（圆檐、不起翘）
      + 下部一圈方形四坡首层屋面（四角起翘、比圆顶宽）+ 暗红柱 + 干净格窗 + 金宝顶。
      保留所有功能锚点：正面门洞 cz+4.95、殿内 24 蒲团、GLB 柱窗加载。 */
   var R=5.9,i,a,L=0,firstChild=scene.children.length,windowBays=[],columnFallback=[];
@@ -1421,8 +1577,9 @@ function roofTier(cx,y,cz,width,depth,h,color){
     var L=Math.max(width,depth)*.17;
     for(var s4=0;s4<4;s4++){
       var ang=s4*Math.PI/2+Math.PI/4;
+      /* 四角对称：沿有向对角方向延伸，而不是 cos²/sin²（后者恒正会把檐角永远推向 +x/+z） */
       var p1x=cx+Math.cos(ang)*wx*.86,y1=y-h*.5,p1z=cz+Math.sin(ang)*wz*.86;
-      var p2x=cx+Math.cos(ang)*(wx+Math.cos(ang)*L),y2=y-h*.5+L*.42,p2z=cz+Math.sin(ang)*(wz+Math.sin(ang)*L);
+      var p2x=cx+Math.cos(ang)*(wx+L),y2=y-h*.5+L*.42,p2z=cz+Math.sin(ang)*(wz+L);
       var ridge=new THREE.Mesh(new THREE.BoxGeometry(.06,.06,L),M(color));
       ridge.position.set((p1x+p2x)/2,(y1+y2)/2,(p1z+p2z)/2);
       ridge.lookAt(p2x,y2,p2z);
@@ -2344,9 +2501,10 @@ fetch('/api/wall').then(function(r){return r.json()}).then(function(j){
   wallRedraw();
 }).catch(function(){});
 
-/* season particles */
+/* season particles：前庭敏感用户减少飘动粒子与落叶 */
+var REDUCED_MOTION=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 var curSeason='autumn';
-var particleCount=170;
+var particleCount=REDUCED_MOTION?0:170;
 var pgeo=new THREE.BufferGeometry();
 var ppos=new Float32Array(particleCount*3);
 for(var pi=0;pi<particleCount;pi++){ppos[pi*3]=(Math.random()-.5)*40;ppos[pi*3+1]=Math.random()*18;ppos[pi*3+2]=(Math.random()-.5)*40;}
@@ -2362,7 +2520,7 @@ var fallLeaves=[];
 var leafShape=new THREE.Shape();leafShape.moveTo(-.15,0);leafShape.quadraticCurveTo(0,.16,.15,0);leafShape.quadraticCurveTo(0,-.12,-.15,0);
 var leafGeoS=new THREE.ShapeGeometry(leafShape,3);
 var leafMatBase=new THREE.MeshBasicMaterial({color:0xd8763c,side:THREE.DoubleSide,transparent:true,opacity:0,depthWrite:false});
-for(var fl=0;fl<26;fl++){
+for(var fl=0;fl<(REDUCED_MOTION?0:26);fl++){
   var lm=new THREE.Mesh(leafGeoS,leafMatBase.clone());
   lm.position.set(7.5+(Math.random()-.5)*9,3+Math.random()*5,-4+(Math.random()-.5)*9);
   lm.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);
@@ -3065,6 +3223,7 @@ function setVisitorArea(next){
   var spot=HORSE_SPOT[area.id];
   if(horse&&spot)horse.position.set(area.x+spot[0],0,area.z+spot[1]);
   positionWishTiles();updateSun();applyAreaAudio();fetchLamps();updateAreaButtons();refreshTop();
+  if(window.onAreaLanded)onAreaLanded(area);
 }
 function travelToArea(a){
   if(!selfV||!avatars[selfV.id]||a.id===area.id)return;
@@ -3197,6 +3356,16 @@ function initAudio(){
     var lfo=audio.createOscillator();lfo.type='sine';lfo.frequency.value=.07;
     var lfoG=audio.createGain();lfoG.gain.value=.015;
     lfo.connect(lfoG);lfoG.connect(audioRefs.ag.gain);lfo.start();
+    /* 风穿树叶：噪声走高通(S~2.4kHz)得到“沙沙”质感，0.13–0.25Hz 慢摆幅度，混入 ambient 声景 */
+    try{
+      var ls=audio.createBufferSource();ls.buffer=buf;ls.loop=true;
+      var hp=audio.createBiquadFilter();hp.type='highpass';hp.frequency.value=2400;
+      var leafG=audio.createGain();leafG.gain.value=.05;
+      ls.connect(hp);hp.connect(leafG);leafG.connect(audioGains.ambient);ls.start();
+      var lfo2=audio.createOscillator();lfo2.type='sine';lfo2.frequency.value=.13+Math.random()*.12;
+      var lfo2G=audio.createGain();lfo2G.gain.value=.022;
+      lfo2.connect(lfo2G);lfo2G.connect(leafG.gain);lfo2.start();
+    }catch(e){}
     /* 程序混响：指数衰减噪声 IR（2.2s stereo），声景空间感的来源（殿内湿量更大，applyAreaAudio 内调整） */
     try{
       var irLen=Math.floor(audio.sampleRate*2.2),ir=audio.createBuffer(2,irLen,audio.sampleRate);
@@ -3236,6 +3405,26 @@ function initAudio(){
       });
     }
     setTimeout(farBell,30000);
+    /* 偶发远鸟鸣：一小群 2–4 串、音头快速上扬再回落，音量极低；0.7–1.4 分钟一次 */
+    function birdChirp(){
+      if(!audio||!settings.ambient||audio.state!=='running')return;
+      var t=audio.currentTime+.08;
+      var n=2+Math.floor(Math.random()*3),f0=1900+Math.random()*1400;
+      for(var i=0;i<n;i++){
+        var o=audio.createOscillator(),g=audio.createGain();
+        var tt=t+i*(.14+Math.random()*.11),f=f0*(.92+Math.random()*.22);
+        o.type='sine';o.frequency.setValueAtTime(f,tt);o.frequency.exponentialRampToValueAtTime(f*1.12,tt+.05);
+        var vol=.013+Math.random()*.018;
+        g.gain.setValueAtTime(0,tt);g.gain.linearRampToValueAtTime(vol,tt+.02);
+        g.gain.exponentialRampToValueAtTime(.0001,tt+.15+Math.random()*.07);
+        o.connect(g);g.connect(audioGains.ambient);o.start(tt);o.stop(tt+.32);
+      }
+    }
+    function scheduleBirds(){
+      setTimeout(scheduleBirds,42000+Math.random()*50000);
+      if(Math.random()<.8)birdChirp();
+    }
+    setTimeout(scheduleBirds,3000);
     applyAudio();applyAreaAudio();
   }catch(e){audio=null;}
 }
@@ -3384,18 +3573,17 @@ function supportLabel(u){
 function renderSupportLinks(){
   var el=document.getElementById('support-links');if(!el)return;
   el.innerHTML='';
-  if(AFDIAN_URL){
-    var a=document.createElement('button');a.className='btn';
-    a.textContent=supportLabel(AFDIAN_URL);
-    a.onclick=function(){window.open(AFDIAN_URL,'_blank','noopener');};
-    el.appendChild(a);
-  }
-  if(DONATE_URL){
+  /* 通道按语言排序：中文用户先看到爱发电，海外用户先看到 PayPal，减少选择成本 */
+  var items=[];
+  if(AFDIAN_URL&&lang==='zh')items.push({u:AFDIAN_URL,label:supportLabel(AFDIAN_URL)});
+  if(DONATE_URL)items.push({u:DONATE_URL,label:L().viaPaypal});
+  if(AFDIAN_URL&&lang!=='zh')items.push({u:AFDIAN_URL,label:supportLabel(AFDIAN_URL)});
+  items.forEach(function(it){
     var b=document.createElement('button');b.className='btn';
-    b.textContent=L().viaPaypal;
-    b.onclick=function(){window.open(DONATE_URL,'_blank','noopener');};
+    b.textContent=it.label;
+    b.onclick=function(){window.open(it.u,'_blank','noopener');};
     el.appendChild(b);
-  }
+  });
 }
 function showBubble(id){
   var g=avatars[id];if(!g)return;
@@ -3515,12 +3703,25 @@ function startResidentSalute(d){
 }
 document.getElementById('btn-greet').onclick=function(){
   initAudio();act('greet');showBubble(selfV?selfV.id:'');tone(660,.28,'sine',.10);
-  var player=selfV&&avatars[selfV.id],nearest=null,distance=4;
+  var d=L(),player=selfV&&avatars[selfV.id];
+  /* 先致意近处的人：星标落在对方头顶，并明示名字；没人时再去近处的师父 */
+  var nearP=null,bd=7.5;
+  if(player)for(var id in peers){
+    var g=avatars[id];if(!g)continue;
+    var ds=g.position.distanceTo(player.position);
+    if(ds<bd){bd=ds;nearP=peers[id];}
+  }
+  if(nearP){
+    if(avatars[nearP.id])showBubble(nearP.id);
+    showNotice(d.greetTo(localName(nearP.name)),2400);
+    return;
+  }
+  var nearest=null,distance=4;
   if(player)residents.forEach(function(g){
     var gap=g.position.distanceTo(player.position);
     if(g.visible&&gap<distance){distance=gap;nearest=g;}
   });
-  if(nearest)startResidentSalute(nearest.userData);
+  if(nearest){startResidentSalute(nearest.userData);showNotice(d.greetBack,2400);}
 };
 document.getElementById('btn-sit').onclick=function(){
   initAudio();var sitting=selfV&&selfV.pose==='bow';act(sitting?'stand':'bow');tone(sitting?392:330,.5,'sine',.12);
@@ -3536,6 +3737,17 @@ document.querySelectorAll('#scene-tools button').forEach(function(button){
 practiceDialog.onclose=function(){
   if(!practiceDialog.open)practiceFrame.removeAttribute('src');
 };
+/* 法器悬浮钮：收起是一颗圆钮，展开是木鱼/念珠/颂钵一列 */
+(function(){
+  var dock=document.getElementById('tool-dock'),toolsBox=document.getElementById('scene-tools');
+  if(!dock||!toolsBox)return;
+  dock.onclick=function(){
+    var open=toolsBox.classList.toggle('hidden');
+    if(open){dock.classList.remove('on');dock.setAttribute('aria-expanded','false');toolsBox.classList.remove('open');}
+    else{dock.classList.add('on');dock.setAttribute('aria-expanded','true');toolsBox.classList.add('open');}
+  };
+  var d0=L();if(d0&&d0.dockLabel)dock.setAttribute('aria-label',d0.dockLabel);
+})();
 window.addEventListener('message',function(e){
   if(!practiceDialog.open||e.origin!==location.origin||e.source!==practiceFrame.contentWindow)return;
   if(e.data==='stillroom-practice-close')practiceDialog.close();
@@ -3550,7 +3762,10 @@ document.getElementById('btn-breath').onclick=function(){
 };
 document.getElementById('btn-breath-back').onclick=function(){
   document.getElementById('breath-overlay').classList.add('hidden');
+  var practiced=brState.cycle>0;
   breathOpen=false;act('stand');
+  /* 练过几轮再离开：敲一声颂钵收尾，像下课铃。静音设置下自动不响。 */
+  if(practiced){initAudio();tone(196,3,'sine',.16);setTimeout(function(){tone(392,2.2,'sine',.08);},200);}
 };
 document.getElementById('btn-lamp').onclick=function(){initAudio();renderSwatches();panel('panel-lamp',true);};
 function renderSwatches(){
@@ -3560,6 +3775,8 @@ function renderSwatches(){
       var b=document.createElement('button');
       b.className='swatch'+(i===lampColor?' sel':'');
       b.style.background=LAMP_COLORS[i];
+      var ln=L().lampNames;
+      b.setAttribute('aria-label',ln?(ln[i]+' · '+(i+1)+'/'+LAMP_COLORS.length):('lamp '+(i+1)));
       b.onclick=function(){lampColor=i;try{localStorage.setItem('stillroom-lamp',String(i))}catch(e){}actLamp(i);};
       el.appendChild(b);
     })(i);
@@ -3716,6 +3933,12 @@ function applyTeaBadge(){
   /* 打开支持面板时拉一次状态：配置了才显示茶区 */
   var oldOpen=document.getElementById('btn-support').onclick;
   document.getElementById('btn-support').onclick=function(){if(oldOpen)oldOpen();
+    /* 微信内置浏览器屏蔽支付宝唤起：提前告知，避免用户在支付页卡住 */
+    var w=document.getElementById('wechat-note');
+    if(w){
+      if(/MicroMessenger/i.test(navigator.userAgent)){w.textContent=L().wechatTip;w.style.display='block';}
+      else w.style.display='none';
+    }
     teaQuery(function(j){
       var z=document.getElementById('tea-zone');if(!z)return;
       if(j.configured===false){z.style.display='none';return;}
@@ -3723,6 +3946,8 @@ function applyTeaBadge(){
       if(j.status==='granted')teaApply();
     });
   };
+  /* 首屏右上角的 🍚 支持钮：与「更多 → 支持」同一入口 */
+  document.getElementById('btn-bowl').onclick=function(){if(document.getElementById('btn-support').onclick)document.getElementById('btn-support').onclick();};
   document.getElementById('btn-tea').onclick=function(){
     var d=L();document.getElementById('tea-note').textContent=d.teaPending;
     teaQuery(function(j){
@@ -3824,9 +4049,19 @@ function renderMap(){
 }
 function renderPeople(){
   var el=document.getElementById('people-list');el.innerHTML='';var d=L();
+  document.getElementById('people-sub').textContent=presenceReady?(d.roomNames[currentRoom]+' · '+d.roomNo(inst)+' · '+d.meritLabel+' '+(merit||0)):'——';
+  document.getElementById('people-sub').classList.toggle('hidden',!presenceReady);
   if(!presenceReady){el.textContent=d.connecting;return;}
   var list=[];if(selfV)list.push(selfV);for(var id in peers)list.push(peers[id]);
-  if(list.length<=1){var e=document.createElement('div');e.className='note';e.textContent=d.empty;el.appendChild(e);}
+  if(list.length<=1){
+    /* 空园子也是被布置过的：配一盏默认的小灯 */
+    var note=document.createElement('div');note.className='note';note.style.textAlign='center';
+    var lamp=document.createElement('span');
+    lamp.style.cssText='display:inline-block;width:10px;height:10px;border-radius:50%;background:#ffd9a0;box-shadow:0 0 12px 3px rgba(255,217,160,.45);margin-bottom:8px';
+    var e=document.createElement('div');e.textContent=d.empty;
+    note.appendChild(lamp);note.appendChild(document.createElement('br'));note.appendChild(e);
+    el.appendChild(note);
+  }
   list.forEach(function(v){
     var r=document.createElement('div');r.className='row';r.textContent=localName(v.name)+(v===selfV?' ·':'');
     r.onclick=function(){try{navigator.clipboard.writeText(localName(v.name))}catch(e){}showNotice(d.copied,1200);};el.appendChild(r);
@@ -3884,7 +4119,9 @@ function brUpdateUI(){
   var d=L();
   document.getElementById('breath-phase').textContent=brPhaseName(brState.phase);
   var m=Math.floor(brState.elapsed/60),sec=Math.floor(brState.elapsed%60);
-  document.getElementById('breath-stats').textContent=d.bTimes(brState.cycle)+' · '+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0');
+  var stats=d.bTimes(brState.cycle)+' · '+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0');
+  if(brState.cycle>0&&brState.cycle%4===0)stats+=' · '+d.bDone;
+  document.getElementById('breath-stats').textContent=stats;
 }
 function brSyncSliders(){
   var ids=['in','h1','out','h2'];
@@ -3905,6 +4142,11 @@ function breathTick(dt){
       brState.cycle++;
       send({t:'bead'});
       tone(880,.14,'triangle',.10);
+      /* 每满四轮，敲一声低沉的完成钟，给一次呼吸练习一个收尾 */
+      if(brState.cycle%4===0){
+        clearTimeout(brBellTimer);
+        brBellTimer=setTimeout(function(){tone(392,1.8,'sine',.22);},Math.min(2400,brState.params[0]*350));
+      }
     }else{
       tone(660,.08,'sine',.05);
     }
@@ -4291,7 +4533,97 @@ function localScenePreview(){
 }
 // Raycasting uses matrixWorld, including on the first frame before the renderer updates it.
 scene.updateMatrixWorld(true);
-renderSeason();applyLang();if(!localScenePreview()){syncAvatars();connect();}requestAnimationFrame(frame);
+  /* ─────────────── 故事层：今日签 / 到此印 / 景点台词 ─────────────── */
+  /* 每日一签：一天一次，进园时的一行节气话，落款节气名；点一下或 6.5 秒后收起 */
+  var seals=[];try{seals=JSON.parse(localStorage.getItem('stillroom-seals')||'[]');}catch(e){}
+  var sealsDone=false;try{sealsDone=localStorage.getItem('stillroom-seals-done')==='1';}catch(e){}
+  function updateSealsUI(){
+    var line=document.getElementById('seals-line');if(line)line.textContent=seals.length+' / '+AREAS.length;
+  }
+  /* 节气台词：唐僧师徒与白龙马驻在各自的景点，进区时说一句话 */
+  var AREA_GUEST={
+    courtyard:{who:'tangseng',zh:'贫僧先到了。塔影坪的风，替你开了半扇山门。',en:'I arrived first. The wind on the lawn has opened half the gate for you.',ko:'제가 먼저 왔어요. 마당의 바람이 벌써 산문을 반쯤 열어두었어요.'},
+    hall:{who:'shaseng',zh:'垫子都摆好了。累了就坐，没人催你。',en:'The mats are ready. Sit when tired; no one will rush you.',ko:'방석을 모두 펼쳐 두었어요. 지치면 앉으세요. 아무도 재촉하지 않아요.'},
+    bamboo:{who:'wukong',zh:'别说话。听，风穿过叶子，像俺老孙走路的声音。',en:'Hush. Hear the wind through the leaves — like my old monkey steps.',ko:'조용히요. 바람이 잎 사이를 지나는 소리, 우리 손오공의 걸음소리 같지 않아요?'},
+    stream:{who:'tangseng',zh:'放一盏灯吧。灯到了对岸，心愿就交给它了。',en:'Set a lantern afloat. When it reaches the far bank, your wish is safe with it.',ko:'등을 하나 띄워 보세요. 건너편에 닿으면 마음은 그 등에 맡기는 거예요.'},
+    terrace:{who:'horse',zh:'师父说，到了望江台，要记得回头看看来的路。',en:'The Master says: at the lookout, look back at the road you came.',ko:'스님 말씀은, 전망대에 오르면 걸어온 길을 돌아보아야 한답니다.'},
+    tea:{who:'bajie',zh:'茶棚的茶正热。师父慢用——吃饱了，才坐得住。',en:'The tea is hot. Master, eat slowly — only a full belly can sit still.',ko:'찻집의 차가 따뜻해요. 스님 천천히 드세요. 배를 채워야 오래 앉아 있지요.'}
+  };
+  function guestLineText(a){
+    var g=AREA_GUEST[a.id];if(!g)return '';
+    var d=L();var who=g.who==='horse'?d.horse:(d.disciples?d.disciples[g.who]:g.who);
+    return who+' · '+(g[lang]||g.zh);
+  }
+  function onAreaLanded(a){
+    var d=L();
+    var isNew=seals.indexOf(a.id)<0;
+    if(isNew){
+      seals.push(a.id);
+      try{localStorage.setItem('stillroom-seals',JSON.stringify(seals));}catch(e){}
+      updateSealsUI();
+    }
+    var gl=guestLineText(a);
+    if(gl)showNotice(gl,3200);
+    if(isNew){
+      setTimeout(function(){
+        if(seals.length>=AREAS.length&&!sealsDone){
+          sealsDone=true;
+          try{localStorage.setItem('stillroom-seals-done','1');}catch(e){}
+          showNotice(d.sealFull,4200);
+          tone(784,.6,'sine',.12);setTimeout(function(){tone(1046,.8,'sine',.1);},300);
+        }else{
+          showNotice(d.sealGot(areaName(a),seals.length,AREAS.length),3000);
+        }
+      },gl?3400:150);
+    }
+  }
+  window.onAreaLanded=onAreaLanded;
+  function maybeShowSignSlip(){
+    var now=new Date(),key=now.getFullYear()+'-'+(now.getMonth()+1)+'-'+now.getDate();
+    var seenBefore=null;try{seenBefore=localStorage.getItem('stillroom-sign');}catch(e){}
+    if(seenBefore===key)return;
+    try{localStorage.setItem('stillroom-sign',key);}catch(e){}
+    var slip=document.getElementById('sign-slip'),d=L();
+    var gi=TERM_GROUPS[termIdx>>2]||TERM_GROUPS[0];
+    var lines=gi[lang]||gi.zh;
+    document.getElementById('sign-line').textContent=lines[termIdx%4]||'';
+    var ft=document.getElementById('sign-foot');ft.innerHTML='';
+    var a=document.createElement('a');a.href='/terms/'+(TERM_SLUG[termIdx]||TERM_SLUG[20]);a.textContent=d.signBy+' · '+termName();
+    ft.appendChild(a);
+    slip.classList.remove('hidden');
+    setTimeout(function(){slip.classList.add('hidden');},6500);
+    slip.onclick=function(){slip.classList.add('hidden');};
+    var dismiss=function(){slip.classList.add('hidden');document.removeEventListener('pointerdown',dismiss);};
+    setTimeout(function(){document.addEventListener('pointerdown',dismiss);},2600);
+  }
+  function startSlipWatch(){
+    var intro=document.getElementById('intro');
+    if(intro.classList.contains('off')){setTimeout(maybeShowSignSlip,1800);setTimeout(maybeShowTourTip,6000);return;}
+    var mo=new MutationObserver(function(){if(document.getElementById('intro').classList.contains('off')){mo.disconnect();setTimeout(maybeShowSignSlip,1800);setTimeout(maybeShowTourTip,6000);}});
+    mo.observe(intro,{attributes:true,attributeFilter:['class']});
+  }
+  /* 入场一句话引导：每台设备一次，告诉新访客进来干嘛；常驻卡不如轻提示 */
+  function maybeShowTourTip(){
+    try{if(localStorage.getItem('stillroom-tour')==='1')return;}catch(e){}
+    try{localStorage.setItem('stillroom-tour','1');}catch(e){}
+    var tip=document.getElementById('tour-tip');
+    document.getElementById('tour-tip-tx').textContent=L().tourTx;
+    document.getElementById('tour-tip-x').setAttribute('aria-label',L().tourX);
+    tip.classList.remove('hidden');
+    var hide=setTimeout(function(){tip.classList.add('hidden');},9000);
+    document.getElementById('tour-tip-x').onclick=function(){clearTimeout(hide);tip.classList.add('hidden');};
+  }
+  updateSealsUI();
+  /* 首访落地塔影坪即记第一印（“到此印”原意是“到过”，不是“坐过”） */
+  onAreaLanded(AREAS[0]);
+  setTimeout(startSlipWatch,600);
+  /* 面板无障碍：dialog 角色 + Esc 关闭 */
+  document.querySelectorAll('.panel').forEach(function(p){p.setAttribute('role','dialog');});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeAll();});
+
+  /* 入场点击已创建音频上下文（见 intro 入口脚本），场景就绪即启动，不必等下一次手势 */
+  if(window.stillroomEntryAudio){try{initAudio();}catch(e){}}
+  renderSeason();applyLang();if(!localScenePreview()){syncAvatars();connect();}requestAnimationFrame(frame);
 loadEntranceGate();
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).catch(function(){});}catch(e){}}
 if(visitN>=2)setTimeout(function(){
@@ -4299,7 +4631,20 @@ if(visitN>=2)setTimeout(function(){
   var txt=visitN===7?d.milestone7:(visitN===30?d.milestone30:(visitN===100?d.milestone100:d.visitBack(visitN)));
   showNotice(txt,3000);
 },900);
-/* 节气问候：节气变更后的首次来访轻轻提示一次 */
+  /* 底栏与顶栏图例图标：文本仍由 i18n 更新（这里只负责插图标） */
+  (function iconize(){
+    var m={greet:'btn-greet',sit:'btn-sit',breath:'btn-breath',more:'btn-more',map:'btn-map'};
+    Object.keys(m).forEach(function(k){
+      var el=document.getElementById(m[k]);
+      if(el&&!el.querySelector('.ic'))el.insertAdjacentHTML('afterbegin','<span class="ic" aria-hidden="true">'+ICONS[k]+'</span>');
+    });
+    /* 三法器：首屏直链 + 园内悬浮坞，同一套简笔线稿 */
+    document.querySelectorAll('.tool-pick').forEach(function(el){
+      var k=el.getAttribute('data-tool');
+      if(k&&ICONS[k]&&!el.querySelector('.ic'))el.insertAdjacentHTML('afterbegin','<span class="ic" aria-hidden="true">'+ICONS[k]+'</span>');
+    });
+  })();
+  /* 节气问候：节气变更后的首次来访轻轻提示一次 */
 (function(){
   var key=new Date().getFullYear()+'-'+termIdx,prev=null;
   try{prev=localStorage.getItem('stillroom-term');}catch(e){}
@@ -4309,6 +4654,6 @@ if(visitN>=2)setTimeout(function(){
   }
 })();
 </script>
-<script>window.stillroomSourceReady=true;document.dispatchEvent(new Event('stillroom-source-ready'));</script>
+<script>window.stillroomSourceReady=true;window.stillroomSceneReady=true;document.dispatchEvent(new Event('stillroom-source-ready'));</script>
 </body>
 </html>

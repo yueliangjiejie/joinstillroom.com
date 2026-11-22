@@ -1,4 +1,4 @@
-import { woodenTap,practiceEvent } from './practice-tools.mjs';
+import { woodenTap,createRosarySound,practiceEvent } from './practice-tools.mjs';
 
 import {words,bowlWords,backLabels,modes,practiceMode,instrumentCopy} from './practice-copy.mjs';
 
@@ -25,7 +25,7 @@ function refresh() {
   $('heading').textContent=heading;
   $('instruction').textContent=hint;
   $('unit').textContent=unit;
-  $('sound').hidden=mode===1;
+  $('sound').hidden=false;
   $('sound').textContent=w[sound?9:10];$('sound').setAttribute('aria-pressed',String(sound));
   $('exit').textContent=backLabels[lang];$('exit').href='/?lang='+lang;
   $('hall').textContent=w[embedded?12:11];$('hall').href='/quiet?practice=hall&lang='+lang;
@@ -52,7 +52,7 @@ function drawBeads(offset=0) {
     g.drawImage(beadImage,-49,-49,98,98);g.restore();
   }
 }
-let output, rimVoice;
+let output, rimVoice, rosarySound;
 function audioOutput(){
   if(!sound || level<=0)return false;
   try{
@@ -108,16 +108,22 @@ function strike(){
 }
 function turn(steps){
   advance(steps);phase=(phase+steps)%18;
+  if(sound && audioOutput()){
+    rosarySound??=createRosarySound(audio,output);
+    rosarySound.move(level).catch(()=>{});
+  }
 }
 function nudge(){
   turn(1);drawBeads();
 }
 function finish(){
+  rosarySound?.stop();
   drag=null;$('mallet').style.transform='';
   $('striker').style.left='';$('striker').style.top='';
   if(mode===1)drawBeads();
 }
 function quiet(){
+  rosarySound?.stop();rosarySound=null;
   if(output){output.disconnect();output=audio.createGain();output.connect(audio.destination);}
   rimVoice=null;
 }
@@ -177,10 +183,15 @@ instrument.onpointerup=e=>{
   move(e);
   const tapped=!drag.moved;
   finish();
-  if(tapped){if(mode===1)nudge();else strike();}
+  if(tapped)tapOnce();
 };
 instrument.onpointercancel=instrument.onlostpointercapture=e=>{if(drag?.id===e.pointerId)finish();};
-instrument.onclick=e=>{if(e.detail===0){if(mode===1)nudge();else strike();}};
+/* 单拨一次（触屏轻点或键盘 Enter 合成点击）：念珠给一小段短音后收尾，木鱼给一记短敲 */
+function tapOnce(){
+  if(mode===1){nudge();setTimeout(()=>rosarySound?.stop(),700);}
+  else strike();
+}
+instrument.onclick=e=>{if(e.detail===0)tapOnce();};
 $('exit').onclick=e=>{
   if(!e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && history.length>1 &&
      document.referrer && new URL(document.referrer).origin===location.origin){

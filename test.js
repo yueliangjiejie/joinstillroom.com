@@ -491,7 +491,7 @@ async function main() {
     check('home is no-store', homeResp.headers['cache-control'] === 'no-store');
     check('home has canonical with host', homeBody.indexOf('rel="canonical"') >= 0 && homeBody.indexOf('http://localhost:' + port2 + '/') >= 0);
     check('home has JSON-LD', homeBody.indexOf('application/ld+json') >= 0 && homeBody.indexOf('WebApplication') >= 0);
-    check('home has noscript fallback', homeBody.indexOf('<noscript>') >= 0 && homeBody.indexOf('方寸之间是一个') >= 0);
+    check('home has noscript fallback', homeBody.indexOf('<noscript>') >= 0 && homeBody.indexOf('方寸之间（Stillroom）是一个') >= 0);
     check('home has support panel', homeBody.indexOf('panel-support') >= 0 && homeBody.indexOf('__AFDIAN_URL__') < 0);
 
     const ogResp = await httpGet(port2, '/og.png');
