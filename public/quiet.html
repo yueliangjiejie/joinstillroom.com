@@ -105,11 +105,13 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 #sign-foot{margin-top:10px;color:#8ba9ac;font-size:12px;letter-spacing:.28em;text-indent:.28em}
 #sign-foot a{color:#8ba9ac;text-decoration:none;border-bottom:1px dashed rgba(139,169,172,.5)}
 @keyframes sign-in{from{opacity:0;transform:translateX(-50%) translateY(-10px)}to{opacity:.97;transform:translateX(-50%) translateY(0)}}
-#hint{position:fixed;left:50%;bottom:68px;transform:translateX(-50%);color:rgba(215,234,236,.62);font-size:12px;z-index:9;pointer-events:none;text-align:center;white-space:nowrap}
+#hint{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);color:rgba(215,234,236,.62);font-size:12px;z-index:9;pointer-events:none;text-align:center;white-space:nowrap;opacity:.8;transition:opacity .6s ease;text-shadow:0 1px 5px rgba(3,12,16,.7)}
+/* 与底栏拉开间距；自动退场时不再占中间栏杆视线 */
+#hint.hint-x{opacity:0!important}
 #walk-stop{position:fixed;left:50%;bottom:calc(63px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:11;min-height:44px;background:#263238;color:#f4dbad;border-color:#92774c}
 #season-tag{position:fixed;right:12px;top:52px;color:rgba(215,234,236,.55);font-size:12px;z-index:9;pointer-events:none;text-align:right;line-height:1.7}
 @media(min-width:601px){#bottombar .btn{padding:8px 15px;background:rgba(127,216,220,.10)}}
-@media(max-width:600px){#topbar{font-size:13px;padding:4px 8px}.btn{font-size:13px;padding:6px 8px}#merit-count{font-size:13px}#topbar{flex-wrap:wrap}#release-text{width:260px}#hint{bottom:72px;font-size:11px}#season-tag{display:none}}
+@media(max-width:600px){#topbar{font-size:13px;padding:4px 8px}.btn{font-size:13px;padding:6px 8px}#merit-count{font-size:13px}#topbar{flex-wrap:wrap}#release-text{width:260px}#hint{bottom:110px;font-size:11px}#season-tag{display:none}}
 #lamp-swatches{display:flex;gap:10px;flex-wrap:wrap;padding:6px 2px}
 #paint-swatches{display:flex;gap:8px;flex-wrap:wrap;max-width:280px;padding:6px 2px}
 .swatch{width:36px;height:36px;border-radius:50%;border:2px solid rgba(255,255,255,.28);cursor:pointer;box-shadow:0 2px 8px rgba(3,12,16,.45);padding:0}
@@ -125,6 +127,10 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 #intro h1{font-size:42px;font-weight:500;color:#e8c88a;letter-spacing:.35em;text-indent:.35em;margin-bottom:14px}
 #intro p{color:#b9d4d6;font-size:15px;line-height:2;max-width:430px;margin-bottom:26px}
 #boot-loader{margin:-6px auto 22px;display:flex;flex-direction:column;align-items:center;gap:10px;width:min(72vw,320px)}
+/* 支持面板右上角关闭：不随内容滚走 */
+.panel-x{position:absolute;top:8px;right:8px;width:34px;min-width:34px;height:34px;border-radius:50%;border:1px solid rgba(127,216,220,.22);background:rgba(10,20,26,.4);color:#8ba9ac;font-size:16px;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;line-height:1}
+.panel-x:hover{color:#e6f2f3;border-color:rgba(232,200,138,.45)}
+.panel-x:active{color:#f0dcae}
 #boot-stage{color:#e8c88a;font-size:14px;letter-spacing:.25em;text-indent:.25em;min-height:1.7em}
 .boot-bar{width:100%;height:2px;background:rgba(232,200,138,.15);border-radius:999px;overflow:hidden}
 #boot-fill{width:0%;height:100%;background:rgba(232,200,138,.8);border-radius:inherit}
@@ -154,7 +160,8 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 #tool-dock{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:calc(72px + env(safe-area-inset-bottom));z-index:10;width:48px;height:48px;border-radius:50%;border:1px solid rgba(232,200,138,.42);background:#202b2ded;color:#f0dfbd;font-size:13px;font-family:inherit;cursor:pointer;padding:2px;display:flex;align-items:center;justify-content:center;overflow:hidden;text-decoration:none}
 #tool-dock:hover{border-color:#dec08c}
 #tool-dock.on{background:#364041;border-color:#dec08c}
-#scene-tools.open{left:auto;right:max(10px,env(safe-area-inset-right))}
+/* 展开「法器」时按钮列上移到圆钮之上（圆钮在最底部），不再同位重叠 */
+#scene-tools.open{left:auto;right:max(10px,env(safe-area-inset-right));bottom:calc(136px + env(safe-area-inset-bottom))}
 #meditate-text[aria-live]{}
 @media (prefers-reduced-motion:reduce){
   #sign-slip{animation:none}
@@ -214,7 +221,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <div id="panel-outfit" class="panel glass hidden"><h3 id="outfit-title">改名字</h3>
 <div class="slider-row"><input type="text" id="name-input" maxlength="12" placeholder="我的名字" style="flex:1"><button class="btn" id="btn-rename">改名字</button></div>
 <p class="note" id="outfit-note"></p><button class="btn" style="margin-top:10px" id="btn-outfit-close">关闭</button></div>
-<div id="panel-support" class="panel glass hidden"><h3 id="support-title">支持方寸之间</h3><p class="note" id="support-text" style="font-size:13px;line-height:1.9"></p><div id="support-links" style="display:flex;flex-direction:column;gap:8px;margin-top:12px"></div>
+<div id="panel-support" class="panel glass hidden"><button class="panel-x" id="btn-support-x" aria-label="关闭">×</button><h3 id="support-title">支持方寸之间</h3><p class="note" id="support-text" style="font-size:13px;line-height:1.9"></p><div id="support-links" style="display:flex;flex-direction:column;gap:8px;margin-top:12px"></div>
 <div id="tea-zone" style="margin-top:14px;border-top:1px solid rgba(127,216,220,.16);padding-top:12px;display:none"><div class="slider-row"><label id="tea-title">请喝一杯茶</label><button class="btn" id="btn-tea" style="flex:1">¥6 · 请茶</button></div><p class="note" id="tea-note" style="font-size:12px"></p><button class="btn" id="btn-tea-check" style="display:none;margin-top:8px">我已支付，查一下</button></div>
 <div id="tea-qr" style="display:none;margin-top:10px;text-align:center"><img id="tea-qr-img" alt="qr" style="max-width:200px;border-radius:8px;background:#fff;padding:6px"><div class="note" id="tea-scan-note" style="margin-top:6px;font-size:12px"></div></div></div><div class="note" id="wechat-note" style="display:none"></div><p class="note" id="support-free"></p><button class="btn" style="margin-top:10px" id="btn-support-close">关闭</button></div>
 <div id="panel-settings" class="panel glass hidden"><h3 id="settings-title">设置</h3>
@@ -799,6 +806,7 @@ function applyLang(){
   var teaZone=document.getElementById('tea-zone');if(teaZone){document.getElementById('tea-title').textContent=d.teaTitle;document.getElementById('btn-tea').textContent=d.teaBtn;document.getElementById('btn-tea-check').textContent=d.teaCheck;var tn=document.getElementById('tea-note');tn.textContent=teaUnlocked()?d.teaNoteOk:d.teaNoteUn;
   var sn=document.getElementById('tea-scan-note');if(sn)sn.textContent=d.teaScan;document.getElementById('btn-tea').style.display=teaUnlocked()?'none':'';document.getElementById('btn-tea-check').style.display='none';}
   document.getElementById('btn-support-close').textContent=d.close;
+  document.getElementById('btn-support-x').setAttribute('aria-label',d.close);
   document.getElementById('btn-bowl').setAttribute('aria-label',d.support);
   renderSupportLinks();
   document.getElementById('btn-enter').textContent=d.enter;
@@ -3979,6 +3987,7 @@ function applyTeaBadge(){
   };
 })();
 document.getElementById('btn-support-close').onclick=closeAll;
+document.getElementById('btn-support-x').onclick=closeAll;
 document.getElementById('btn-outfit').onclick=function(){closeAll();panel('panel-outfit',true);};
 document.getElementById('btn-outfit-close').onclick=closeAll;
 document.getElementById('btn-rename').onclick=doRename;
@@ -4468,6 +4477,8 @@ document.getElementById('btn-enter').onclick=function(){
   try{localStorage.setItem('stillroom-entered','1')}catch(e){}
   introEl.classList.add('off');
   setTimeout(function(){var h=document.getElementById('hint');if(h)h.textContent=L().hint2||h.textContent;},16000);
+  /* 提示条在用过一段时间后自动隐身，中区只留场景本身 */
+  setTimeout(function(){var h=document.getElementById('hint');if(h)h.classList.add('hint-x');},34000);
 };
 
 /* ─────────────── BOOT ─────────────── */
