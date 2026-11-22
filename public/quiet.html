@@ -889,12 +889,31 @@ function tree(cx,cz,s,leafColor){
 }
 /* ── 青秀山化植被与地标（全部程序几何） ── */
 /* 九层楼阁式塔（取意青秀山龙象塔） */
+function pagodaRoofGeometry(w,neck){
+  var eave=w*.77;
+  var slope=new THREE.CylinderGeometry(neck*Math.SQRT2,eave*Math.SQRT2,.26,4);
+  slope.rotateY(Math.PI/4).translate(0,.13,0);
+  var parts=[slope];
+  // 四根方条的根部嵌进檐面，共用同一组尺寸，只镜像坐标。
+  for(var sx of [-1,1])for(var sz of [-1,1]){
+    var root=new THREE.Vector3(sx*(eave-.06),.005,sz*(eave-.06));
+    var tip=new THREE.Vector3(sx*(eave+w*.14),w*.09,sz*(eave+w*.14));
+    var strip=new THREE.BoxGeometry(.06,.06,root.distanceTo(tip));
+    strip.lookAt(tip.clone().sub(root));
+    var center=root.lerp(tip,.5);
+    parts.push(strip.translate(center.x,center.y,center.z));
+  }
+  return mergeGeometries(parts);
+}
 function tower9(cx,cz){
   box(4.2,.5,4.2,0x8d908a,cx,.25,cz,scene);
   for(var i=0;i<9;i++){
     var w=2.6-i*.17,y=.5+i*1.26;
     box(w,1.0,w,0x9b9e97,cx,y+.5,cz,scene);
-    roofTier(cx,y+1.15,cz,w*1.6,w*1.6,.32,i%2?0x464b52:0x4a4f55);
+    var neck=i===8 ? .12 : (w-.17)/2;
+    var roof=new THREE.Mesh(pagodaRoofGeometry(w,neck),M(i%2?0x464b52:0x4a4f55,{flatShading:true,roughness:.78}));
+    roof.position.set(cx,y+1,cz);
+    roof.castShadow=true;roof.receiveShadow=true;scene.add(roof);
   }
   cyl(.09,.15,1.5,0xc9a86a,cx,11.9,cz,scene,8);
   ball(.2,0xc9a86a,cx,12.85,cz,scene,{metalness:.3,roughness:.4});

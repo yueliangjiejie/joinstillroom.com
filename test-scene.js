@@ -152,6 +152,39 @@ for (let x = -7.5; x <= 7.5; x += .5) for (let z = -4.5; z <= 4.5; z += .5) {
 }
 console.log('PASS: tea roof covers all platform sample points');
 
+// Sample the rendered tower roofs above all four corners and the middle of each eave.
+{
+  const THREE=await import('./public/vendor/three.module.js');
+  const {mergeGeometries}=await import('./public/vendor/loaders/utils/BufferGeometryUtils.js');
+  const scene=new THREE.Scene(),walls=[];
+  const build=html.match(/^function pagodaRoofGeometry\([\s\S]*?^function tower9\([\s\S]*?^\}/m);
+  assert(build,'tower geometry missing');
+  require('node:vm').runInNewContext(build[0]+'\ntower9(25,-19)',{
+    THREE,scene,mergeGeometries,M:()=>new THREE.MeshBasicMaterial(),
+    box:(w,h,d,c,x,y,z)=>walls.push({w,x,y,z}),cyl(){},ball(){}
+  });
+  scene.updateMatrixWorld(true);
+  assert.equal(scene.children.length,9);
+  scene.children.forEach((roof,i)=>{
+    const {w,x,y,z}=walls[i+1]; // first box is the plinth
+    const heightAt=(dx,dz)=>{
+      const ray=new THREE.Raycaster(new THREE.Vector3(x+dx,y+2,z+dz),new THREE.Vector3(0,-1,0));
+      return ray.intersectObject(roof)[0]?.point.y;
+    };
+    const tip=w*.88;
+    const tipHeight=heightAt(tip,tip);
+    assert(Number.isFinite(tipHeight),'missing slender pagoda corner on tier '+(i+1));
+    for(const sx of [-1,1])for(const sz of [-1,1]){
+      const rim=heightAt(sx*w*.75,0);
+      assert(tipHeight>rim+.04,'pagoda tip must turn upward');
+      assert(Math.abs(heightAt(sx*tip,sz*tip)-tipHeight)<1e-5,'unequal pagoda corners');
+      assert.equal(heightAt(sx*tip,sz*(tip-.12)),undefined,'decoration must be a narrow strip');
+      for(let t=.74;t<=.88;t+=.01)assert(Number.isFinite(heightAt(sx*t*w,sz*t*w)),'detached pagoda corner');
+    }
+  });
+  console.log('PASS: nine pagoda roofs have four attached, equally raised corners');
+}
+
 const entry = nav.AREA_ENTRY.tea;
 const horse = match(/var HORSE_SPOT=\{[^\n]*tea:\[([^\]]+)\]/, 'tea horse spot');
 const sign = match(/areaSign\(([^)]+),'茶棚'\)/, 'tea sign');
