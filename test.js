@@ -491,7 +491,7 @@ async function main() {
     check('home is no-store', homeResp.headers['cache-control'] === 'no-store');
     check('home has canonical with host', homeBody.indexOf('rel="canonical"') >= 0 && homeBody.indexOf('http://localhost:' + port2 + '/') >= 0);
     check('home has JSON-LD', homeBody.indexOf('application/ld+json') >= 0 && homeBody.indexOf('WebApplication') >= 0);
-    check('home has noscript fallback', homeBody.indexOf('<noscript>') >= 0 && homeBody.indexOf('方寸之间（Stillroom）是一个') >= 0);
+    check('home has noscript fallback', homeBody.indexOf('<noscript>') >= 0);
     check('home has support panel', homeBody.indexOf('panel-support') >= 0 && homeBody.indexOf('__AFDIAN_URL__') < 0);
 
     const ogResp = await httpGet(port2, '/og.png');
@@ -530,21 +530,43 @@ async function main() {
     check('sitemap.xml 200 urlset', sitemapResp.status === 200 && sitemapResp.body.toString().indexOf('<urlset') >= 0 && sitemapResp.body.toString().indexOf('<loc>http://localhost:' + port2 + '/</loc>') >= 0);
     check('sitemap includes gallery', sitemapResp.body.toString().indexOf('<loc>http://localhost:' + port2 + '/gallery</loc>') >= 0);
     check('sitemap includes guide', sitemapResp.body.toString().indexOf('<loc>http://localhost:' + port2 + '/guide</loc>') >= 0);
+    // 六种语言的顺序就是语言菜单的顺序（2026-11-26 用户确定）：简体中文 → 한국어 → Tiếng Việt → ไทย → English → 日本語。
+    const CODES = ['zh', 'ko', 'vi', 'th', 'en', 'ja'];
+    const MENU = '<option value="zh">简体中文</option><option value="ko">한국어</option><option value="vi">Tiếng Việt</option><option value="th">ไทย</option><option value="en">English</option><option value="ja">日本語</option>';
+    const SITE = { zh: '方寸之间', en: 'Stillroom', ko: '고요한 방', vi: 'Stillroom', th: 'Stillroom', ja: 'Stillroom' };
+    const LOCALE = { zh: 'zh_CN', en: 'en_US', ko: 'ko_KR', vi: 'vi_VN', th: 'th_TH', ja: 'ja_JP' };
+    const locs = [...sitemapResp.body.toString().matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
+    const homeIdx = CODES.map(c => locs.indexOf('http://localhost:' + port2 + '/?lang=' + c));
+    check('sitemap lists every language of the home and guide pages in menu order',
+      homeIdx.every(i => i >= 0) && homeIdx.every((v, i) => i === 0 || v > homeIdx[i - 1]) &&
+      CODES.every(c => locs.includes('http://localhost:' + port2 + '/guide?lang=' + c)) &&
+      locs.filter(l => l.includes('?lang=')).length === 12 && new Set(locs).size === locs.length);
+    // public/sitemap.xml 是资产层的兜底副本，里面列的地址必须都还在真正下发的那一份里。
+    const staticLocs = [...fs.readFileSync(path.join(__dirname, 'public/sitemap.xml'), 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1].replace('https://joinstillroom.com', 'http://localhost:' + port2));
+    check('static sitemap only lists addresses the served sitemap also lists', staticLocs.length >= 10 && staticLocs.every(l => locs.includes(l)));
     const galleryResp = await httpGet(port2, '/gallery');
     const galleryBody = galleryResp.body.toString();
     check('/gallery 200 wall & canonical', galleryResp.status === 200 && galleryBody.indexOf('id="wall"') >= 0 && galleryBody.indexOf('href="http://localhost:' + port2 + '/gallery"') >= 0);
-    const guideResp = await httpGet(port2, '/guide');
-    check('/guide source and canonical', guideResp.status === 200 && guideResp.body.toString().includes('南宁景区') && guideResp.body.toString().includes('href="http://localhost:' + port2 + '/guide"'));
-    for (const [lang, anchor, label] of [['zh','zh-CN','静坐指南'],['en','en','Sitting guide'],['ko','ko','명상 안내']]) {
+    // 指南页按语言各给一个可收录的页面。以前几种语言堆在同一个地址上，搜索引擎只能把它当成中文页。
+    const guideSource = fs.readFileSync(path.join(__dirname, 'public/guide.html'), 'utf8');
+    check('guide source keeps six marked language blocks', CODES.every(code => guideSource.includes('<!--GUIDE:' + code + '-->') && guideSource.includes('<!--/GUIDE:' + code + '-->') && guideSource.includes('<!--FAQ:' + code + '-->')));
+    const GUIDE = { zh: { section: 'zh', html: 'zh-CN', title: '方寸之间 · 使用指南', cta: '/?lang=zh', probe: '塔影坪的牌坊' },
+                    en: { section: 'en', html: 'en', title: 'Stillroom · Guide to an online temple', cta: '/?lang=en', probe: 'A quiet room in your browser' },
+                    ko: { section: 'ko', html: 'ko', title: '고요한 방 · 온라인 사찰 이용 안내', cta: '/?lang=ko', probe: '브라우저에서 열리는 조용한 공간' },
+                    vi: { section: 'vi', html: 'vi', title: 'Stillroom · Hướng dẫn sử dụng ngôi chùa trực tuyến', cta: '/?lang=vi', probe: 'Sáu nơi có thể dạo bước' },
+                    th: { section: 'th', html: 'th', title: 'Stillroom · คู่มือการใช้วัดออนไลน์', cta: '/?lang=th', probe: 'หกที่ให้เดินเล่น' },
+                    ja: { section: 'ja', html: 'ja', title: 'Stillroom · オンライン寺院の使い方', cta: '/?lang=ja', probe: '歩ける六つの場所' } };
+    const GUIDE_LINK = { zh: '静坐指南', en: 'Sitting guide', ko: '명상 안내', vi: 'Hướng dẫn ngồi thiền', th: 'คู่มือนั่งสมาธิ', ja: '座り方ガイド' };
+    for (const lang of CODES) {
       const path = '/?lang=' + lang;
       const href = 'http://localhost:' + port2 + path;
       const entry = (await httpGet(port2, '/quiet?room=pine&inst=2&lang=' + lang)).body.toString();
-      check(lang + ' readable entry and guide before JS', entry.includes('href="/guide#' + anchor + '">' + label + '</a>') &&
+      check(lang + ' readable entry and guide before JS', entry.includes('href="/guide?lang=' + lang + '">' + GUIDE_LINK[lang] + '</a>') &&
         /id="intro-desc">[^<]+</.test(entry) && !entry.includes('__L_'));
       check(lang + ' has first-screen links for all three instruments',
-        entry.includes('href="/muyu?lang=' + anchor + '">') &&
-        entry.includes('href="/muyu?mode=beads&amp;lang=' + anchor + '">') &&
-        entry.includes('href="/muyu?mode=bowl&amp;lang=' + anchor + '">'));
+        entry.includes('href="/muyu?lang=' + lang + '">') &&
+        entry.includes('href="/muyu?mode=beads&amp;lang=' + lang + '">') &&
+        entry.includes('href="/muyu?mode=bowl&amp;lang=' + lang + '">'));
       for(const [mode,scene] of [['wood','fish'],['beads','bead-scene'],['bowl','bronze']]){
         const page=await httpGet(port2,'/muyu?mode='+mode+'&lang='+lang);
         const body=page.body.toString();
@@ -557,8 +579,190 @@ async function main() {
       }
       check(lang + ' room shares use clean canonical and OG URL', entry.includes('rel="canonical" href="' + href + '"') &&
         entry.includes('property="og:url" content="' + href + '"') && sitemapResp.body.toString().includes('<loc>' + href + '</loc>'));
-      check(lang + ' guide returns to matching language', guideResp.body.toString().includes('id="' + anchor + '"') &&
-        guideResp.body.toString().includes('class="cta" href="' + path + '"'));
+
+      // 首页：爬虫不执行脚本时读到的正文必须是该语言，不能只剩一句简介。
+      const home = (await httpGet(port2, path)).body.toString();
+      // 只数读者能看到的文字：HTML 注释（给开发者的说明）不算正文；自带 lang 标记的链接是给读者切换语言的入口
+      // （越南语页面里也会列出「한국어 안내」），同样不算当前语言的正文。
+      const noscript = home.slice(home.indexOf('<noscript>'), home.indexOf('</noscript>')).replace(/<!--[\s\S]*?-->/g, '').replace(/<a [^>]*\slang="[^"]*"[^>]*>[\s\S]*?<\/a>/g, '');
+      const count = (s, re) => (s.match(re) || []).length;
+      const cjkZh = count(noscript, /[\u4e00-\u9fff]/g), hangul = count(noscript, /[\uac00-\ud7a3]/g);
+      const kana = count(noscript, /[\u3040-\u30ff]/g), thai = count(noscript, /[\u0e00-\u0e7f]/g);
+      // 品牌名「方寸之间」在每个语言版本的简介里都保留，所以越南语、泰语正文允许出现这几个汉字。
+      const bodyIsLang = { zh: cjkZh > 150 && hangul < 10, ko: hangul > 150 && cjkZh < 10,
+        en: cjkZh < 10 && hangul < 10 && /There are six places to wander/.test(noscript),
+        vi: cjkZh <= 8 && thai < 10 && hangul < 10 && /Có sáu nơi để dạo bước/.test(noscript),
+        th: thai > 150 && cjkZh <= 8 && hangul < 10,
+        ja: kana > 60 && cjkZh > 60 && hangul < 10 }[lang];
+      check(lang + ' noscript body is written in that language',
+        home.includes('<html lang="' + GUIDE[lang].html + '">') && !home.includes('__L_') && bodyIsLang);
+      const jsonld = home.slice(home.indexOf('application/ld+json'));
+      check(lang + ' structured data and og locales follow the language',
+        jsonld.slice(0, 600).includes('"name":"' + SITE[lang] + '"') &&
+        home.includes('property="og:locale" content="' + LOCALE[lang] + '"') &&
+        CODES.every(other => other === lang || home.includes('property="og:locale:alternate" content="' + LOCALE[other] + '"')) &&
+        (home.match(/property="og:locale:alternate"/g) || []).length === 5 &&
+        (home.match(/hreflang="/g) || []).length === 7 &&
+        jsonld.includes('"inLanguage":[' + CODES.map(c => '"' + c + '"').join(',') + ']'));
+
+      // 指南页：只含当前语言的正文与常见问题，自指 canonical，并声明六语替代页。
+      const guide = (await httpGet(port2, '/guide?lang=' + lang)).body.toString();
+      const g = GUIDE[lang];
+      const faqStart = guide.indexOf('{', guide.indexOf('application/ld+json'));
+      let faqMatches = false;
+      try {
+        const data = JSON.parse(guide.slice(faqStart, guide.indexOf('</script>', faqStart)));
+        const squash = s => String(s).replace(/\s+/g, '');
+        // 只看页面上真正显示的文字：脚本内容（包括这段结构化数据自己）不算。
+        const shown = squash(guide.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ''));
+        // 搜索引擎要求常见问题的结构化数据与页面上看得见的文字一致。
+        faqMatches = data['@type'] === 'FAQPage' && data.inLanguage === lang && data.mainEntity.length >= 3 &&
+          data.mainEntity.every(q => shown.includes(squash(q.name)) && shown.includes(squash(q.acceptedAnswer.text)));
+      } catch (e) {}
+      check(lang + ' guide is its own indexable page',
+        guide.includes('<html lang="' + g.html + '">') && guide.includes('<title>' + g.title + '</title>') &&
+        guide.includes('<section id="' + g.section + '"') && guide.includes(g.probe) && guide.includes('class="cta" href="' + g.cta + '"') &&
+        Object.values(GUIDE).every(other => other.section === g.section || !guide.includes('<section id="' + other.section + '"')) &&
+        (guide.match(/application\/ld\+json/g) || []).length === 1 && faqMatches &&
+        guide.includes('rel="canonical" href="http://localhost:' + port2 + '/guide?lang=' + lang + '"') &&
+        ['x-default'].concat(CODES).every(h => guide.includes('hreflang="' + h + '" href="http://localhost:' + port2 + '/guide' + (h === 'x-default' ? '' : '?lang=' + h) + '"')) &&
+        !guide.includes('__L_') && !guide.includes('__G_') && !guide.includes('<!--GUIDE:') && !guide.includes('<!--FAQ:') &&
+        sitemapResp.body.toString().includes('<loc>http://localhost:' + port2 + '/guide?lang=' + lang + '</loc>'));
+      check(lang + ' guide carries no other language section', CODES.every(code => code === lang || !guide.includes('<section id="' + code + '"')));
+    }
+    {
+      // 不带参数的入口按浏览器语言协商，是指南页那组替代页里的 x-default。
+      const negotiated = await httpGet(port2, '/guide', { 'Accept-Language': 'en-US,en;q=0.9' });
+      const body = negotiated.body.toString();
+      check('guide without a parameter follows the browser language and stays the x-default',
+        negotiated.status === 200 && body.includes('<html lang="en">') && body.includes('href="http://localhost:' + port2 + '/guide"') &&
+        body.includes('hreflang="x-default" href="http://localhost:' + port2 + '/guide"'));
+      const zhGuide = (await httpGet(port2, '/guide?lang=zh')).body.toString();
+      check('zh guide keeps its source note', zhGuide.includes('南宁景区'));
+      // 新增的三种语言按浏览器语言和来源地都能分流到位。
+      for (const [lang, header] of [['th', 'th-TH,th;q=0.9'], ['vi', 'vi-VN,vi;q=0.9'], ['ja', 'ja-JP,ja;q=0.9']]) {
+        const r = await httpGet(port2, '/guide', { 'Accept-Language': header });
+        check('guide follows the browser language for ' + lang, r.status === 200 && r.body.toString().includes('<html lang="' + lang + '">'));
+      }
+      for (const [country, lang] of [['VN', 'vi'], ['TH', 'th'], ['JP', 'ja']]) {
+        const r = await httpGet(port2, '/', { 'cf-ipcountry': country });
+        check('home falls back to the language of ' + country, r.status === 200 && r.body.toString().includes('<html lang="' + lang + '">'));
+      }
+      // 法器页：新语言也要拿到本语言的简介和导航标签，不能是中文，也不能留下占位符。
+      const PRACTICE = { vi: /Gõ mộc ngư/, th: /เคาะปลาไม้/, ja: /木魚をたた/ };
+      for (const lang of ['vi', 'th', 'ja']) {
+        const body = (await httpGet(port2, '/muyu?lang=' + lang)).body.toString();
+        const head = body.slice(0, body.indexOf('</head>'));
+        // 日语正文里有汉字是正常的，所以日语只看有没有假名；越南语、泰语的页头不允许出现汉字。
+        check(lang + ' practice page is written in ' + lang, body.includes('<html lang="' + lang + '">') && !body.includes('__P_') &&
+          /[\u4e00-\u9fff]/.test(head) === (lang === 'ja') && /[\u0e00-\u0e7f]/.test(head) === (lang === 'th') && /[\u3040-\u30ff]/.test(head) === (lang === 'ja'));
+        // 页面简介、分享简介和底部导航的无障碍标签也要是本语言。占位符没对上键时会被换成字符串 undefined。
+        const desc = (body.match(/<meta name="description" content="([^"]*)"/) || [])[1] || '';
+        const descOg = (body.match(/<meta property="og:description" content="([^"]*)"/) || [])[1] || '';
+        const nav = (body.match(/<nav aria-label="([^"]*)"/) || [])[1] || '';
+        check(lang + ' practice page carries its own description and navigation label',
+          PRACTICE[lang].test(desc) && desc.length > 30 && descOg.length > 20 && nav.length >= 2 && !/undefined/.test(desc + descOg + nav));
+      }
+      // 线上 Worker 与本地服务器各有一份同构的语言字典，文字必须逐字一致，否则两边给爬虫的内容不同。
+      // 筛选语言区块、拼指南页这两个函数两边写法相同，也逐字比对；选语言和生成替代页的函数两边因运行环境不同
+      // 写法不一样（本地版的请求地址只有路径），只能靠各自输出的页面来验证。
+      const seg = (file, start, ends) => {
+        const s = fs.readFileSync(path.join(__dirname, file), 'utf8');
+        const a = s.indexOf(start);
+        if (a < 0) return '';
+        let b = -1;
+        for (const e of ends) { const i = s.indexOf(e, a); if (i >= 0 && (b < 0 || i < b)) b = i; }
+        return b < 0 ? '' : s.slice(a, b).replace(/\s+$/, '');
+      };
+      const dict = seg('server.js', 'const LANG_CODES', ['function reqLang']);
+      // 两边函数上方的说明注释不同，只比对代码本身。
+      const funcs = file => seg(file, 'function dropBlocks(', ['function serveHtml', 'function inject(']).replace(/^\s*\/\/.*$/gm, '').replace(/\n{2,}/g, '\n').trim();
+      check('worker and local server carry the same page text', dict.length > 5000 && dict === seg('cf/src/worker.js', 'const LANG_CODES', ['function reqLang']));
+      check('worker and local server trim language blocks and build the guide page the same way', funcs('server.js').length > 500 && funcs('server.js') === funcs('cf/src/worker.js'));
+      // 场景页的六张语言表必须和中文原文逐项对齐（键名、嵌套键、函数、数组长度），否则界面上会出现空白或中文。
+      // 这里只读源码做文本比对，不执行页面脚本。
+      {
+        const src = fs.readFileSync(path.join(__dirname, 'public/quiet.html'), 'utf8');
+        const between = (start, end) => { const a = src.indexOf(start), b = src.indexOf(end, a); return a < 0 || b < 0 ? '' : src.slice(a, b); };
+        // 数组字面量的元素个数：从 open 位置的 [ 数到配对的 ]，跳过单引号字符串和嵌套括号。
+        const arrLen = (text, open) => {
+          let depth = 0, quoted = false, commas = 0, last = '';
+          for (let i = open; i < text.length; i++) {
+            const c = text[i];
+            if (quoted) { if (c === '\\') i++; else if (c === "'") quoted = false; continue; }
+            if (c === "'") { quoted = true; if (depth === 1) last = 'x'; continue; }
+            if (c === '[' || c === '{' || c === '(') { depth++; if (depth === 1) continue; }
+            else if (c === ']' && depth === 1) break;
+            else if (c === ']' || c === '}' || c === ')') depth--;
+            if (depth === 1) { if (c === ',') commas++; if (!/\s/.test(c)) last = c; }
+          }
+          return last === '' ? 0 : last === ',' ? commas : commas + 1;
+        };
+        // 按书写顺序取出每个「键: 值」，值记成 str / fn / obj / arr 加元素个数。
+        const shapeOf = text => {
+          const out = [], re = /(?:^|[,{\[])\s*([A-Za-z_$][\w$]*)\s*:\s*/g;
+          let m;
+          while ((m = re.exec(text))) {
+            const rest = text.slice(re.lastIndex), head = rest.match(/^(function\b|\[|\{|')/);
+            let kind = head ? (head[1] === 'function' ? 'fn' : head[1] === '[' ? 'arr' : head[1] === '{' ? 'obj' : 'str') : 'str';
+            if (kind === 'arr') kind += arrLen(text, re.lastIndex);
+            out.push(m[1] + ':' + kind);
+          }
+          return out;
+        };
+        const langs = between('var LANGS = {', 'function pickLang(){');
+        const blocks = {};
+        for (const m of langs.matchAll(/^  (zh|en|ko|vi|th|ja):\{\n([\s\S]*?)^  \}/gm)) blocks[m[1]] = m[2];
+        const zhShape = shapeOf(blocks.zh || '');
+        const terms = between('var TERM_DATA=[', 'var TERM_GROUPS=[').split('\n').filter(l => /^\s*\{d:/.test(l));
+        // 每组的第一行带着组的开头大括号（{zh:[…]}），所以要允许代码前有一个 {。
+        const groupLines = [...between('var TERM_GROUPS=[', 'var TERM_SLUG=').matchAll(/^\s+\{?(zh|en|ko|vi|th|ja):(\[.*\])/gm)];
+        const medLines = [...between('var MED_SETS=[', 'var medSetIdx').matchAll(/^\s+\{?(zh|en|ko|vi|th|ja):\{t:'[^']+',l:(\[.*\])/gm)];
+        const areaLines = between('var AREAS = [', 'var NAME_A = ').split('\n').filter(l => /^\s*\{ id:'/.test(l));
+        // 场景页里这几张表按中、英、韩、越、泰、日的顺序书写，和语言菜单的顺序不同。
+        const SRC = ['zh', 'en', 'ko', 'vi', 'th', 'ja'];
+        check('scene text tables cover six languages and line up with the Chinese source',
+          Object.keys(blocks).sort().join() === CODES.slice().sort().join() && zhShape.length >= 150 &&
+          CODES.every(c => { const s = shapeOf(blocks[c] || ''); return s.length === zhShape.length && s.every((v, i) => v === zhShape[i]); }) &&
+          terms.length === 24 && terms.every(l => new Set(l.match(/\b(zh|en|ko|vi|th|ja):/g)).size === 6) &&
+          groupLines.length === 36 && groupLines.every((m, i) => m[1] === SRC[i % 6] && arrLen(m[2], 0) === 4) &&
+          medLines.length === 24 && medLines.every((m, i) => m[1] === SRC[i % 6] && arrLen(m[2], 0) === 5) &&
+          areaLines.length === 6 && areaLines.every(l => ['vi', 'th', 'ja'].every(c => (l.match(new RegExp('\\b' + c + ':', 'g')) || []).length === 2)));
+      }
+      // 页面标记里写死的中文属性（无障碍标签、提示文字、占位文字）都必须在切换语言时被替换，否则非中文用户读到中文。
+      {
+        const src = fs.readFileSync(path.join(__dirname, 'public/quiet.html'), 'utf8');
+        const markup = src.slice(src.indexOf('<body>'), src.indexOf('<script id="scene-source"'));
+        const a = src.indexOf('function applyLang(){');
+        const apply = src.slice(a, src.indexOf('var selfV=null', a));
+        const hardcoded = [...markup.matchAll(/<([a-z]+)([^>]*[\u4e00-\u9fff][^>]*)>/g)]
+          .map(m => ({ tag: m[1], attrs: m[2], id: (m[2].match(/ id="([^"]+)"/) || [])[1] }))
+          .filter(e => /\s(?:aria-label|title|placeholder|alt)="[^"]*[\u4e00-\u9fff]/.test(e.attrs));
+        check('every hard-coded Chinese attribute is replaced when the language changes',
+          hardcoded.length >= 4 && hardcoded.every(e => { const id = e.id || (e.tag === 'iframe' ? 'practice-dialog' : ''); return id && new RegExp("['#]" + id + "(?:['\"\\s])").test(apply); }));
+        // 不执行脚本的读者看到的指南链接要覆盖六种语言，顺序与语言菜单一致。
+        const nojs = markup.slice(markup.indexOf('<noscript>'), markup.indexOf('</noscript>'));
+        const nojsOrder = CODES.map(c => nojs.indexOf('/guide?lang=' + c));
+        check('no-script guide links cover six languages in menu order', nojsOrder.every((v, i) => v >= 0 && (i === 0 || v > nojsOrder[i - 1])));
+        // 散落在页面各处的小语言表（进场失败提示、站名、法器名、六个区域的欢迎语等）也必须写全六种语言，
+        // 否则取不到时会回落成中文。以前驻守角色的欢迎语只有中、英、韩三列。
+        const lines = src.split('\n');
+        const inline = lines.map((l, i) => ({ l, i })).filter(o => /\bzh:\s*['[{]/.test(o.l) && /\bko:/.test(o.l) && /\ben:/.test(o.l));
+        check('every inline language table covers all six languages', inline.length >= 10 &&
+          inline.every(o => ['vi', 'th', 'ja'].every(c => new RegExp('\\b' + c + ':').test(o.l) || new RegExp('\\b' + c + ':').test(lines[o.i + 1] || ''))));
+      }
+      // 语言菜单按用户确定的六语顺序排列，并带上「排除自己访问」的开关。
+      check('language menu lists six languages in the agreed order and can exclude the owner', homeBody.includes(MENU) &&
+        homeBody.includes("localStorage.setItem('plausible_ignore','true')"));
+      // 托管层直接出 /breath、/terms/<节气>，不再 307 到带斜杠的地址；sitemap 里也就不该出现带斜杠的写法。
+      const wrangler = fs.readFileSync(path.join(__dirname, 'cf/wrangler.jsonc'), 'utf8');
+      check('hosting serves directory pages without a trailing-slash redirect',
+        /"html_handling"\s*:\s*"drop-trailing-slash"/.test(wrangler) &&
+        !/<loc>[^<]*\/(?:terms|breath)[^<]*\/<\/loc>/.test(sitemapResp.body.toString()));
+      const breath = await httpGet(port2, '/breath');
+      const startOfSpring = await httpGet(port2, '/terms/start-of-spring');
+      check('breath and solar-term pages answer 200 in the canonical form', breath.status === 200 && startOfSpring.status === 200 &&
+        breath.body.toString().includes('rel="canonical" href="https://joinstillroom.com/breath"') && startOfSpring.body.toString().includes('rel="canonical" href="https://joinstillroom.com/terms/start-of-spring"'));
     }
     const favResp = await httpGet(port2, '/favicon.ico');
     check('favicon.ico 200 png', favResp.status === 200 && favResp.headers['content-type'] === 'image/png' && favResp.body[0] === 0x89);

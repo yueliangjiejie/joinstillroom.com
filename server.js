@@ -437,27 +437,130 @@ function canonBase(req) {
   return proto + '://' + host;
 }
 
-// ── 分享卡片多语言：主战场韩语（v21），默认语言可用 DEFAULT_LANG 覆盖 ──
+// ── 页面文字的三语字典，与 CF 版 worker.js 同构 ──
+// 默认语言：浏览器没有给出可用语言、来源地也不在分流名单里时使用，可用 DEFAULT_LANG 覆盖。
 const DEFAULT_LANG = String(process.env.DEFAULT_LANG || 'ko').toLowerCase().slice(0, 2);
+// Threads / IG / Google 抓 og 时不执行 JS，必须按每个请求的语言在服务端注入；
+// 不执行脚本的爬虫和 AI 助手读到的也只是这一份。
+// 2026-11-26 之前这里只有标题、简介和几个按钮名，韩文版和英文版页面的正文几乎是空的
+// （其余是中文），搜索引擎没有任何内容可以和韩文、英文的搜索词对上。
+// 六种语言的顺序就是语言菜单的顺序（2026-11-26 用户确定）：简体中文 → 한국어 → Tiếng Việt → ไทย → English → 日本語。
+// hreflang、sitemap、指南区块筛选和结构化数据里的语言列表都从这里取，新增语言只改这一处和下面的字典。
+const LANG_CODES = ['zh', 'ko', 'vi', 'th', 'en', 'ja'];
+const ABOUT = {
+  zh: {
+    tagline: '一处不说话的安静房间',
+    about1: '这里有六个可以走走的地方：塔影坪、兰园、竹园、天池、望江台和茶棚。光线随一天的时间变化，不同的季节里飘着不同的粒子。',
+    about2: '你可以点地面走动、坐下休息、做一组呼吸练习、给别人留一盏灯、把一句心事写下让它慢慢散去，也可以往茶棚的画墙上添一笔颜色，和此刻在这里的人一起慢慢画成一幅画。',
+    nojs: '开启 JavaScript 后即可进入庭院。',
+    features: ['圆殿静坐','多人安静共处','呼吸练习','留灯与心事牌','共创作画墙','六语界面'], currency: 'CNY'
+  },
+  en: {
+    tagline: 'A quiet room where no one has to speak',
+    about1: 'There are six places to wander: the Pagoda Lawn, Orchid Garden, Bamboo Garden, Sky Pond, River Lookout and Tea Hut. The light changes with the time of day, and each season drifts its own particles through the air.',
+    about2: 'Click the ground to walk, sit down for a while, follow a breathing exercise, leave a lamp for someone, write down a worry and watch it slowly fade, or add one stroke to the shared painting wall in the Tea Hut.',
+    nojs: 'Turn on JavaScript to enter the garden.',
+    features: ['Sitting in the round hall','Quiet company of others','Breathing exercises','Leaving a lamp or a note','A painting wall everyone adds to','Interface in six languages'], currency: 'USD'
+  },
+  ko: {
+    tagline: '말없이 머무는 조용한 방',
+    about1: '여섯 곳을 둘러볼 수 있어요. 탑 그늘 마당, 난원, 대나무 정원, 하늘 연못, 강 전망대, 찻집. 빛은 하루의 시간에 따라 바뀌고, 계절마다 다른 입자가 공중에 떠다녀요.',
+    about2: '땅을 눌러 걷고, 앉아서 쉬고, 호흡 연습을 따라 하고, 누군가에게 등불을 남기고, 마음에 걸리는 일을 적어서 천천히 흩어지게 할 수 있어요. 찻집의 공동 그림 벽에 한 획을 더해도 좋아요.',
+    nojs: 'JavaScript를 켜면 정원에 들어갈 수 있어요.',
+    features: ['원형 법당 명상','조용히 함께 머물기','호흡 연습','등불과 마음 쪽지','공동 그림 벽','6개 언어 인터페이스'], currency: 'KRW'
+  },
+  // 越南语、泰语、日语三份由 AI 依据中英文原文翻译（2026-11-26），尚未经母语审校。
+  vi: {
+    tagline: 'Một căn phòng yên tĩnh, không ai cần phải nói',
+    about1: 'Có sáu nơi để dạo bước: Sân tháp, Vườn lan, Vườn tre, Hồ trời, Đài ngắm sông và Chòi trà. Ánh sáng đổi theo giờ trong ngày, mỗi mùa lại có những hạt nhỏ riêng bay trong không khí.',
+    about2: 'Chạm vào mặt đất để đi, ngồi nghỉ một lát, theo một bài tập hô hấp, để lại một ngọn đèn cho ai đó, viết một nỗi niềm xuống rồi xem nó từ từ tan đi, hoặc thêm một nét vào bức tranh tường chung ở Chòi trà.',
+    nojs: 'Bật JavaScript để bước vào vườn.',
+    features: ['Ngồi thiền trong điện tròn','Im lặng bên người khác','Bài tập hô hấp','Để lại đèn và tấm bảng','Bức tranh tường chung','Giao diện sáu ngôn ngữ'], currency: 'VND'
+  },
+  th: {
+    tagline: 'ห้องเงียบที่ไม่มีใครต้องพูด',
+    about1: 'มีหกที่ให้เดินเล่น: ลานเจดีย์ สวนกล้วยไม้ สวนไผ่ สระฟ้า จุดชมแม่น้ำ และศาลาน้ำชา แสงเปลี่ยนตามเวลาในแต่ละวัน และแต่ละฤดูมีละอองต่างกันลอยอยู่ในอากาศ',
+    about2: 'แตะพื้นเพื่อเดิน นั่งพักสักครู่ ฝึกหายใจ ฝากไฟไว้ให้ใครสักคน เขียนเรื่องในใจแล้วดูมันค่อย ๆ จางหาย หรือลงเส้นหนึ่งเส้นบนภาพวาดร่วมที่ศาลาน้ำชา',
+    nojs: 'เปิด JavaScript เพื่อเข้าสู่สวน',
+    features: ['นั่งสมาธิในอุโบสถทรงกลม','เงียบ ๆ ด้วยกัน','ฝึกหายใจ','ฝากไฟและป้ายข้อความ','ภาพวาดที่ทุกคนร่วมวาด','อินเทอร์เฟซ 6 ภาษา'], currency: 'THB'
+  },
+  ja: {
+    tagline: '誰も話さなくていい、静かな部屋',
+    about1: '歩ける場所が六つあります。塔影坪、蘭園、竹園、天池、望江台、茶棚。光は時間帯で変わり、季節ごとに違う粒が空中を漂います。',
+    about2: '地面をクリックして歩く、少し座って休む、呼吸エクササイズに沿う、誰かに灯りを残す、心配事を書いてゆっくり消えていくのを見る、茶棚のみんなの絵に一筆加える。',
+    nojs: 'JavaScript を有効にすると庭園に入れます。',
+    features: ['円殿で座る','他の人と静かに過ごす','呼吸エクササイズ','灯りと札を残す','みんなで描く絵','六言語のインターフェース'], currency: 'JPY'
+  }
+};
 const OG_L10N = {
   zh: {
-    lang: 'zh-CN', enter: '走进庭院', guide: '静坐指南', fish: '木鱼', beads: '盘手串', bowl: '颂钵', dock: '法器', bowltip: '支持', site: '方寸之间', locale: 'zh_CN', localeAlt: 'ko_KR',
+    lang: 'zh-CN', enter: '走进庭院', guide: '静坐指南', fish: '木鱼', beads: '盘手串', bowl: '颂钵', dock: '法器', bowltip: '支持', site: '方寸之间', locale: 'zh_CN',
     title: '方寸之间 · 线上寺院静坐空间',
     desc: '方寸之间（Stillroom）是一个可以和不认识的人一起安静待着的线上空间：走进线上寺院的庭院与圆殿，选一方蒲团静坐。没有聊天框，不用注册。',
     descOg: '走进线上寺院的圆殿，选一方蒲团静坐。'
   },
   en: {
-    lang: 'en', enter: 'Enter the garden', guide: 'Sitting guide', fish: 'Wooden fish', beads: 'Beads', bowl: 'Singing bowl', dock: 'Tools', bowltip: 'Support', site: 'Stillroom', locale: 'en_US', localeAlt: 'ko_KR',
+    lang: 'en', enter: 'Enter the garden', guide: 'Sitting guide', fish: 'Wooden fish', beads: 'Beads', bowl: 'Singing bowl', dock: 'Tools', bowltip: 'Support', site: 'Stillroom', locale: 'en_US',
     title: 'Stillroom · A quiet online temple',
     desc: 'Stillroom (方寸之间) is a quiet online space where strangers keep each other company in silence: walk into its temple courtyard and round hall, choose a mat, and sit. No chat, no sign-up.',
     descOg: 'Walk into the round hall, choose a mat, and sit quietly.'
   },
   ko: {
-    lang: 'ko', enter: '정원으로 들어가기', guide: '명상 안내', fish: '목탁', beads: '염주', bowl: '싱잉볼', dock: '법기', bowltip: '후원', site: '고요한 방', locale: 'ko_KR', localeAlt: 'zh_CN',
+    lang: 'ko', enter: '정원으로 들어가기', guide: '명상 안내', fish: '목탁', beads: '염주', bowl: '싱잉볼', dock: '법기', bowltip: '후원', site: '고요한 방', locale: 'ko_KR',
     title: '고요한 방 · 온라인 사찰 명상 공간',
     desc: '고요한 방(方寸之间)은 모르는 사람들과 함께 조용히 머무는 온라인 공간입니다. 사찰 마당과 원형 법당으로 들어가 방석을 골라 앉아 보세요. 채팅도, 가입도 없습니다.',
     descOg: '원형 법당에서 방석을 골라 조용히 앉아 보세요.'
+  },
+  vi: {
+    lang: 'vi', enter: 'Bước vào vườn', guide: 'Hướng dẫn ngồi thiền', fish: 'Mộc ngư', beads: 'Tràng hạt', bowl: 'Bát cộng hưởng', dock: 'Pháp khí', bowltip: 'Ủng hộ', site: 'Stillroom', locale: 'vi_VN',
+    title: 'Stillroom · Ngôi chùa trực tuyến yên tĩnh',
+    desc: 'Stillroom (方寸之间) là một không gian trực tuyến yên tĩnh, nơi những người xa lạ ngồi bên nhau trong im lặng: bước vào sân chùa và điện tròn của ngôi chùa trực tuyến, chọn một chiếc đệm rồi ngồi. Không chat, không cần đăng ký.',
+    descOg: 'Bước vào điện tròn của ngôi chùa trực tuyến, chọn một chiếc đệm và ngồi trong im lặng.'
+  },
+  th: {
+    lang: 'th', enter: 'เข้าสู่สวน', guide: 'คู่มือนั่งสมาธิ', fish: 'ปลาไม้', beads: 'ลูกประคำ', bowl: 'ชามสิงกิ้งโบวล์', dock: 'เครื่องมือ', bowltip: 'สนับสนุน', site: 'Stillroom', locale: 'th_TH',
+    title: 'Stillroom · วัดออนไลน์แสนเงียบสงบ',
+    desc: 'Stillroom (方寸之间) คือพื้นที่ออนไลน์ที่เงียบสงบ ให้คนที่ไม่รู้จักกันนั่งเคียงกันอย่างเงียบงัน เดินเข้ามาในลานวัดและอุโบสถทรงกลม เลือกเบาะแล้วนั่งสมาธิ ไม่มีแชท ไม่ต้องสมัครสมาชิก',
+    descOg: 'เดินเข้าไปในอุโบสถทรงกลม เลือกเบาะแล้วนั่งสมาธิอย่างเงียบสงบ'
+  },
+  ja: {
+    lang: 'ja', enter: '庭園に入る', guide: '座り方ガイド', fish: '木魚', beads: '数珠', bowl: 'シンギングボウル', dock: '法器', bowltip: '支援', site: 'Stillroom', locale: 'ja_JP',
+    title: 'Stillroom · 静かに座れるオンライン寺院',
+    desc: 'Stillroom（方寸之间）は、見知らぬ人同士が静かにそばにいるオンライン空間です。寺院の中庭と円形の堂へ入って、座布団を選び、座ってみてください。チャットも会員登録もありません。',
+    descOg: 'オンライン寺院の円殿に入り、座布団を選んで静かに座ってみてください。'
   }
+};
+for (const code of Object.keys(OG_L10N)) {
+  const t = OG_L10N[code], a = ABOUT[code];
+  // code 是两字母的语言代码（zh / en / ko / vi / th / ja），lang 是页面标记用的全称（zh-CN / en / ko / vi / th / ja）。
+  // 指向分语言页面的链接必须用 code，才能和 hreflang、sitemap 里的地址逐字一致。
+  Object.assign(t, a, { code });
+  // 其余五种语言的 og:locale：分享卡片据此声明替代版本，新增语言时不必手工维护这张表。
+  t.localeAlts = Object.values(OG_L10N).filter(o => o !== t).map(o => o.locale);
+  t.jsonld = { '@context': 'https://schema.org', '@type': 'WebApplication', name: t.site, alternateName: ['方寸之间', 'Stillroom', '고요한 방'],
+    description: t.descOg, applicationCategory: 'LifestyleApplication', operatingSystem: 'Web',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: a.currency }, inLanguage: LANG_CODES, featureList: a.features };
+}
+// 指南页按语言拆开后的标题与简介。正文在 public/guide.html 的六个语言区块里。
+const GUIDE_L10N = {
+  zh: { title: '方寸之间 · 使用指南', titleOg: '方寸之间 · 使用指南与常见问题',
+        desc: '方寸之间（Stillroom）使用指南：从塔影坪进入圆殿，选一方蒲团静坐；也可在庭院漫步、呼吸、放河灯。无需注册。',
+        descOg: '从塔影坪走进圆殿，选一方蒲团静坐。查看地图、庭院与可选互动的使用指南。' },
+  en: { title: 'Stillroom · Guide to an online temple', titleOg: 'Stillroom · Sitting guide and FAQ',
+        desc: 'How to use Stillroom, a quiet online temple: walk into the round hall, choose a mat and sit with others in silence. No chat, no sign-up. Breathing guide, river lanterns and a shared painting wall.',
+        descOg: 'Walk into the round hall, choose a mat and sit quietly. A guide to the garden and what you can do here.' },
+  ko: { title: '고요한 방 · 온라인 사찰 이용 안내', titleOg: '고요한 방 · 명상 안내와 자주 묻는 질문',
+        desc: '온라인 사찰 고요한 방 이용 안내: 원형 법당에 들어가 방석을 골라 조용히 앉는 방법, 호흡 연습, 연등 띄우기, 공동 그림 벽. 채팅도 가입도 없습니다.',
+        descOg: '원형 법당에 들어가 방석을 골라 조용히 앉아 보세요. 정원과 할 수 있는 일을 안내합니다.' },
+  vi: { title: 'Stillroom · Hướng dẫn sử dụng ngôi chùa trực tuyến', titleOg: 'Stillroom · Hướng dẫn ngồi thiền và các câu hỏi thường gặp',
+        desc: 'Cách sử dụng Stillroom, một ngôi chùa trực tuyến yên tĩnh: bước vào điện tròn, chọn một chiếc đệm và ngồi yên tĩnh bên người khác. Không chat, không cần đăng ký. Kèm hướng dẫn hô hấp, thả hoa đăng và bức tranh tường chung.',
+        descOg: 'Bước vào điện tròn, chọn một chiếc đệm và ngồi trong im lặng. Hướng dẫn về khu vườn và những điều có thể làm ở đây.' },
+  th: { title: 'Stillroom · คู่มือการใช้วัดออนไลน์', titleOg: 'Stillroom · คู่มือนั่งสมาธิและคำถามที่พบบ่อย',
+        desc: 'วิธีใช้ Stillroom วัดออนไลน์ที่เงียบสงบ: เข้าไปในอุโบสถทรงกลม เลือกเบาะ แล้วนั่งเงียบ ๆ ด้วยกัน ไม่มีแชท ไม่ต้องสมัครสมาชิก พร้อมคู่มือหายใจ การปล่อยโคมลอยน้ำ และภาพวาดร่วม',
+        descOg: 'เข้าไปในอุโบสถทรงกลม เลือกเบาะ แล้วนั่งเงียบ ๆ คู่มือเดินในสวนและสิ่งที่ทำได้ที่นี่' },
+  ja: { title: 'Stillroom · オンライン寺院の使い方', titleOg: 'Stillroom · 座り方ガイドとよくある質問',
+        desc: '静かなオンライン寺院 Stillroom の使い方。円殿に入って座布団を選び、他の人と静かに座ります。チャットも会員登録も不要。呼吸ガイド、灯籠流し、みんなで描く絵もあります。',
+        descOg: '円殿に入って座布団を選び、静かに座ってみてください。庭園の歩き方と、ここでできることのガイド。' }
 };
 function reqLang(req) {
   try {
@@ -473,6 +576,9 @@ function reqLang(req) {
   const cc = String(req.headers['cf-ipcountry'] || '').toUpperCase();
   if (cc === 'CN' || cc === 'TW' || cc === 'HK') return 'zh';
   if (cc === 'KR') return 'ko';
+  if (cc === 'VN') return 'vi';
+  if (cc === 'TH') return 'th';
+  if (cc === 'JP') return 'ja';
   return OG_L10N[DEFAULT_LANG] ? DEFAULT_LANG : 'zh';
 }
 function escHtml(s) {
@@ -489,43 +595,58 @@ function readHtml(file, cached) {
     return cached;
   }
 }
-// hreflang：?lang= 变体自指 canonical，三语互为替代页，x-default 指向无参数入口
-// （按 Accept-Language 协商）。/quiet 归并到首页语言版本。
+// hreflang：首页（/ 与 /quiet 归并成一组）和指南页（/guide）各成一组。?lang= 变体自指 canonical，
+// 六语互为替代页，x-default 指向不带参数的入口（按浏览器语言协商）。
 // 与 CF 版 worker.js 保持同构。若不把 ?lang= 页自指 canonical，Google 会视其为
 // 带参数重复页并忽略 hreflang。
 function langAlt(req, cb) {
-  let p = '/', q = '';
+  let page = null, q = '';
   try {
     const u2 = new URL(req.url, 'http://x');
-    p = u2.pathname;
-    q = String(u2.searchParams.get('lang') || '').toLowerCase();
+    page = (u2.pathname === '/' || u2.pathname === '/quiet') ? '/' : u2.pathname === '/guide' ? '/guide' : null;
+    q = String(u2.searchParams.get('lang') || '').toLowerCase().slice(0, 2);
   } catch (e) {}
-  if (p !== '/' && p !== '/quiet') return null;
-  const tags = ['x-default', 'zh', 'en', 'ko'].map(h =>
-    '<link rel="alternate" hreflang="' + h + '" href="' + cb + '/' + (h === 'x-default' ? '' : '?lang=' + h) + '">'
+  if (!page) return null;
+  const tags = ['x-default'].concat(LANG_CODES).map(h =>
+    '<link rel="alternate" hreflang="' + h + '" href="' + cb + page + (h === 'x-default' ? '' : '?lang=' + h) + '">'
   ).join('\n');
-  return { self: OG_L10N[q] ? cb + '/?lang=' + q : '', tags };
+  return { self: OG_L10N[q] ? cb + page + '?lang=' + q : '', tags };
 }
-function serveHtml(req, res, html) {
+// 把 <!--KEY:xx-->…<!--/KEY:xx--> 标出的、不属于当前语言的区块整段去掉。
+function dropBlocks(html, key, keep) {
+  let out = html;
+  for (const code of LANG_CODES) {
+    if (code === keep) continue;
+    const open = '<!--' + key + ':' + code + '-->', close = '<!--/' + key + ':' + code + '-->';
+    const a = out.indexOf(open), b = a < 0 ? -1 : out.indexOf(close, a);
+    if (a >= 0 && b >= 0) out = out.slice(0, a) + out.slice(b + close.length);
+  }
+  return out;
+}
+// 指南页一次只给一种语言：正文区块和常见问题的结构化数据都只留当前语言，标题与简介也换成该语言的。
+function guidePage(html, lang) {
+  const g = GUIDE_L10N[lang];
+  return dropBlocks(dropBlocks(html, 'GUIDE', lang), 'FAQ', lang)
+    .replace(/<!--\/?(?:GUIDE|FAQ):[a-z]{2}-->/g, '')
+    .replace(/__G_TITLE_OG__/g, escHtml(g.titleOg)).replace(/__G_TITLE__/g, escHtml(g.title))
+    .replace(/__G_DESC_OG__/g, escHtml(g.descOg)).replace(/__G_DESC__/g, escHtml(g.desc));
+}
+function serveHtml(req, res, html, lang) {
+  if (lang && html.indexOf('__G_TITLE__') >= 0) html = guidePage(html, lang);
   let out = html.replace(/__CANON__/g, canonBase(req))
                 .replace(/__VERIFY_METAS__/g, VERIFY_TAGS);
-  // 分享卡片语言：Threads / IG / Google 抓取 og 时不执行 JS，必须在服务端注入
-  if (out.indexOf('__L_TITLE__') >= 0) {
-    const t = OG_L10N[reqLang(req)];
-    out = out.replace(/__L_TITLE__/g, escHtml(t.title))
-             .replace(/__L_DESC_OG__/g, escHtml(t.descOg))
-             .replace(/__L_DESC__/g, escHtml(t.desc))
-             .replace(/__L_SITE__/g, escHtml(t.site))
-             .replace(/__L_ENTER__/g, escHtml(t.enter))
-             .replace(/__L_GUIDE__/g, escHtml(t.guide))
-             .replace(/__L_FISH__/g, escHtml(t.fish))
-             .replace(/__L_DOCK__/g, escHtml(t.dock))
-             .replace(/__L_TEA__/g, escHtml(t.bowltip))
-             .replace(/__L_BEADS__/g, escHtml(t.beads))
-             .replace(/__L_BOWL__/g, escHtml(t.bowl))
-             .replace(/__L_LOCALE_ALT__/g, escHtml(t.localeAlt))
-             .replace(/__L_LOCALE__/g, escHtml(t.locale))
-             .replace(/__L_LANG__/g, escHtml(t.lang));
+  // 页面文字：Threads / IG / Google 抓取时不执行 JS，必须在服务端按请求的语言注入
+  if (out.indexOf('__L_LANG__') >= 0) {
+    const t = OG_L10N[lang || reqLang(req)];
+    const tags = {
+      __L_TITLE__: t.title, __L_DESC_OG__: t.descOg, __L_DESC__: t.desc, __L_SITE__: t.site, __L_ENTER__: t.enter,
+      __L_GUIDE__: t.guide, __L_FISH__: t.fish, __L_DOCK__: t.dock, __L_TEA__: t.bowltip, __L_BEADS__: t.beads, __L_BOWL__: t.bowl,
+      __L_LOCALE__: t.locale, __L_LANG__: t.lang, __L_CODE__: t.code, __L_TAGLINE__: t.tagline, __L_ABOUT1__: t.about1, __L_ABOUT2__: t.about2, __L_NOJS__: t.nojs
+    };
+    for (const k in tags) out = out.split(k).join(escHtml(tags[k]));
+    out = out.split('__L_LOCALE_ALTS__').join(t.localeAlts.map(l => '<meta property="og:locale:alternate" content="' + l + '">').join('\n'));
+    // JSON 放在 <script type="application/ld+json"> 里，不能再做 HTML 转义。
+    out = out.split('__L_JSONLD__').join(JSON.stringify(t.jsonld));
   }
   const alt = langAlt(req, canonBase(req));
   if (alt) {
@@ -672,7 +793,7 @@ const server = http.createServer(async (req, res) => {
   } else if (u.pathname === '/gallery' && req.method === 'GET') {
     if (galleryHtml) serveHtml(req, res, readHtml('gallery.html', galleryHtml));
   } else if (u.pathname === '/guide' && req.method === 'GET') {
-    if (guideHtml) serveHtml(req, res, readHtml('guide.html', guideHtml));
+    if (guideHtml) serveHtml(req, res, readHtml('guide.html', guideHtml), reqLang(req));
     else { res.writeHead(404); res.end('Not found'); }
   } else if (u.pathname === '/stats' && req.method === 'GET') {
     if (statsHtml) serveHtml(req, res, readHtml('stats.html', statsHtml));
@@ -741,8 +862,10 @@ const server = http.createServer(async (req, res) => {
     res.end(rb);
   } else if (u.pathname === '/sitemap.xml' && req.method === 'GET') {
     const cb = canonBase(req);
+    // 分语言地址按 LANG_CODES 生成，顺序与语言菜单一致；不带参数的 / 与 /guide 另列在前面。
+    const langUrls = page => LANG_CODES.map(c => '<url><loc>' + cb + page + '?lang=' + c + '</loc></url>').join('\n');
     res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8' });
-    res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>' + cb + '/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n<url><loc>' + cb + '/?lang=zh</loc></url>\n<url><loc>' + cb + '/?lang=en</loc></url>\n<url><loc>' + cb + '/?lang=ko</loc></url>\n<url><loc>' + cb + '/gallery</loc><changefreq>hourly</changefreq><priority>0.8</priority></url>\n<url><loc>' + cb + '/guide</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>\n<url><loc>' + cb + '/breath</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>\n<url><loc>' + cb + '/terms</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>\n' + TERM_SLUGS.map(function(s){return '<url><loc>' + cb + '/terms/' + s + '</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>';}).join('') + '\n<url><loc>' + cb + '/muyu</loc></url>\n</urlset>\n');
+    res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>' + cb + '/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n' + langUrls('/') + '\n<url><loc>' + cb + '/gallery</loc><changefreq>hourly</changefreq><priority>0.8</priority></url>\n<url><loc>' + cb + '/guide</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>\n' + langUrls('/guide') + '\n<url><loc>' + cb + '/breath</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>\n<url><loc>' + cb + '/terms</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>\n' + TERM_SLUGS.map(function(s){return '<url><loc>' + cb + '/terms/' + s + '</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>';}).join('') + '\n<url><loc>' + cb + '/muyu</loc></url>\n</urlset>\n');
   } else if (u.pathname === '/favicon.ico' && req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' });
     res.end(icon192);

@@ -1,33 +1,94 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="__L_LANG__">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>方寸之间 · 使用指南（中文 / English / 한국어）</title>
-<meta name="description" content="方寸之间（Stillroom）使用指南：从塔影坪进入圆殿，选一方蒲团静坐；也可在庭院漫步、呼吸、放河灯。无需注册，支持中文、English、한국어。">
-<meta property="og:title" content="方寸之间 · 使用指南与常见问题">
-<meta property="og:description" content="从塔影坪走进圆殿，选一方蒲团静坐。查看地图、庭院与可选互动的使用指南。">
+<!-- 指南页按语言提供：服务端（server.js 与 cf/src/worker.js）只保留与请求语言一致的那一个 GUIDE 区块和
+     对应的 FAQ 区块（正文里用成对的注释标记圈出），并替换这里的语言占位符。
+     三种语言堆在同一地址时，搜索引擎只能把它当成一个中文页，英文和韩文内容排不上去。 -->
+<title>__G_TITLE__</title>
+<meta name="description" content="__G_DESC__">
+<meta property="og:title" content="__G_TITLE_OG__">
+<meta property="og:description" content="__G_DESC_OG__">
 <meta property="og:image" content="__CANON__/og.png">
 <meta property="og:type" content="article">
-<meta property="og:site_name" content="方寸之间">
+<meta property="og:site_name" content="__L_SITE__">
 <meta property="og:url" content="__CANON__/guide">
-<meta property="og:locale" content="zh_CN">
-<meta property="og:locale:alternate" content="en_US">
-<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:locale" content="__L_LOCALE__">
+__L_LOCALE_ALTS__
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="__CANON__/guide">
 <link rel="icon" href="/icon-192.png">
+<!--FAQ:zh-->
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+{"@context":"https://schema.org","@type":"FAQPage","inLanguage":"zh","mainEntity":[
 {"@type":"Question","name":"需要注册或下载吗？","acceptedAnswer":{"@type":"Answer","text":"都不用。浏览器打开 joinstillroom.com 就能进，手机和电脑都支持。"}},
 {"@type":"Question","name":"要花钱吗？","acceptedAnswer":{"@type":"Answer","text":"庭院漫步、圆殿静坐和呼吸练习均可免费使用。你也可以自愿请创作者喝茶。"}},
 {"@type":"Question","name":"这是宗教产品吗？","acceptedAnswer":{"@type":"Answer","text":"这是包含佛教文化视觉元素和可选礼敬互动的线上安静空间，不提供寺院法事或现实宗教服务。"}},
 {"@type":"Question","name":"能和其他人聊天吗？","acceptedAnswer":{"@type":"Answer","text":"特意没有聊天框。互动方式是：致意、留灯、一起画画、放河灯。安静是这里的原则。"}},
 {"@type":"Question","name":"呼吸练习怎么做？","acceptedAnswer":{"@type":"Answer","text":"点底栏「呼吸」，选一个预设（方箱 4·4·4·4、平和 4·2·6、安神 6·6、助眠 4·7·8），跟着气泡吸气、屏息、呼气即可；时长都能自己调，每满四轮会敲一声钟收尾。详见呼吸练习指南。"}},
 {"@type":"Question","name":"手机能用吗？","acceptedAnswer":{"@type":"Answer","text":"能。浏览器打开即可，界面会自动适配手机屏幕。"}},
-{"@type":"Question","name":"支持哪些语言？","acceptedAnswer":{"@type":"Answer","text":"中文、English、한국어，打开页面后可在设置里切换。"}}
+{"@type":"Question","name":"支持哪些语言？","acceptedAnswer":{"@type":"Answer","text":"简体中文、한국어、Tiếng Việt、ไทย、English、日本語，打开页面后可在设置里切换。"}}
 ]}
 </script>
+<!--/FAQ:zh-->
+<!--FAQ:en-->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","inLanguage":"en","mainEntity":[
+{"@type":"Question","name":"Do I need to sign up or download anything?","acceptedAnswer":{"@type":"Answer","text":"No. Open joinstillroom.com in any browser, on a phone or a desktop."}},
+{"@type":"Question","name":"Does it cost anything?","acceptedAnswer":{"@type":"Answer","text":"Walking, sitting and the breathing exercises are free. Buying the creator a tea is optional."}},
+{"@type":"Question","name":"Is it a religious service?","acceptedAnswer":{"@type":"Answer","text":"Stillroom is a quiet online space with Buddhist visual elements and optional gestures of respect. It does not provide temple ceremonies or in-person religious services."}}
+]}
+</script>
+<!--/FAQ:en-->
+<!--FAQ:ko-->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","inLanguage":"ko","mainEntity":[
+{"@type":"Question","name":"가입이나 다운로드가 필요한가요?","acceptedAnswer":{"@type":"Answer","text":"아니요. 브라우저에서 joinstillroom.com을 열면 바로 들어갈 수 있어요."}},
+{"@type":"Question","name":"돈이 드나요?","acceptedAnswer":{"@type":"Answer","text":"산책과 명상, 호흡 연습은 무료예요. 원하면 창작자에게 차 한 잔을 선물할 수 있어요."}},
+{"@type":"Question","name":"종교 서비스인가요?","acceptedAnswer":{"@type":"Answer","text":"불교 문화의 시각 요소와 선택 가능한 예경 동작이 있는 온라인 공간입니다. 사찰 의식이나 오프라인 종교 서비스는 제공하지 않습니다."}}
+]}
+</script>
+<!--/FAQ:ko-->
+<!--FAQ:vi-->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","inLanguage":"vi","mainEntity":[
+{"@type":"Question","name":"Cần đăng ký hay tải xuống gì không?","acceptedAnswer":{"@type":"Answer","text":"Không cần. Mở joinstillroom.com bằng trình duyệt là vào được, hỗ trợ cả điện thoại và máy tính."}},
+{"@type":"Question","name":"Có tốn phí không?","acceptedAnswer":{"@type":"Answer","text":"Dạo vườn, ngồi thiền trong điện tròn và tập hô hấp đều dùng miễn phí. Bạn cũng có thể tự nguyện mời người làm ra nơi này một chén trà."}},
+{"@type":"Question","name":"Đây có phải là sản phẩm tôn giáo không?","acceptedAnswer":{"@type":"Answer","text":"Đây là một không gian trực tuyến yên tĩnh, có các yếu tố hình ảnh của văn hóa Phật giáo và những hành động chào kính tùy chọn; không tổ chức lễ nghi của chùa hay dịch vụ tôn giáo ngoài đời thực."}},
+{"@type":"Question","name":"Có thể trò chuyện với người khác không?","acceptedAnswer":{"@type":"Answer","text":"Cố ý không có khung chat. Cách tương tác là: chào, để lại đèn, vẽ chung, thả hoa đăng. Yên tĩnh là nguyên tắc của nơi đây."}},
+{"@type":"Question","name":"Tập hô hấp như thế nào?","acceptedAnswer":{"@type":"Answer","text":"Bấm “Thở” ở thanh dưới, chọn một mức có sẵn (Hộp 4·4·4·4, Bình an 4·2·6, Tĩnh tâm 6·6, Dễ ngủ 4·7·8), theo bong bóng mà hít vào, giữ, thở ra; thời gian nào cũng tự chỉnh được, đủ bốn vòng sẽ có một tiếng chuông kết thúc. Xem hướng dẫn tập hô hấp."}},
+{"@type":"Question","name":"Dùng trên điện thoại được không?","acceptedAnswer":{"@type":"Answer","text":"Được. Chỉ cần mở bằng trình duyệt, giao diện tự chỉnh vừa màn hình điện thoại."}},
+{"@type":"Question","name":"Hỗ trợ những ngôn ngữ nào?","acceptedAnswer":{"@type":"Answer","text":"简体中文, 한국어, Tiếng Việt, ไทย, English và 日本語; vào trang rồi có thể đổi trong phần cài đặt."}}
+]}
+</script>
+<!--/FAQ:vi-->
+<!--FAQ:th-->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","inLanguage":"th","mainEntity":[
+{"@type":"Question","name":"ต้องสมัครสมาชิกหรือดาวน์โหลดไหม","acceptedAnswer":{"@type":"Answer","text":"ไม่ต้อง เปิด joinstillroom.com ในเบราว์เซอร์ก็เข้าได้ รองรับทั้งมือถือและคอมพิวเตอร์"}},
+{"@type":"Question","name":"มีค่าใช้จ่ายไหม","acceptedAnswer":{"@type":"Answer","text":"เดินเล่น นั่งสมาธิในอุโบสถ และฝึกหายใจใช้ได้ฟรี คุณจะเลี้ยงชาผู้สร้างสถานที่นี้ด้วยความสมัครใจก็ได้"}},
+{"@type":"Question","name":"นี่เป็นผลิตภัณฑ์ทางศาสนาไหม","acceptedAnswer":{"@type":"Answer","text":"นี่คือพื้นที่ออนไลน์ที่เงียบสงบ มีองค์ประกอบภาพจากวัฒนธรรมพุทธและท่าทางแสดงความเคารพแบบเลือกทำได้ ไม่ได้จัดพิธีของวัดหรือบริการทางศาสนาในโลกจริง"}},
+{"@type":"Question","name":"คุยกับคนอื่นได้ไหม","acceptedAnswer":{"@type":"Answer","text":"ตั้งใจไม่มีช่องแชท การโต้ตอบคือ การไหว้ การฝากไฟ การวาดร่วมกัน และการปล่อยโคม ความเงียบคือหลักของที่นี่"}},
+{"@type":"Question","name":"ฝึกหายใจอย่างไร","acceptedAnswer":{"@type":"Answer","text":"กด “หายใจ” ที่แถบด้านล่าง เลือกรูปแบบสำเร็จ (กล่อง 4·4·4·4 สงบ 4·2·6 ผ่อนคลาย 6·6 หลับ 4·7·8) แล้วหายใจเข้า กลั้น หายใจออกตามฟอง ตั้งเวลาได้ทุกช่วง ครบสี่รอบจะมีเสียงระฆังปิดท้าย ดูคู่มือฝึกหายใจ"}},
+{"@type":"Question","name":"ใช้บนมือถือได้ไหม","acceptedAnswer":{"@type":"Answer","text":"ได้ เปิดในเบราว์เซอร์ได้เลย หน้าจะปรับให้พอดีกับจอมือถือเอง"}},
+{"@type":"Question","name":"รองรับภาษาใด","acceptedAnswer":{"@type":"Answer","text":"6 ภาษา ได้แก่ 简体中文, 한국어, Tiếng Việt, ไทย, English และ 日本語 เข้าหน้าแล้วสลับได้ในหน้าตั้งค่า"}}
+]}
+</script>
+<!--/FAQ:th-->
+<!--FAQ:ja-->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","inLanguage":"ja","mainEntity":[
+{"@type":"Question","name":"登録やダウンロードは必要ですか","acceptedAnswer":{"@type":"Answer","text":"どちらも不要です。joinstillroom.com をブラウザで開けば入れます。スマホでもパソコンでも使えます。"}},
+{"@type":"Question","name":"お金はかかりますか","acceptedAnswer":{"@type":"Answer","text":"庭園の散策、円殿で座ること、呼吸エクササイズはすべて無料です。ここを作った人にお茶を一杯おごることは、任意でできます。"}},
+{"@type":"Question","name":"これは宗教的なサービスですか","acceptedAnswer":{"@type":"Answer","text":"仏教文化の視覚要素と、行うかどうかを選べる合掌のしぐさを含む、静かなオンライン空間です。寺院の法事や現実の宗教サービスは提供していません。"}},
+{"@type":"Question","name":"他の人とチャットできますか","acceptedAnswer":{"@type":"Answer","text":"あえてチャットはありません。関わり方は、合掌、灯りを残す、一緒に絵を描く、灯籠を流すことです。静けさがここの原則です。"}},
+{"@type":"Question","name":"呼吸エクササイズはどうやりますか","acceptedAnswer":{"@type":"Answer","text":"下のバーの「呼吸」を押し、プリセット（ボックス 4·4·4·4、穏やか 4·2·6、安らか 6·6、眠り 4·7·8）を選んで、泡に合わせて吸って、止めて、吐きます。長さはすべて調整でき、四回ごとに鐘が鳴って締めくくります。呼吸ガイドもご覧ください。"}},
+{"@type":"Question","name":"スマホで使えますか","acceptedAnswer":{"@type":"Answer","text":"使えます。ブラウザで開くだけで、画面はスマホに自動で合わせられます。"}},
+{"@type":"Question","name":"対応している言語は","acceptedAnswer":{"@type":"Answer","text":"简体中文、한국어、Tiếng Việt、ไทย、English、日本語の六つです。ページを開いたあと、設定で切り替えられます。"}}
+]}
+</script>
+<!--/FAQ:ja-->
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{background:#10181d;color:#d7eaec;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Apple SD Gothic Neo',sans-serif;line-height:2;padding:40px 20px 60px;max-width:760px;margin:0 auto}
@@ -49,16 +110,20 @@ li{margin-bottom:4px}
 .foot{margin-top:40px;font-size:12px;color:#5f7d80;line-height:1.8}
 .links{margin-top:16px;display:flex;gap:16px;flex-wrap:wrap;font-size:13px}
 .links a{color:#7fb3d5;text-decoration:none}
+p a,li a{color:#7fb3d5}
+nav.links{margin:0 0 18px}
 </style>
 </head>
 <body>
-<nav class="links" aria-label="Language"><a href="#zh-CN">中文</a><a href="#en" lang="en">English</a><a href="#ko" lang="ko">한국어</a></nav>
-<h1 id="zh-CN">线上寺院静坐指南 · 方寸之间</h1>
+<nav class="links" aria-label="Language"><a href="/guide?lang=zh" lang="zh-CN">简体中文</a><a href="/guide?lang=ko" lang="ko">한국어</a><a href="/guide?lang=vi" lang="vi">Tiếng Việt</a><a href="/guide?lang=th" lang="th">ไทย</a><a href="/guide?lang=en" lang="en">English</a><a href="/guide?lang=ja" lang="ja">日本語</a></nav>
+<!--GUIDE:zh-->
+<section id="zh" lang="zh-CN">
+<h1>线上寺院静坐指南 · 方寸之间</h1>
 <p class="lead">方寸之间（Stillroom）是一个可以和不认识的人一起安静待着的线上空间：走进线上寺院的庭院与圆殿，选一方蒲团静坐。没有聊天框，不用注册。</p>
-<p class="sub">核心功能永久免费 ｜ 手机与电脑都能用 ｜ 支持中文 · English · 한국어</p>
+<p class="sub">核心功能永久免费 ｜ 手机与电脑都能用 ｜ 支持简体中文 · 한국어 · Tiếng Việt · ไทย · English · 日本語</p>
 
 <h2>冥想和正念有什么区别？</h2>
-<p>冥想（meditation）是练习的方式：每天留出一段时间，把注意力放在呼吸或一句引导词上。正念（mindfulness）是这种练习养出来的状态——不评判地察觉当下。简单说：冥想是动作，正念是结果。在方寸之间，跟着呼吸气泡做几分钟呼吸练习、或跟着一组冥想引导词坐一会儿，都是在做冥想，也都在练正念。</p>
+<p>冥想（meditation）是练习的方式：每天留出一段时间，把注意力放在呼吸或一句引导词上。正念（mindfulness）是这种练习养出来的状态：不评判地察觉当下。简单说：冥想是动作，正念是结果。在方寸之间，跟着呼吸气泡做几分钟呼吸练习、或跟着一组冥想引导词坐一会儿，都是在做冥想，也都在练正念。</p>
 
 <h2>第一次来，怎样走进圆殿静坐？</h2>
 <p>从塔影坪的牌坊向圆殿走，也可以点「入殿」，让小沙弥走向系统分配的空蒲团。到垫上点「静坐」。想换个地方，点「起身」，再点地面选新的落点。走到一半也可以点「停止行走」。</p>
@@ -103,10 +168,8 @@ li{margin-bottom:4px}
 <h3>手机能用吗？</h3>
 <p>能。浏览器打开即可，界面会自动适配手机屏幕。</p>
 <h3>支持哪些语言？</h3>
-<p>中文、English、한국어，打开页面后可在设置里切换。</p>
+<p>简体中文、한국어、Tiếng Việt、ไทย、English、日本語，打开页面后可在设置里切换。</p>
 </div>
-
-
 
 <h2>呼吸练习、冥想、白噪音与助眠</h2>
 <div class="areas">
@@ -115,17 +178,23 @@ li{margin-bottom:4px}
 <div class="area"><b>白噪音与环境音</b> · 雨声和庭院环境音是分开的两路，随时开关；互动提示音可以整个归零。想一直静默，也完全可以。</div>
 <div class="area"><b>助眠</b> · 睡前做四轮 4·7·8 呼吸，配着夜里寺院的光影和虫鸣白噪音，把心率慢慢降下来再睡。</div>
 </div>
-<div class="sect"></div>
+
+<div class="foot">空间借鉴南宁景区的山林与建筑意象，与具体景区或寺院无官方关联。佛教元素用于数字文化体验。
+<div class="links"><a href="/">首页</a><a href="/breath">呼吸练习指南</a><a href="/terms">节气志</a><a href="/gallery">共创作画墙</a></div></div>
+</section>
+<!--/GUIDE:zh-->
+<!--GUIDE:en-->
 <section id="en" lang="en">
-<h2>English · A quiet room in your browser</h2>
-<p>Stillroom (方寸之间) is a quiet online space where strangers keep each other company in silence: walk into its temple courtyard and round hall, choose a mat, and sit. No chat, no sign-up. You can also wander the garden freely.</p>
-<h3>Meditation vs mindfulness</h3>
-<p>Meditation is the practice — setting aside a few minutes to rest attention on the breath or a guided line. Mindfulness is the quality that practice builds: noticing the present without judgement. Following the breathing bubble or a guided set in Stillroom for a few minutes is both, at once.</p>
+<h1>A quiet room in your browser · Stillroom</h1>
+<p class="lead">Stillroom (方寸之间) is a quiet online space where strangers keep each other company in silence: walk into its temple courtyard and round hall, choose a mat, and sit. No chat, no sign-up. You can also wander the garden freely.</p>
+<h2>Meditation vs mindfulness</h2>
+<p>Meditation is the practice: setting aside a few minutes to rest attention on the breath or a guided line. Mindfulness is the quality that practice builds: noticing the present without judgement. Following the breathing bubble or a guided set in Stillroom for a few minutes is both, at once.</p>
+<h2>First visit: how to sit in the round hall</h2>
 <p>Choose “Enter hall” to walk to an available mat, then “Settle” to sit. To invite a friend to your room, use “Share” after joining.</p>
 <a class="cta" href="/?lang=en">Enter the garden</a>
-<h3>Six places to wander</h3>
+<h2>Six places to wander</h2>
 <p>Pagoda Lawn, Orchid Garden, Bamboo Garden, Sky Pond (leave a river lantern), River Lookout, and the Tea Hut with its shared painting wall.</p>
-<h3>What you can do</h3>
+<h2>What you can do</h2>
 <ul>
 <li><b>Breathing guide</b>: a bubble follows your rhythm; inhale, hold, exhale timings are adjustable</li>
 <li><b>Meditation lines</b>: four themed sets, or let the AI write tonight's lines for you</li>
@@ -133,47 +202,262 @@ li{margin-bottom:4px}
 <li><b>Shared painting wall</b>: add one stroke per visit; everyone paints together</li>
 <li><b>Photo card</b>: save the moment as a shareable card with a link</li>
 </ul>
-<h3>FAQ</h3>
-<p><b>Sign-up or download?</b> None — open joinstillroom.com in any browser, phone or desktop.</p>
-<p><b>Cost?</b> Walking, sitting and breathing exercises are free. Buying the creator a tea is optional.</p>
-<p><b>Is it religious?</b> This quiet online space includes Buddhist visual elements and optional gestures of respect. It does not provide temple ceremonies or in-person religious services.</p>
-<h3>Breathing, meditation and white noise</h3>
-<p><b>Breathing exercises</b>: a bubble in the courtyard leads your pace — in for 4, hold for 4, out for 4. Box 4·4·4·4 sharpens focus, Calm 4·2·6 relaxes the nerves, Ease 6·6 lengthens the exhale, and Sleep 4·7·8 is made for bedtime. Every segment is adjustable, and a gentle bell marks four full cycles. See the <a href="/breath">breathing guide</a>.</p>
-<p><b>Meditation &amp; mindfulness</b>: four ready-made guided sets — bamboo wind, body scan, grounding, counting — or let the AI write lines for your mood right now.</p>
+<h2>FAQ</h2>
+<div class="faq">
+<p><b>Do I need to sign up or download anything?</b> No. Open joinstillroom.com in any browser, on a phone or a desktop.</p>
+<p><b>Does it cost anything?</b> Walking, sitting and the breathing exercises are free. Buying the creator a tea is optional.</p>
+<p><b>Is it a religious service?</b> Stillroom is a quiet online space with Buddhist visual elements and optional gestures of respect. It does not provide temple ceremonies or in-person religious services.</p>
+</div>
+<h2>Breathing, meditation and white noise</h2>
+<p><b>Breathing exercises</b>: a bubble in the courtyard leads your pace: in for 4, hold for 4, out for 4. Box 4·4·4·4 sharpens focus, Calm 4·2·6 relaxes the nerves, Ease 6·6 lengthens the exhale, and Sleep 4·7·8 is made for bedtime. Every segment is adjustable, and a gentle bell marks four full cycles. See the <a href="/breath">breathing guide</a>.</p>
+<p><b>Meditation &amp; mindfulness</b>: four ready-made guided sets (bamboo wind, body scan, grounding, counting), or let the AI write lines for your mood right now.</p>
 <p><b>White noise &amp; ambience</b>: rain and courtyard ambience are separate channels, and all interaction sounds can be muted to zero.</p>
 <p><b>Sleep aid</b>: four rounds of 4·7·8 breathing before bed, with the night temple and insect chorus as your white noise.</p>
 
-<div class="sect"></div>
+<div class="foot">Inspired by the mountains and temple architecture of scenic Nanning. Not affiliated with any scenic area or temple; Buddhist elements are used for a digital cultural experience.
+<div class="links"><a href="/?lang=en">Home</a><a href="/breath">Breathing guide</a><a href="/gallery">Shared painting wall</a></div></div>
 </section>
+<!--/GUIDE:en-->
+<!--GUIDE:ko-->
 <section id="ko" lang="ko">
-<h2>한국어 · 브라우저에서 열리는 조용한 공간</h2>
-<p>고요한 방(方寸之间)은 모르는 사람들과 함께 조용히 머무는 온라인 공간입니다. 사찰 마당과 원형 법당으로 들어가 방석을 골라 앉아 보세요. 채팅도, 가입도 없습니다. 정원을 자유롭게 걸어도 좋아요.</p>
-<h3>명상과 마음챙김의 차이</h3>
-<p>명상은 연습 방법이에요. 몇 분을 내어 호흡이나 한 문구에 주의를 둡니다. 마음챙김은 그 연습으로 생기는 상태 — 지금을 판단 없이 알아차리는 것. 고요한 방에서 거품 호흡이나 명상 문구를 몇 분 따라 하는 것은 둘 다예요.</p>
+<h1>브라우저에서 열리는 조용한 공간 · 고요한 방</h1>
+<p class="lead">고요한 방(方寸之间)은 모르는 사람들과 함께 조용히 머무는 온라인 공간입니다. 사찰 마당과 원형 법당으로 들어가 방석을 골라 앉아 보세요. 채팅도, 가입도 없습니다. 정원을 자유롭게 걸어도 좋아요.</p>
+<h2>명상과 마음챙김의 차이</h2>
+<p>명상은 연습 방법이에요. 몇 분을 내어 호흡이나 한 문구에 주의를 둡니다. 마음챙김은 그 연습으로 생기는 상태, 그러니까 지금을 판단 없이 알아차리는 것. 고요한 방에서 거품 호흡이나 명상 문구를 몇 분 따라 하는 것은 둘 다예요.</p>
+<h2>처음 왔다면: 원형 법당에 앉는 법</h2>
 <p>‘법당으로’를 누르면 빈 방석으로 걸어가요. 도착하면 ‘앉기’를 누르세요. 친구와 함께 있고 싶다면 방에 들어간 뒤 ‘공유’로 링크를 보내세요.</p>
 <a class="cta" href="/?lang=ko">정원으로 들어가기</a>
-<h3>여섯 곳을 둘러보세요</h3>
+<h2>여섯 곳을 둘러보세요</h2>
 <p>탑 그늘 마당의 입구와 원형 법당, 난원, 대나무 정원, 하늘 연못(연등 띄우기), 강 전망대, 찻집의 공동 그림 벽을 둘러보세요.</p>
-<h3>할 수 있는 일</h3>
+<h2>할 수 있는 일</h2>
 <ul>
 <li><b>호흡 가이드</b>: 거품이 호흡 리듬을 따라 커지고 작아져요. 들이쉬기·참기·내쉬기 시간을 조절할 수 있어요</li>
 <li><b>명상 문구</b>: 네 가지 테마 중 고르거나, AI에게 오늘 밤의 문구를 써 달라고 할 수 있어요</li>
 <li><b>연등 띄우기</b>: 연못에 나만의 등을 띄워 보내세요</li>
 <li><b>공동 그림 벽</b>: 방문할 때마다 한 획씩, 모두가 함께 그림을 완성해요</li>
 </ul>
-<h3>자주 묻는 질문</h3>
+<h2>자주 묻는 질문</h2>
+<div class="faq">
 <p><b>가입이나 다운로드가 필요한가요?</b> 아니요. 브라우저에서 joinstillroom.com을 열면 바로 들어갈 수 있어요.</p>
 <p><b>돈이 드나요?</b> 산책과 명상, 호흡 연습은 무료예요. 원하면 창작자에게 차 한 잔을 선물할 수 있어요.</p>
 <p><b>종교 서비스인가요?</b> 불교 문화의 시각 요소와 선택 가능한 예경 동작이 있는 온라인 공간입니다. 사찰 의식이나 오프라인 종교 서비스는 제공하지 않습니다.</p>
-<h3>호흡 연습, 명상과 백색 소음</h3>
+</div>
+<h2>호흡 연습, 명상과 백색 소음</h2>
 <p><b>호흡 연습</b>: 마당의 거품이 호흡을 이끌어요. 들이쉬기 4초, 참기 4초, 내쉬기 4초. 박스 4·4·4·4는 집중에, 평온 4·2·6은 긴장 풀기에, 안정 6·6은 내쉬기를 길게 하는 데, 수면 4·7·8은 취침 전에 좋아요. 시간은 모두 조절 가능하고, 네 번 돌아오면 종소리가 마무리해요. <a href="/breath?lang=ko">호흡 연습 가이드</a>도 보세요.</p>
-<p><b>명상과 마음챙김</b>: 대나무 바람, 몸 스캔, 착지, 셈호흡 — 네 조합이 준비되어 있어요. 지금 기분을 입력하면 AI가 문구를 새로 써줘도 해요.</p>
+<p><b>명상과 마음챙김</b>: 대나무 바람, 몸 스캔, 착지, 셈호흡, 이 네 조합이 준비되어 있어요. 지금 기분을 입력하면 AI가 문구를 새로 써줘도 해요.</p>
 <p><b>백색 소음과 환경음</b>: 빗소리와 마당 환경음은 따로 켜고 끌 수 있어요. 모든 상호작용 소리는 0으로 조용하게 만들 수 있어요.</p>
 <p><b>수면 돌보기</b>: 잠들기 전 4·7·8 호흡 네 번, 밤의 사찰과 곤충 합창을 백색 소음처럼 들으며 심장 박동을 낮춰 보세요.</p>
 
+<div class="foot">남닝 명승지의 산림과 사찰 건축에서 영감을 받았습니다. 특정 명승지나 사찰과는 공식적인 관련이 없으며, 불교 요소는 디지털 문화 체험을 위해 사용됩니다.
+<div class="links"><a href="/?lang=ko">홈</a><a href="/breath?lang=ko">호흡 연습 가이드</a><a href="/gallery">공동 그림 벽</a></div></div>
 </section>
+<!--/GUIDE:ko-->
+<!-- 越南语、泰语、日语三个区块由 AI 依据中文区块的结构翻译（2026-11-26），尚未经母语审校；
+     常见问题的答案与上方各自的 FAQ 结构化数据逐字相同。 -->
+<!--GUIDE:vi-->
+<section id="vi" lang="vi">
+<h1>Hướng dẫn ngồi thiền tại ngôi chùa trực tuyến · Stillroom</h1>
+<p class="lead">Stillroom (方寸之间) là một không gian trực tuyến yên tĩnh, nơi những người xa lạ ngồi bên nhau trong im lặng: bước vào sân chùa và điện tròn của ngôi chùa trực tuyến, chọn một chiếc đệm rồi ngồi. Không chat, không cần đăng ký.</p>
+<p class="sub">Các tính năng cốt lõi miễn phí vĩnh viễn ｜ Dùng được trên điện thoại và máy tính ｜ 简体中文 · 한국어 · Tiếng Việt · ไทย · English · 日本語</p>
 
-<div class="foot">空间借鉴南宁景区的山林与建筑意象，与具体景区或寺院无官方关联。佛教元素用于数字文化体验。
-<div class="links"><a href="/">首页</a><a href="/breath">呼吸练习指南</a><a href="/terms">节气志</a><a href="/gallery">共创作画墙</a><a href="/?lang=en">English</a><a href="/?lang=ko">한국어</a></div></div>
+<h2>Thiền và chánh niệm khác nhau thế nào?</h2>
+<p>Thiền (meditation) là phương pháp luyện tập: mỗi ngày dành ra một khoảng thời gian, đặt sự chú ý lên hơi thở hoặc một câu dẫn dắt. Chánh niệm (mindfulness) là trạng thái hình thành từ việc luyện tập ấy: nhận biết hiện tại mà không phán xét. Nói ngắn gọn: thiền là hành động, chánh niệm là kết quả. Ở Stillroom, theo bong bóng hô hấp tập thở vài phút, hoặc ngồi một lát theo một nhóm câu dẫn dắt thiền, đều là đang luyện thiền, cũng đều đang luyện chánh niệm.</p>
+
+<h2>Lần đầu đến, làm sao bước vào điện tròn để ngồi?</h2>
+<p>Đi từ cổng tam quan của Sân tháp về phía điện tròn, hoặc bấm “Vào điện” để chú tiểu nhỏ đi tới chiếc đệm trống được xếp sẵn. Tới đệm, bấm “Ngồi thiền”. Muốn đổi chỗ, bấm “Đứng dậy”, rồi chạm vào mặt đất để chọn điểm mới. Đang đi cũng có thể bấm “Dừng lại”.</p>
+<p>Muốn rủ bạn cùng ngồi, vào phòng rồi bấm “Chia sẻ” trong “Thêm”. Bạn mở liên kết sẽ được xin vào cùng phòng; nếu phòng đầy thì phân bổ theo thực tế.</p>
+<a class="cta" href="/?lang=vi">Bước vào vườn</a>
+<h2>Sáu nơi có thể dạo bước</h2>
+<div class="areas">
+<div class="area"><b>Sân tháp</b> · cổng tam quan ở tiền viện, đi theo lối vào điện tròn, chọn đệm trong điện để ngồi thiền</div>
+<div class="area"><b>Vườn lan</b> · những hàng đệm êm, ngồi xuống nghỉ ngơi</div>
+<div class="area"><b>Vườn tre</b> · gió luồn qua lá tre, hợp để thiền</div>
+<div class="area"><b>Hồ trời</b> · thả một hoa đăng, nhìn nó trôi xa</div>
+<div class="area"><b>Đài ngắm sông</b> · nhìn thấy dòng sông và phố xa</div>
+<div class="area"><b>Chòi trà</b> · bức tranh tường chung, mỗi người thêm một nét</div>
+</div>
+
+<h2>Những điều có thể làm</h2>
+<ul>
+<li><b>Dẫn thở</b>: bong bóng phồng lên, xẹp xuống theo nhịp thở; thời gian hít vào, giữ, thở ra đều chỉnh được</li>
+<li><b>Câu dẫn thiền</b>: bốn nhóm chủ đề luân phiên, cũng có thể nhờ AI viết riêng cho bạn một nhóm</li>
+<li><b>Thả hoa đăng</b>: chọn một đèn của mình ở Hồ trời, những đèn đã sáng trong một ngày qua đều được nhớ</li>
+<li><b>Bức tranh tường chung</b>: mỗi người thêm một nét mỗi lần đến, mọi người cùng chậm rãi vẽ nên một bức tranh</li>
+<li><b>Lưu ảnh và chia sẻ</b>: lưu khoảnh khắc này thành một tấm ảnh kèm liên kết</li>
+<li><b>Để lại đèn</b>: để lại một ngọn đèn cho những người đang trực tuyến, những đèn đã sáng trong một ngày qua vẫn sáng</li>
+</ul>
+
+<h2>Khi nào nên đến</h2>
+<p>Giữa giờ làm việc, yên tĩnh năm phút; trước khi ngủ tập vài vòng hô hấp; khi muốn nói điều gì đó mà không muốn xã giao; ngồi mỗi người một nơi cùng người bạn ở xa, nhưng biết nhau vẫn đang ở đó.</p>
+
+<div class="sect"></div>
+<h2>Câu hỏi thường gặp</h2>
+<div class="faq">
+<h3>Cần đăng ký hay tải xuống gì không?</h3>
+<p>Không cần. Mở joinstillroom.com bằng trình duyệt là vào được, hỗ trợ cả điện thoại và máy tính.</p>
+<h3>Có tốn phí không?</h3>
+<p>Dạo vườn, ngồi thiền trong điện tròn và tập hô hấp đều dùng miễn phí. Bạn cũng có thể tự nguyện mời người làm ra nơi này một chén trà.</p>
+<h3>Đây có phải là sản phẩm tôn giáo không?</h3>
+<p>Đây là một không gian trực tuyến yên tĩnh, có các yếu tố hình ảnh của văn hóa Phật giáo và những hành động chào kính tùy chọn; không tổ chức lễ nghi của chùa hay dịch vụ tôn giáo ngoài đời thực.</p>
+<h3>Có thể trò chuyện với người khác không?</h3>
+<p>Cố ý không có khung chat. Cách tương tác là: chào, để lại đèn, vẽ chung, thả hoa đăng. Yên tĩnh là nguyên tắc của nơi đây.</p>
+<h3>Tập hô hấp như thế nào?</h3>
+<p>Bấm “Thở” ở thanh dưới, chọn một mức có sẵn (Hộp 4·4·4·4, Bình an 4·2·6, Tĩnh tâm 6·6, Dễ ngủ 4·7·8), theo bong bóng mà hít vào, giữ, thở ra; thời gian nào cũng tự chỉnh được, đủ bốn vòng sẽ có một tiếng chuông kết thúc. Xem <a href="/breath">hướng dẫn tập hô hấp</a>.</p>
+<h3>Dùng trên điện thoại được không?</h3>
+<p>Được. Chỉ cần mở bằng trình duyệt, giao diện tự chỉnh vừa màn hình điện thoại.</p>
+<h3>Hỗ trợ những ngôn ngữ nào?</h3>
+<p>简体中文, 한국어, Tiếng Việt, ไทย, English và 日本語; vào trang rồi có thể đổi trong phần cài đặt.</p>
+</div>
+
+<h2>Tập hô hấp, thiền, tiếng ồn trắng và hỗ trợ giấc ngủ</h2>
+<div class="areas">
+<div class="area"><b>Tập hô hấp</b> · trong vườn có một bong bóng hô hấp: hít 4 giây, giữ 4 giây, thở 4 giây. Hộp 4·4·4·4 giúp tập trung chú ý, Bình an 4·2·6 thư giãn thần kinh, Tĩnh tâm 6·6 kéo dài hơi thở ra, Dễ ngủ 4·7·8 hợp làm trước khi ngủ. Mỗi khoảng thời gian đều tự chỉnh được, đủ bốn vòng sẽ có một tiếng chuông giúp bạn kết thúc. Xem <a href="/breath">hướng dẫn tập hô hấp</a>.</div>
+<div class="area"><b>Thiền và chánh niệm</b> · bốn nhóm câu dẫn có sẵn: Gió trúc, Quét cơ thể, Trở về hiện tại, Đếm hơi thở. Chọn một nhóm để theo là đã có một lần luyện chánh niệm đơn giản nhất; cũng có thể nhờ AI viết một nhóm theo tâm trạng của bạn lúc này.</div>
+<div class="area"><b>Tiếng ồn trắng và âm thanh vườn</b> · tiếng mưa và âm thanh vườn là hai kênh riêng, bật tắt bất cứ lúc nào; âm thanh tương tác có thể đưa về 0. Muốn hoàn toàn im lặng cũng được.</div>
+<div class="area"><b>Hỗ trợ giấc ngủ</b> · trước khi ngủ tập bốn vòng 4·7·8, cùng ánh đèn chùa ban đêm và tiếng côn trùng như tiếng ồn trắng, để nhịp tim chậm lại rồi mới ngủ.</div>
+</div>
+
+<div class="foot">Không gian lấy cảm hứng từ núi rừng và kiến trúc của một danh thắng ở Nam Ninh, không có quan hệ chính thức với danh thắng hay ngôi chùa nào. Các yếu tố Phật giáo được dùng cho trải nghiệm văn hóa số.
+<div class="links"><a href="/?lang=vi">Trang chủ</a><a href="/breath">Hướng dẫn tập hô hấp</a><a href="/gallery">Bức tranh tường chung</a></div></div>
+</section>
+<!--/GUIDE:vi-->
+<!--GUIDE:th-->
+<section id="th" lang="th">
+<h1>คู่มือนั่งสมาธิที่วัดออนไลน์ · Stillroom</h1>
+<p class="lead">Stillroom (方寸之间) คือพื้นที่ออนไลน์ที่เงียบสงบ ให้คนที่ไม่รู้จักกันนั่งเคียงกันอย่างเงียบงัน เดินเข้ามาในลานวัดและอุโบสถทรงกลม เลือกเบาะแล้วนั่งสมาธิ ไม่มีแชท ไม่ต้องสมัครสมาชิก</p>
+<p class="sub">ฟีเจอร์หลักฟรีตลอดไป ｜ ใช้ได้ทั้งมือถือและคอมพิวเตอร์ ｜ 简体中文 · 한국어 · Tiếng Việt · ไทย · English · 日本語</p>
+
+<h2>การทำสมาธิกับสติต่างกันอย่างไร</h2>
+<p>การทำสมาธิ (meditation) คือวิธีฝึก: ทุกวันให้เวลาสักครู่ วางความสนใจไว้ที่ลมหายใจหรือประโยคนำ สติ (mindfulness) คือสภาพที่เกิดขึ้นจากการฝึกนั้น คือรู้ตัวในปัจจุบันโดยไม่ตัดสิน พูดง่าย ๆ การทำสมาธิคือการกระทำ สติคือผล การตามฟองหายใจใน Stillroom สักไม่กี่นาที หรือนั่งตามชุดคำนำสมาธิสักระยะ ล้วนเป็นการฝึกทั้งสมาธิและสติไปพร้อมกัน</p>
+
+<h2>มาครั้งแรก: เข้าอุโบสถทรงกลมไปนั่งอย่างไร</h2>
+<p>เดินจากซุ้มประตูของลานเจดีย์ไปยังอุโบสถทรงกลม หรือกด “เข้าอุโบสถ” เพื่อให้สามเณรน้อยเดินไปยังเบาะที่ว่าง เมื่อถึงเบาะแล้วกด “นั่งสมาธิ” หากอยากเปลี่ยนที่นั่ง กด “ลุกขึ้น” แล้วแตะพื้นเพื่อเลือกจุดใหม่ ระหว่างเดินก็กด “หยุดเดิน” ได้เช่นกัน</p>
+<p>หากอยากชวนเพื่อนมานั่งด้วยกัน เข้าห้องแล้วกด “แชร์” ในเมนู “เพิ่มเติม” เพื่อนเปิดลิงก์แล้วจะขอเข้าห้องเดียวกัน หากห้องเต็มจะจัดตามที่ว่างจริง</p>
+<a class="cta" href="/?lang=th">เข้าสู่สวน</a>
+<h2>หกที่ให้เดินเล่น</h2>
+<div class="areas">
+<div class="area"><b>ลานเจดีย์</b> · ซุ้มประตูอยู่หน้าลาน เดินตามทางเข้าอุโบสถทรงกลม เลือกเบาะในอุโบสถนั่งสมาธิ</div>
+<div class="area"><b>สวนกล้วยไม้</b> · แถวเบาะนุ่ม นั่งลงพัก</div>
+<div class="area"><b>สวนไผ่</b> · ลมพัดผ่านใบไผ่ เหมาะแก่การทำสมาธิ</div>
+<div class="area"><b>สระฟ้า</b> · ปล่อยโคมลอยน้ำ ดูมันลอยไปไกล</div>
+<div class="area"><b>จุดชมแม่น้ำ</b> · มองเห็นแม่น้ำและเมืองในระยะไกล</div>
+<div class="area"><b>ศาลาน้ำชา</b> · ภาพวาดร่วม ทุกคนช่วยกันลงเส้น</div>
+</div>
+
+<h2>สิ่งที่ทำได้</h2>
+<ul>
+<li><b>นำทางลมหายใจ</b>: ฟองขยายและหดตามจังหวะลมหายใจ ตั้งเวลาหายใจเข้า กลั้น หายใจออกได้</li>
+<li><b>คำนำสมาธิ</b>: สี่ชุดหมุนเวียนกัน หรือให้ AI เขียนชุดใหม่ให้คุณ</li>
+<li><b>ปล่อยโคมลอยน้ำ</b>: เลือกโคมของตัวเองที่สระฟ้า โคมที่สว่างในวันที่ผ่านมาจะถูกจดจำ</li>
+<li><b>ภาพวาดร่วม</b>: แต่ละคนลงเส้นหนึ่งครั้งต่อการมาเยือน ทุกคนค่อย ๆ วาดภาพร่วมกัน</li>
+<li><b>ถ่ายภาพและแชร์</b>: บันทึกช่วงเวลานี้เป็นการ์ดพร้อมลิงก์</li>
+<li><b>ฝากไฟ</b>: ฝากไฟไว้ให้คนที่ออนไลน์อยู่ ไฟที่สว่างในวันที่ผ่านมาจะยังสว่างอยู่</li>
+</ul>
+
+<h2>ควรมาเมื่อไหร่</h2>
+<p>พักเงียบ ๆ ห้านาทีระหว่างวันทำงาน ฝึกหายใจสักรอบก่อนนอน เมื่ออยากพูดอะไรแต่ไม่อยากเข้าสังคม หรือนั่งคนละที่กับเพื่อนที่อยู่ไกล แต่รู้ว่าอีกฝ่ายอยู่ตรงนั้น</p>
+
+<div class="sect"></div>
+<h2>คำถามที่พบบ่อย</h2>
+<div class="faq">
+<h3>ต้องสมัครสมาชิกหรือดาวน์โหลดไหม</h3>
+<p>ไม่ต้อง เปิด joinstillroom.com ในเบราว์เซอร์ก็เข้าได้ รองรับทั้งมือถือและคอมพิวเตอร์</p>
+<h3>มีค่าใช้จ่ายไหม</h3>
+<p>เดินเล่น นั่งสมาธิในอุโบสถ และฝึกหายใจใช้ได้ฟรี คุณจะเลี้ยงชาผู้สร้างสถานที่นี้ด้วยความสมัครใจก็ได้</p>
+<h3>นี่เป็นผลิตภัณฑ์ทางศาสนาไหม</h3>
+<p>นี่คือพื้นที่ออนไลน์ที่เงียบสงบ มีองค์ประกอบภาพจากวัฒนธรรมพุทธและท่าทางแสดงความเคารพแบบเลือกทำได้ ไม่ได้จัดพิธีของวัดหรือบริการทางศาสนาในโลกจริง</p>
+<h3>คุยกับคนอื่นได้ไหม</h3>
+<p>ตั้งใจไม่มีช่องแชท การโต้ตอบคือ การไหว้ การฝากไฟ การวาดร่วมกัน และการปล่อยโคม ความเงียบคือหลักของที่นี่</p>
+<h3>ฝึกหายใจอย่างไร</h3>
+<p>กด “หายใจ” ที่แถบด้านล่าง เลือกรูปแบบสำเร็จ (กล่อง 4·4·4·4 สงบ 4·2·6 ผ่อนคลาย 6·6 หลับ 4·7·8) แล้วหายใจเข้า กลั้น หายใจออกตามฟอง ตั้งเวลาได้ทุกช่วง ครบสี่รอบจะมีเสียงระฆังปิดท้าย ดู<a href="/breath">คู่มือฝึกหายใจ</a></p>
+<h3>ใช้บนมือถือได้ไหม</h3>
+<p>ได้ เปิดในเบราว์เซอร์ได้เลย หน้าจะปรับให้พอดีกับจอมือถือเอง</p>
+<h3>รองรับภาษาใด</h3>
+<p>6 ภาษา ได้แก่ 简体中文, 한국어, Tiếng Việt, ไทย, English และ 日本語 เข้าหน้าแล้วสลับได้ในหน้าตั้งค่า</p>
+</div>
+
+<h2>ฝึกหายใจ สมาธิ เสียงสีขาว และการช่วยให้หลับ</h2>
+<div class="areas">
+<div class="area"><b>ฝึกหายใจ</b> · ในลานมีฟองหายใจ หายใจเข้า 4 วิ กลั้น 4 วิ หายใจออก 4 วิ กล่อง 4·4·4·4 ช่วยรวมสมาธิ สงบ 4·2·6 คลายเส้นประสาท ผ่อนคลาย 6·6 ทำให้ลมหายใจออกยาวขึ้น หลับ 4·7·8 เหมาะกับก่อนนอน ตั้งเวลาได้ทุกช่วง ครบสี่รอบจะมีเสียงระฆังปิดท้าย ดู<a href="/breath">คู่มือฝึกหายใจ</a></div>
+<div class="area"><b>สมาธิและสติ</b> · มีคำนำสำเร็จสี่ชุด ลมผ่านไผ่ สำรวจร่างกาย ดึงกลับสู่ปัจจุบัน และนับลมหายใจ เลือกชุดหนึ่งแล้วทำตาม ก็เป็นการฝึกสติที่ง่ายที่สุดแล้ว หรือให้ AI เขียนชุดใหม่ตามอารมณ์ของคุณในตอนนี้</div>
+<div class="area"><b>เสียงสีขาวและเสียงบรรยากาศ</b> · เสียงฝนกับเสียงบรรยากาศเป็นคนละช่อง เปิดปิดได้ตลอด เสียงเอฟเฟกต์ตั้งเป็นศูนย์ได้ทั้งหมด อยากเงียบสนิทก็ย่อมได้</div>
+<div class="area"><b>ช่วยให้หลับ</b> · ก่อนนอนทำ 4·7·8 สี่รอบ พร้อมแสงของวัดยามค่ำและเสียงแมลงเป็นเสียงสีขาว ให้ชีพจรค่อย ๆ ช้าลงก่อนจึงนอน</div>
+</div>
+
+<div class="foot">พื้นที่นี้ได้แรงบันดาลใจจากภูเขาและสถาปัตยกรรมของแหล่งท่องเที่ยวแห่งหนึ่งในหนานหนิง ไม่มีความเกี่ยวข้องอย่างเป็นทางการกับแหล่งท่องเที่ยวหรือวัดใด องค์ประกอบทางพุทธศาสนาใช้เพื่อประสบการณ์ทางวัฒนธรรมดิจิทัล
+<div class="links"><a href="/?lang=th">หน้าแรก</a><a href="/breath">คู่มือฝึกหายใจ</a><a href="/gallery">ภาพวาดร่วม</a></div></div>
+</section>
+<!--/GUIDE:th-->
+<!--GUIDE:ja-->
+<section id="ja" lang="ja">
+<h1>オンライン寺院の座り方ガイド · Stillroom</h1>
+<p class="lead">Stillroom（方寸之间）は、見知らぬ人同士が静かにそばにいるオンライン空間です。寺院の中庭と円形の堂へ入って、座布団を選び、座ってみてください。チャットも会員登録もありません。</p>
+<p class="sub">主な機能はずっと無料 ｜ スマホでもパソコンでも ｜ 简体中文 · 한국어 · Tiếng Việt · ไทย · English · 日本語</p>
+
+<h2>瞑想とマインドフルネスの違い</h2>
+<p>瞑想（meditation）は練習の方法です。毎日少しの時間をとって、呼吸やひとつのガイドの言葉に注意を向けます。マインドフルネス（mindfulness）は、その練習によって育まれる状態、つまり今この瞬間を判断せずに気づいていることです。単純に言えば、瞑想は動作、マインドフルネスは結果です。Stillroom で呼吸の泡に合わせて数分間呼吸エクササイズをしたり、ガイドの言葉とともに少し座ったりするのは、瞑想であり、同時にマインドフルネスの練習でもあります。</p>
+
+<h2>初めての方へ: 円殿に入って座るには</h2>
+<p>塔影坪の山門から円殿へ向かって歩くか、「堂に入る」を押すと、小さなお坊さんが空いている座布団へ歩いていきます。座布団に着いたら「座る」を押します。場所を変えたいときは「立つ」を押し、地面を押して新しい場所を選びます。歩いている途中でも「歩くのをやめる」を押せます。</p>
+<p>友達と一緒に座りたいときは、部屋に入ってから「その他」の中の「共有」を押します。友達がリンクを開くと、同じ部屋への入室が求められます。部屋が満員の場合は、実際の割り当てによります。</p>
+<a class="cta" href="/?lang=ja">庭園に入る</a>
+<h2>歩ける六つの場所</h2>
+<div class="areas">
+<div class="area"><b>塔影坪</b> · 山門が前庭にあり、道に沿って円殿へ。堂内の座布団を選んで座ります</div>
+<div class="area"><b>蘭園</b> · 並ぶ座布団に座って休憩</div>
+<div class="area"><b>竹園</b> · 風が竹の葉を抜けます。瞑想に向いています</div>
+<div class="area"><b>天池</b> · 灯籠をひとつ流して、遠ざかるのを見る</div>
+<div class="area"><b>望江台</b> · 遠くの川と街が見えます</div>
+<div class="area"><b>茶棚</b> · みんなの絵。一人ひとりが一筆加えます</div>
+</div>
+
+<h2>できること</h2>
+<ul>
+<li><b>呼吸ガイド</b>: 泡が呼吸のリズムで膨らんだり縮んだりします。吸う・止める・吐く・止めるの時間は調整できます</li>
+<li><b>瞑想の言葉</b>: 四つのテーマが順に巡ります。AI に今夜の分を書いてもらうこともできます</li>
+<li><b>灯籠流し</b>: 天池で自分の灯籠を選びます。過去一日に灯った灯籠は覚えています</li>
+<li><b>みんなの絵</b>: 来るたびに一筆。全員でゆっくり一枚の絵を描き上げます</li>
+<li><b>写真と共有</b>: この瞬間をリンク付きのカードとして保存します</li>
+<li><b>灯りを残す</b>: 今ここにいる人に灯りを残します。過去一日に灯った灯りはずっと灯っています</li>
+</ul>
+
+<h2>どんなときに来るか</h2>
+<p>仕事の合間に五分間の静けさ。寝る前に数回の呼吸。何か言いたいけれど話すのは疲れるとき。遠くにいる友達と、別々の場所で座りながら、相手がいることを知っているとき。</p>
+
+<div class="sect"></div>
+<h2>よくある質問</h2>
+<div class="faq">
+<h3>登録やダウンロードは必要ですか</h3>
+<p>どちらも不要です。joinstillroom.com をブラウザで開けば入れます。スマホでもパソコンでも使えます。</p>
+<h3>お金はかかりますか</h3>
+<p>庭園の散策、円殿で座ること、呼吸エクササイズはすべて無料です。ここを作った人にお茶を一杯おごることは、任意でできます。</p>
+<h3>これは宗教的なサービスですか</h3>
+<p>仏教文化の視覚要素と、行うかどうかを選べる合掌のしぐさを含む、静かなオンライン空間です。寺院の法事や現実の宗教サービスは提供していません。</p>
+<h3>他の人とチャットできますか</h3>
+<p>あえてチャットはありません。関わり方は、合掌、灯りを残す、一緒に絵を描く、灯籠を流すことです。静けさがここの原則です。</p>
+<h3>呼吸エクササイズはどうやりますか</h3>
+<p>下のバーの「呼吸」を押し、プリセット（ボックス 4·4·4·4、穏やか 4·2·6、安らか 6·6、眠り 4·7·8）を選んで、泡に合わせて吸って、止めて、吐きます。長さはすべて調整でき、四回ごとに鐘が鳴って締めくくります。<a href="/breath">呼吸ガイド</a>もご覧ください。</p>
+<h3>スマホで使えますか</h3>
+<p>使えます。ブラウザで開くだけで、画面はスマホに自動で合わせられます。</p>
+<h3>対応している言語は</h3>
+<p>简体中文、한국어、Tiếng Việt、ไทย、English、日本語の六つです。ページを開いたあと、設定で切り替えられます。</p>
+</div>
+
+<h2>呼吸エクササイズ、瞑想、ホワイトノイズ、睡眠</h2>
+<div class="areas">
+<div class="area"><b>呼吸エクササイズ</b> · 庭園には呼吸の泡があります。吸って4秒、止めて4秒、吐いて4秒。ボックス 4·4·4·4 は注意を集め、穏やか 4·2·6 は神経をゆるめ、安らか 6·6 は吐く息を長くし、眠り 4·7·8 は寝る前に向いています。長さはすべて調整でき、四回ごとに鐘が締めくくります。<a href="/breath">呼吸ガイド</a>をご覧ください。</div>
+<div class="area"><b>瞑想とマインドフルネス</b> · 四つのガイドセット（竹風、ボディスキャン、グラウンディング、数息）。ひとつ選んでなぞるだけが、いちばん簡単なマインドフルネス練習です。AI に今の気分で書いてもらうこともできます。</div>
+<div class="area"><b>ホワイトノイズと環境音</b> · 雨音と庭園の環境音は別々のチャンネルで、いつでもオン・オフできます。操作音はすべてゼロにできます。ずっと静かにしていても、まったくかまいません。</div>
+<div class="area"><b>睡眠</b> · 寝る前に 4·7·8 を四回。夜の寺の光と虫の声をホワイトノイズにして、心拍をゆっくり下げてから眠ります。</div>
+</div>
+
+<div class="foot">この空間は南寧の景勝地の山々と寺院建築から着想を得ています。特定の景勝地や寺院とは公式な関係がなく、仏教要素はデジタル文化体験のために用いています。
+<div class="links"><a href="/?lang=ja">ホーム</a><a href="/breath">呼吸ガイド</a><a href="/gallery">みんなの絵</a></div></div>
+</section>
+<!--/GUIDE:ja-->
+<script>
+/* 未经服务端注入、六个区块同时出现时（例如直接打开这个文件），滚到与浏览器语言一致的那一段。 */
+(function(){var s=document.querySelectorAll('section[id]');if(s.length<2)return;var l=String(navigator.language||'zh').toLowerCase().slice(0,2);if(l==='zh')return;var t=document.getElementById(l);if(t)t.scrollIntoView();})();
+</script>
 </body>
 </html>

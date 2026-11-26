@@ -1,6 +1,6 @@
 # 方寸之间 / Stillroom
 
-> 方寸之间（Stillroom）是一个可以和不认识的人一起安静待着的线上空间：走进线上寺院的庭院与圆殿，选一方蒲团静坐。没有聊天框，不用注册。核心功能永久免费，支持中文、English、한국어。
+> 方寸之间（Stillroom）是一个可以和不认识的人一起安静待着的线上空间：走进线上寺院的庭院与圆殿，选一方蒲团静坐。没有聊天框，不用注册。核心功能永久免费，支持简体中文、한국어、Tiếng Việt、ไทย、English、日本語。
 
 ## 它是什么
 
@@ -8,12 +8,13 @@
 - 互动方式只有：致意、静坐、呼吸练习、冥想引导词、留灯、放河灯、写心事让它散去、共创作画墙、留影分享
 - 六个可以走走的地方：塔影坪、兰园、竹园、天池、望江台、茶棚；光线随一天变化，四季有不同粒子，按二十四节气滚动更新文案
 - 首页 https://joinstillroom.com/ （移动端与桌面端均可用，支持离线安装的 PWA）
-- 语言：中文、English、한국어（首页右上角或设置中切换）
+- 语言（六种，顺序即语言菜单的顺序）：简体中文、한국어、Tiếng Việt、ไทย、English、日本語；在设置中切换，网址加 ?lang=zh、ko、vi、th、en、ja 可直达对应语言
 
 ## 主要页面
 
 - 首页与 3D 庭院：https://joinstillroom.com/
-- 使用指南（三语）：https://joinstillroom.com/guide
+- 首页各语言版本：https://joinstillroom.com/?lang=zh 、?lang=ko 、?lang=vi 、?lang=th 、?lang=en 、?lang=ja
+- 使用指南（六种语言各一页）：https://joinstillroom.com/guide ，分语言地址为 https://joinstillroom.com/guide?lang=zh 、?lang=ko 、?lang=vi 、?lang=th 、?lang=en 、?lang=ja
 - 共创作画墙实况：https://joinstillroom.com/gallery
 - 呼吸练习指南：https://joinstillroom.com/breath
 - 节气志（24 节气各一页）：https://joinstillroom.com/terms

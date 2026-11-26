@@ -14,7 +14,7 @@
 <meta property="og:site_name" content="__L_SITE__">
 <meta property="og:url" content="__CANON__/">
 <meta property="og:locale" content="__L_LOCALE__">
-<meta property="og:locale:alternate" content="__L_LOCALE_ALT__">
+__L_LOCALE_ALTS__
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="__L_TITLE__">
 <meta name="twitter:description" content="__L_DESC_OG__">
@@ -29,8 +29,9 @@
 <meta name="apple-mobile-web-app-title" content="__L_SITE__">
 __VERIFY_METAS__
 <link rel="apple-touch-icon" href="/icon-192.png">
+<!-- 结构化数据按语言注入（文件里写的是中文默认值）：不执行脚本的爬虫和 AI 助手只读得到这一段。 -->
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"方寸之间","alternateName":["方寸之间","Stillroom"],"description":"走进线上寺院庭院与圆殿，选一方蒲团静坐。没有聊天框，不用注册。","applicationCategory":"LifestyleApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"},"inLanguage":["zh","en","ko"],"featureList":["圆殿静坐","多人安静共处","呼吸练习","留灯与心事牌","共创作画墙","三语界面"]}
+__L_JSONLD__
 </script>
 
 <style>
@@ -229,7 +230,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <div class="slider-row"><label id="label-rain">雨声</label><input type="range" id="slider-rain" min="0" max="1" step="0.01"></div>
 <div class="slider-row"><label id="label-effects">提示音</label><input type="range" id="slider-effects" min="0" max="1" step="0.01"></div>
 <div class="slider-row"><label id="label-chime">定时轻音</label><input type="checkbox" id="switch-chime"></div>
-<div class="slider-row"><label id="label-language">界面语言</label><select id="lang-select"><option value="zh">中文</option><option value="en">English</option><option value="ko">한국어</option></select></div>
+<div class="slider-row"><label id="label-language">界面语言</label><select id="lang-select"><option value="zh">简体中文</option><option value="ko">한국어</option><option value="vi">Tiếng Việt</option><option value="th">ไทย</option><option value="en">English</option><option value="ja">日本語</option></select></div>
 <div class="slider-row"><label id="label-outfit">装扮</label><button class="btn" id="btn-outfit" style="flex:1">装扮与改名</button></div>
 <div class="slider-row"><label id="label-seals">到此印</label><span class="btn" id="seals-line" style="flex:1;text-align:center;display:inline-block;pointer-events:none"></span></div>
 <div class="slider-row"><label id="label-stats">到访日历</label><a class="btn" id="link-stats" href="/stats?lang=zh" style="flex:1;text-align:center;text-decoration:none;display:inline-block" target="_blank" rel="noopener">查看到访日历</a></div>
@@ -257,12 +258,13 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <div id="notice" class="glass hidden"></div>
 <noscript>
 <style>#intro,#scene,#hud,#topbar,#bottom{display:none}body{overflow:auto}</style>
+<!-- 不执行脚本的访问者、爬虫和 AI 助手读到的是这一段，所以正文必须按语言注入，不能只有中文。 -->
 <div style="max-width:640px;margin:14vh auto;padding:0 24px;color:#d7eaec;font-size:15px;line-height:2">
-<h1 style="font-size:24px;color:#e8c88a;font-weight:500">方寸之间 · 一处不说话的安静房间</h1>
-<p>方寸之间（Stillroom）是一个可以和不认识的人一起安静待着的线上空间：走进线上寺院的庭院与圆殿，选一方蒲团静坐。没有聊天框，不用注册。</p>
-<p>这里有六个可以走走的地方：塔影坪、兰园、竹园、天池、望江台和茶棚。光线随一天的时间变化，不同的季节里飘着不同的粒子。</p>
-<p>你可以点地面走动、坐下休息、做一组呼吸练习、给别人留一盏灯、把一句心事写下让它慢慢散去，也可以往茶棚的画墙上添一笔颜色，和此刻在这里的人一起慢慢画成一幅画。</p>
-<p>开启 JavaScript 后即可进入庭院。<a href="/guide#zh-CN">中文指南</a> · <a href="/guide#en">English guide</a> · <a href="/guide#ko">한국어 안내</a></p>
+<h1 style="font-size:24px;color:#e8c88a;font-weight:500">__L_SITE__ · __L_TAGLINE__</h1>
+<p>__L_DESC__</p>
+<p>__L_ABOUT1__</p>
+<p>__L_ABOUT2__</p>
+<p>__L_NOJS__ <a href="/guide?lang=zh" lang="zh-CN">简体中文指南</a> · <a href="/guide?lang=ko" lang="ko">한국어 안내</a> · <a href="/guide?lang=vi" lang="vi">Hướng dẫn Tiếng Việt</a> · <a href="/guide?lang=th" lang="th">คู่มือภาษาไทย</a> · <a href="/guide?lang=en" lang="en">English guide</a> · <a href="/guide?lang=ja" lang="ja">日本語のガイド</a></p>
 </div>
 </noscript>
 <div id="meditate-overlay" class="hidden" style="position:fixed;inset:0;background:rgba(8,16,20,.94);z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center">
@@ -274,19 +276,26 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <div id="tour-tip" class="glass hidden" role="status"><span id="tour-tip-tx" class="tx"></span><button class="btn" id="tour-tip-x" aria-label="关闭">×</button></div>
 <div id="fade-veil"></div>
 <dialog id="practice-dialog"><form method="dialog"><button id="practice-close" type="submit">关闭</button></form><iframe title="木鱼、手串与颂钵"></iframe></dialog>
-<div id="intro"><h1 id="intro-title">__L_SITE__</h1><p id="intro-desc">__L_DESC__</p><div id="boot-loader" class="hidden" aria-live="polite"><div id="boot-stage"></div><div class="boot-bar"><div id="boot-fill"></div></div></div><p id="intro-sub" style="margin-bottom:22px;font-size:13px;color:#8ba9ac"></p><button class="btn" id="btn-enter">__L_ENTER__</button><a id="intro-guide" href="/guide#__L_LANG__">__L_GUIDE__</a><div id="intro-tools"><a class="tool-pick" data-tool="wood" href="/muyu?lang=__L_LANG__">__L_FISH__</a><a class="tool-pick" data-tool="beads" href="/muyu?mode=beads&amp;lang=__L_LANG__">__L_BEADS__</a><a class="tool-pick" data-tool="bowl" href="/muyu?mode=bowl&amp;lang=__L_LANG__">__L_BOWL__</a></div><a id="load-fallback" class="hidden" href="/classic/2d"></a></div>
+<div id="intro"><h1 id="intro-title">__L_SITE__</h1><p id="intro-desc">__L_DESC__</p><div id="boot-loader" class="hidden" aria-live="polite"><div id="boot-stage"></div><div class="boot-bar"><div id="boot-fill"></div></div></div><p id="intro-sub" style="margin-bottom:22px;font-size:13px;color:#8ba9ac"></p><button class="btn" id="btn-enter">__L_ENTER__</button><a id="intro-guide" href="/guide?lang=__L_CODE__">__L_GUIDE__</a><div id="intro-tools"><a class="tool-pick" data-tool="wood" href="/muyu?lang=__L_CODE__">__L_FISH__</a><a class="tool-pick" data-tool="beads" href="/muyu?mode=beads&amp;lang=__L_CODE__">__L_BEADS__</a><a class="tool-pick" data-tool="bowl" href="/muyu?mode=bowl&amp;lang=__L_CODE__">__L_BOWL__</a></div><a id="load-fallback" class="hidden" href="/classic/2d"></a></div>
 <script>
 (function(){
   /* 支持通道占位（服务端会把引号内的 URL 占位符换成真实地址；空串则该通道不显示） */
   const DONATE_URL="__DONATE_URL__", AFDIAN_URL="__AFDIAN_URL__";
   const q=new URLSearchParams(location.search),intro=document.getElementById('intro'),enter=document.getElementById('btn-enter');
+  /* 自己人或测试机带上 ?dev=1 打开一次，这个浏览器就会被记为「不计入访问统计」。
+     统计脚本启动时会读 localStorage 里的 plausible_ignore 标记；不这样做的话，作者自己的访问
+     （常经代理从美国、新加坡等节点出去）会全部算成「直接访问」，后台看不出真实访客。 */
+  try{if(q.has('dev'))localStorage.setItem('plausible_ignore','true');}catch(e){}
   const bootLoader=document.getElementById('boot-loader'),bootStage=document.getElementById('boot-stage'),bootFill=document.getElementById('boot-fill'),introSub=document.getElementById('intro-sub');
   let seen=false;try{seen=!!localStorage.getItem('stillroom-entered');}catch{}
   /* 入场序列：把等待渲染的时间讲成一段「洒扫 → 生火 → 添灯 → 开山门」的小叙事 */
   const BOOT_STAGES={
     zh:['洒扫庭院','生火煮茶','点亮灯盏','打开山门'],
     en:['Sweeping the courtyard','Putting on the kettle','Lighting the lamps','Opening the gate'],
-    ko:['마당을 쓸고','차를 준비하고','등불을 켜고','산문을 엽니다']
+    ko:['마당을 쓸고','차를 준비하고','등불을 켜고','산문을 엽니다'],
+    vi:['Quét sân','Đun ấm trà','Thắp đèn','Mở cổng'],
+    th:['กวาดลาน','ตั้งกาน้ำ','จุดตะเกียง','เปิดซุ้มประตู'],
+    ja:['庭を掃いて','お湯を沸かして','灯りをともして','山門を開いて']
   };
   const bootLabels=BOOT_STAGES[document.documentElement.lang.slice(0,2)]||BOOT_STAGES.en;
   let bootTimer=null,bootDone=false;
@@ -310,7 +319,8 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
     module.type='module';module.textContent=source.textContent;
     function showLoadError(){
       const lang=document.documentElement.lang.slice(0,2),fallback=document.getElementById('load-fallback');
-      const labels={zh:['庭院暂时未能加载','重试','打开二维轻量版'],en:['The garden could not load','Retry','Open the lightweight 2D view'],ko:['정원을 불러올 수 없어요','다시 시도','가벼운 2D 버전 열기']}[lang]||['The garden could not load','Retry','Open the lightweight 2D view'];
+      const labels={zh:['庭院暂时未能加载','重试','打开二维轻量版'],en:['The garden could not load','Retry','Open the lightweight 2D view'],ko:['정원을 불러올 수 없어요','다시 시도','가벼운 2D 버전 열기'],
+        vi:['Vườn chưa tải được','Thử lại','Mở bản 2D nhẹ'],th:['โหลดสวนไม่สำเร็จ','ลองใหม่','เปิดมุมมอง 2D แบบเบา'],ja:['庭園を読み込めませんでした','再試行','軽量な 2D 版を開く']}[lang]||['The garden could not load','Retry','Open the lightweight 2D view'];
       intro.classList.remove('off');introSub.classList.remove('hidden');bootLoader.classList.add('hidden');
       if(bootTimer){clearInterval(bootTimer);bootTimer=null;}
       introSub.textContent=labels[0];
@@ -334,7 +344,10 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
     var bowl=document.getElementById('btn-bowl');if(!bowl)return;
     var LANG_SUP={zh:{t:'支持方寸之间',s:'所有功能永久免费。如果它给过你一刻安静，可以请我们喝杯茶，或通过下方渠道帮衬服务器。',a:'通过爱发电支持',p:'通过 PayPal 支持',x:'关闭'},
       en:{t:'Support Stillroom',s:'Every feature stays free. If it gave you a quiet moment, buy us a tea or back the servers through a channel below.',a:'Support via Afdian',p:'Support via PayPal',x:'Close'},
-      ko:{t:'고요한 방 후원',s:'모든 기능은 영원히 무료입니다. 잠시의 고요를 주셨다면 차 한 잔을 선물하거나 아래 채널로 서버를 도와주세요.',a:'爱发电로 후원하기',p:'PayPal로 후원하기',x:'닫기'}};
+      ko:{t:'고요한 방 후원',s:'모든 기능은 영원히 무료입니다. 잠시의 고요를 주셨다면 차 한 잔을 선물하거나 아래 채널로 서버를 도와주세요.',a:'爱发电로 후원하기',p:'PayPal로 후원하기',x:'닫기'},
+      vi:{t:'Ủng hộ Stillroom',s:'Mọi tính năng đều miễn phí. Nếu nơi đây từng cho bạn một khoảnh khắc yên tĩnh, hãy mời chúng tôi một chén trà hoặc giúp chia sẻ chi phí máy chủ qua kênh bên dưới.',a:'Ủng hộ qua Afdian',p:'Ủng hộ qua PayPal',x:'Đóng'},
+      th:{t:'สนับสนุน Stillroom',s:'ทุกฟีเจอร์ฟรีตลอดไป หากที่นี่เคยให้ช่วงเวลาเงียบสงบแก่คุณ เลี้ยงชาสักถ้วยหรือช่วยค่าเซิร์ฟเวอร์ผ่านช่องทางด้านล่างได้',a:'สนับสนุนผ่าน Afdian',p:'สนับสนุนผ่าน PayPal',x:'ปิด'},
+      ja:{t:'Stillroom を支援する',s:'すべての機能はずっと無料です。静かなひとときをもらえたなら、お茶を一杯おごるか、下の方法でサーバー代を助けてください。',a:'Afdian で支援',p:'PayPal で支援',x:'閉じる'}};
     bowl.onclick=function(){
       var mod=document.getElementById('btn-support').onclick;
       if(window.stillroomSceneReady&&mod){mod();return;}
@@ -397,50 +410,69 @@ try{
 }catch(e){}
 /* ── 节气包：24 节气近似日期表（±1 天），按顺序 4 个节气共用一组主题短语 ── */
 var TERM_DATA=[
-  {d:[2,4],zh:'立春',en:'Start of Spring',ko:'입춘'},
-  {d:[2,19],zh:'雨水',en:'Rain Water',ko:'우수'},
-  {d:[3,5],zh:'惊蛰',en:'Awakening of Insects',ko:'경칩'},
-  {d:[3,20],zh:'春分',en:'Spring Equinox',ko:'춘분'},
-  {d:[4,4],zh:'清明',en:'Clear and Bright',ko:'청명'},
-  {d:[4,20],zh:'谷雨',en:'Grain Rain',ko:'곡우'},
-  {d:[5,5],zh:'立夏',en:'Start of Summer',ko:'입하'},
-  {d:[5,21],zh:'小满',en:'Grain Buds',ko:'소만'},
-  {d:[6,5],zh:'芒种',en:'Grain in Ear',ko:'망종'},
-  {d:[6,21],zh:'夏至',en:'Summer Solstice',ko:'하지'},
-  {d:[7,7],zh:'小暑',en:'Minor Heat',ko:'소서'},
-  {d:[7,22],zh:'大暑',en:'Major Heat',ko:'대서'},
-  {d:[8,7],zh:'立秋',en:'Start of Autumn',ko:'입추'},
-  {d:[8,23],zh:'处暑',en:'End of Heat',ko:'처서'},
-  {d:[9,7],zh:'白露',en:'White Dew',ko:'백로'},
-  {d:[9,23],zh:'秋分',en:'Autumn Equinox',ko:'추분'},
-  {d:[10,8],zh:'寒露',en:'Cold Dew',ko:'한로'},
-  {d:[10,23],zh:'霜降',en:"Frost's Descent",ko:'상강'},
-  {d:[11,7],zh:'立冬',en:'Start of Winter',ko:'입동'},
-  {d:[11,22],zh:'小雪',en:'Minor Snow',ko:'소설'},
-  {d:[12,7],zh:'大雪',en:'Major Snow',ko:'대설'},
-  {d:[12,21],zh:'冬至',en:'Winter Solstice',ko:'동지'},
-  {d:[1,5],zh:'小寒',en:'Minor Cold',ko:'소한'},
-  {d:[1,20],zh:'大寒',en:'Major Cold',ko:'대한'}
+  /* 越南语、日语用各自传统的节气名；泰语没有二十四节气体系，vi/th/ja 三列里只有泰语是按含义译出的。 */
+  {d:[2,4],zh:'立春',en:'Start of Spring',ko:'입춘',vi:'Lập xuân',th:'เริ่มฤดูใบไม้ผลิ',ja:'立春'},
+  {d:[2,19],zh:'雨水',en:'Rain Water',ko:'우수',vi:'Vũ thủy',th:'น้ำฝน',ja:'雨水'},
+  {d:[3,5],zh:'惊蛰',en:'Awakening of Insects',ko:'경칩',vi:'Kinh trập',th:'แมลงตื่น',ja:'啓蟬'},
+  {d:[3,20],zh:'春分',en:'Spring Equinox',ko:'춘분',vi:'Xuân phân',th:'วิษุวัตฤดูใบไม้ผลิ',ja:'春分'},
+  {d:[4,4],zh:'清明',en:'Clear and Bright',ko:'청명',vi:'Thanh minh',th:'ฟ้าใสสดใส',ja:'清明'},
+  {d:[4,20],zh:'谷雨',en:'Grain Rain',ko:'곡우',vi:'Cốc vũ',th:'ฝนธัญพืช',ja:'谷雨'},
+  {d:[5,5],zh:'立夏',en:'Start of Summer',ko:'입하',vi:'Lập hạ',th:'เริ่มฤดูร้อน',ja:'立夏'},
+  {d:[5,21],zh:'小满',en:'Grain Buds',ko:'소만',vi:'Tiểu mãn',th:'รวงอ่อน',ja:'小満'},
+  {d:[6,5],zh:'芒种',en:'Grain in Ear',ko:'망종',vi:'Mang chủng',th:'ข้าวออกรวง',ja:'芒種'},
+  {d:[6,21],zh:'夏至',en:'Summer Solstice',ko:'하지',vi:'Hạ chí',th:'ครีษมายัน',ja:'夏至'},
+  {d:[7,7],zh:'小暑',en:'Minor Heat',ko:'소서',vi:'Tiểu thử',th:'ร้อนอ่อน',ja:'小暑'},
+  {d:[7,22],zh:'大暑',en:'Major Heat',ko:'대서',vi:'Đại thử',th:'ร้อนจัด',ja:'大暑'},
+  {d:[8,7],zh:'立秋',en:'Start of Autumn',ko:'입추',vi:'Lập thu',th:'เริ่มฤดูใบไม้ร่วง',ja:'立秋'},
+  {d:[8,23],zh:'处暑',en:'End of Heat',ko:'처서',vi:'Xử thử',th:'คลายร้อน',ja:'処暑'},
+  {d:[9,7],zh:'白露',en:'White Dew',ko:'백로',vi:'Bạch lộ',th:'น้ำค้างขาว',ja:'白露'},
+  {d:[9,23],zh:'秋分',en:'Autumn Equinox',ko:'추분',vi:'Thu phân',th:'วิษุวัตฤดูใบไม้ร่วง',ja:'秋分'},
+  {d:[10,8],zh:'寒露',en:'Cold Dew',ko:'한로',vi:'Hàn lộ',th:'น้ำค้างเย็น',ja:'寒露'},
+  {d:[10,23],zh:'霜降',en:"Frost's Descent",ko:'상강',vi:'Sương giáng',th:'น้ำแข็งเกาะ',ja:'霜降'},
+  {d:[11,7],zh:'立冬',en:'Start of Winter',ko:'입동',vi:'Lập đông',th:'เริ่มฤดูหนาว',ja:'立冬'},
+  {d:[11,22],zh:'小雪',en:'Minor Snow',ko:'소설',vi:'Tiểu tuyết',th:'หิมะเบา',ja:'小雪'},
+  {d:[12,7],zh:'大雪',en:'Major Snow',ko:'대설',vi:'Đại tuyết',th:'หิมะหนัก',ja:'大雪'},
+  {d:[12,21],zh:'冬至',en:'Winter Solstice',ko:'동지',vi:'Đông chí',th:'เหมายัน',ja:'冬至'},
+  {d:[1,5],zh:'小寒',en:'Minor Cold',ko:'소한',vi:'Tiểu hàn',th:'หนาวอ่อน',ja:'小寒'},
+  {d:[1,20],zh:'大寒',en:'Major Cold',ko:'대한',vi:'Đại hàn',th:'หนาวจัด',ja:'大寒'}
 ];
 var TERM_GROUPS=[
   {zh:['从一件小事开始','种点什么吧','天会亮得早一些','不急，慢慢来'],
    en:['Start with one small thing','Plant something','Daylight lasts longer now','No rush at all'],
-   ko:['작은 것부터 시작해요','뭔가 심어볼까요','해가 조금 더 길어져요','천천히 해도 괜찮아요']},
+   ko:['작은 것부터 시작해요','뭔가 심어볼까요','해가 조금 더 길어져요','천천히 해도 괜찮아요'],
+   vi:['Bắt đầu từ một việc nhỏ','Trồng gì đó xem sao','Trời lại sáng dài hơn','Không vội, từ từ thôi'],
+   th:['เริ่มจากเรื่องเล็ก ๆ','ลองปลูกอะไรสักอย่าง','กลางวันยาวขึ้นแล้ว','ไม่ต้องรีบ ค่อย ๆ ไป'],
+   ja:['小さなことから始めよう','何か植えてみよう','日が長くなってきた','急がなくて大丈夫']},
   {zh:['会长出来的','雨会停的','小满就很好','出门透透气'],
    en:['It will grow','The rain will stop','Enough is enough','Get some fresh air'],
-   ko:['자라날 거예요','비는 그칠 거예요','지금도 충분해요','바깥바람 쐬어요']},
+   ko:['자라날 거예요','비는 그칠 거예요','지금도 충분해요','바깥바람 쐬어요'],
+   vi:['Mọi thứ sẽ mọc lên','Mưa rồi sẽ tạnh','Đủ là được rồi','Ra ngoài hóng mát'],
+   th:['ทุกอย่างเติบโตได้','ฝนแล้วก็หยุด','แค่นี้ก็ดีแล้ว','ออกไปสูดลมนอกบ้าน'],
+   ja:['芽は出てくる','雨は上がる','十分でいい','外の空気を吸おう']},
   {zh:['吃点凉的','找个荫凉处','走慢一点','出汗了就歇歇'],
    en:['Have something cold','Find some shade','Walk slower','Rest when you sweat'],
-   ko:['차가운 것 하나 먹기','시원한 그늘 찾기','천천히 걷기','땀이 나면 쉬기']},
+   ko:['차가운 것 하나 먹기','시원한 그늘 찾기','천천히 걷기','땀이 나면 쉬기'],
+   vi:['Ăn gì đó mát','Tìm chỗ râm mát','Đi chậm lại','Ra mồ hôi thì nghỉ chút'],
+   th:['กินของเย็น ๆ','หาที่ร่ม','เดินช้าลง','เหนื่อยก็พัก'],
+   ja:['冷たいものを食べて','日陰を見つけて','ゆっくり歩こう','汗をかいたら休もう']},
   {zh:['收起一件小事','适合去散步','放下一件旧事','留一点给自己'],
    en:['Tidy one small thing','Good weather for a walk','Let go of one old thing','Keep a little for yourself'],
-   ko:['작은 정리 하나','산책하기 좋은 계절','옛일 하나 내려놓기','나에게 조금 남기기']},
+   ko:['작은 정리 하나','산책하기 좋은 계절','옛일 하나 내려놓기','나에게 조금 남기기'],
+   vi:['Cất gọn một thứ','Thời tiết đẹp để tản bộ','Buông một chuyện cũ','Giữ lại một chút cho mình'],
+   th:['เก็บของเล็ก ๆ ชิ้นหนึ่ง','อากาศเหมาะเดินเล่น','ปล่อยเรื่องเก่า','เก็บบางอย่างไว้ให้ตัวเอง'],
+   ja:['小さな片付けをひとつ','散歩にいい季節','古いことをひとつ手放す','少しは自分にとっておく']},
   {zh:['手边要有热茶','早点回家','被窝是好的','多穿一点'],
    en:['Keep tea within reach','Head home early','The blanket is good','Wear one more layer'],
-   ko:['따뜻한 차 곁에 두기','일찍 집에 가기','이불은 좋은 거예요','겹쳐 입기']},
+   ko:['따뜻한 차 곁에 두기','일찍 집에 가기','이불은 좋은 거예요','겹쳐 입기'],
+   vi:['Để sẵn một tách trà nóng','Về nhà sớm nhé','Chăn ấm là nhất','Mặc thêm một lớp'],
+   th:['มีชาร้อนอยู่ใกล้ ๆ','กลับบ้านเร็วหน่อย','ผ้าห่มคือของดี','ใส่เสื้อเพิ่มอีกชั้น'],
+   ja:['温かいお茶をそばに','早めに帰ろう','布団はいいもの','もう一枚着よう']},
   {zh:['吃点热乎的','快到年底了','今年也辛苦了','熬过这一阵'],
    en:['Eat something hot','The year is wrapping up','You worked hard this year','This stretch will pass'],
-   ko:['뜨거운 것 먹기','연말이 다가와요','올해도 수고했어요','이 고비도 지나가요']}
+   ko:['뜨거운 것 먹기','연말이 다가와요','올해도 수고했어요','이 고비도 지나가요'],
+   vi:['Ăn gì đó nóng','Sắp hết năm rồi','Năm nay bạn đã cố gắng nhiều','Qua khoảng này thôi'],
+   th:['กินของอุ่น ๆ','ใกล้สิ้นปีแล้ว','ปีนี้คุณก็เหนื่อยมาก','ช่วงนี้จะผ่านไป'],
+   ja:['温かいものを食べて','もうすぐ年の瀬','今年もお疲れさまでした','この峠も越えていく']}
 ];
 /* 节气志 URL 段，与 tools/gen-terms.cjs 同序 */
 var TERM_SLUG=['start-of-spring','rain-water','awakening-of-insects','spring-equinox','pure-and-bright','grain-rain','start-of-summer','grain-buds','grain-in-ear','summer-solstice','minor-heat','major-heat','start-of-autumn','end-of-heat','white-dew','autumn-equinox','cold-dew','frosts-descent','start-of-winter','minor-snow','major-snow','winter-solstice','minor-cold','major-cold'];
@@ -468,27 +500,39 @@ function allWishPhrases(){
 var MED_SETS=[
  {zh:{t:'竹风',l:['听，风穿过竹叶','感受空气碰到鼻尖','吸气，让它慢慢进来','呼气，肩膀轻轻放下','此刻，只是坐着']},
   en:{t:'Bamboo Wind',l:['Listen, wind through the leaves','Feel the air at your nose','Breathe in, let it come','Breathe out, shoulders soft','This moment, just sitting']},
-  ko:{t:'대나무 바람',l:['들어보세요, 대나무 사이의 바람','콧끝에 닿는 공기를 느껴요','들이쉬어요, 천천히','내쉬어요, 어깨에 힘을 빼고','지금 이 순간, 그저 앉아 있어요']}},
+  ko:{t:'대나무 바람',l:['들어보세요, 대나무 사이의 바람','콧끝에 닿는 공기를 느껴요','들이쉬어요, 천천히','내쉬어요, 어깨에 힘을 빼고','지금 이 순간, 그저 앉아 있어요']},
+  vi:{t:'Gió trúc',l:['Nghe này, gió qua lá','Cảm nhận không khí chạm mũi','Hít vào, để hơi thở đến','Thở ra, vai thả lỏng','Khoảnh khắc này, chỉ ngồi']},
+  th:{t:'ลมผ่านไผ่',l:['ฟังเสียงลมผ่านใบไม้','รู้สึกลมที่ปลายจมูก','หายใจเข้า ปล่อยให้มา','หายใจออก คลายไหล่','ขณะนี้ เพียงนั่งอยู่']},
+  ja:{t:'竹風',l:['聞いて、葉を渡る風','鼻先の空気を感じて','吸って、ゆっくり','吐いて、肩の力を抜いて','この瞬間、ただ座っている']}},
  {zh:{t:'身体扫描',l:['从头顶开始，注意紧张','让额头松开','下巴松开','肩膀沉下来','从脚底，感受大地']},
   en:{t:'Body Scan',l:['Start at the top, notice tension','Let the forehead soften','Let the jaw soften','Let shoulders settle','From the soles, feel the ground']},
-  ko:{t:'몸 스캔',l:['정수리부터, 긴장을 알아차려요','이마를 부드럽게','턱을 부드럽게','어깨를 내려놓아요','발바닥으로, 땅을 느껴요']}},
+  ko:{t:'몸 스캔',l:['정수리부터, 긴장을 알아차려요','이마를 부드럽게','턱을 부드럽게','어깨를 내려놓아요','발바닥으로, 땅을 느껴요']},
+  vi:{t:'Quét cơ thể',l:['Bắt đầu từ đỉnh đầu, nhận biết chỗ căng','Để trán giãn ra','Để hàm giãn ra','Để vai hạ xuống','Từ bàn chân, cảm nhận mặt đất']},
+  th:{t:'สำรวจร่างกาย',l:['เริ่มจากศีรษะ สังเกตความตึง','ให้หน้าผากคลาย','ให้ขากรรไกรคลาย','ให้ไหล่ต่ำลง','จากฝ่าเท้า รู้สึกถึงพื้น']},
+  ja:{t:'ボディスキャン',l:['頭のてっぺんから、緊張に気づく','額をゆるめて','あごをゆるめて','肩を落ち着かせて','足の裏から、地面を感じる']}},
  {zh:{t:'四感着陆',l:['看一样东西，只是看着它','听一种声音，远的或近的','感受身体和坐垫的接触','闻，空气里的味道','回到此刻']},
   en:{t:'Grounding',l:['Look at one thing, just look','Hear one sound, far or near','Feel where you touch the seat','Smell the air','Come back to now']},
-  ko:{t:'착지',l:['한 가지를 보세요, 그저 바라보기','소리 하나를 들어요, 멀거나 가깝거나','몸과 방석이 닿는 곳을 느껴요','공기의 냄새를 맡아요','지금으로 돌아와요']}},
+  ko:{t:'착지',l:['한 가지를 보세요, 그저 바라보기','소리 하나를 들어요, 멀거나 가깝거나','몸과 방석이 닿는 곳을 느껴요','공기의 냄새를 맡아요','지금으로 돌아와요']},
+  vi:{t:'Trở về hiện tại',l:['Nhìn một thứ, chỉ nhìn','Nghe một âm thanh, xa hoặc gần','Cảm nhận chỗ thân mình chạm đệm','Ngửi mùi trong không khí','Trở về lúc này']},
+  th:{t:'ดึงกลับสู่ปัจจุบัน',l:['มองสิ่งของหนึ่งอย่าง เพียงมอง','ฟังเสียงหนึ่ง ไกลหรือใกล้','รู้สึกจุดที่ตัวแนบกับที่นั่ง','สูดกลิ่นในอากาศ','กลับมาที่ตอนนี้']},
+  ja:{t:'グラウンディング',l:['ひとつだけ見る、ただ見る','ひとつの音を聞く、遠くでも近くでも','座面に触れるところを感じて','空気の匂いをかいで','いま、ここへ戻る']}},
  {zh:{t:'数息',l:['吸气，一','呼气，放下','吸气，二','呼气，放下','数到十，再从一开始']},
   en:{t:'Counting',l:['In, one','Out, let go','In, two','Out, let go','Reach ten, start again']},
-  ko:{t:'셈호흡',l:['들이쉬고, 하나','내쉬고, 놓아버려요','들이쉬고, 둘','내쉬고, 놓아버려요','열까지, 다시 하나부터']}}
+  ko:{t:'셈호흡',l:['들이쉬고, 하나','내쉬고, 놓아버려요','들이쉬고, 둘','내쉬고, 놓아버려요','열까지, 다시 하나부터']},
+  vi:{t:'Đếm hơi thở',l:['Hít vào, một','Thở ra, buông','Hít vào, hai','Thở ra, buông','Đến mười, bắt đầu lại']},
+  th:{t:'นับลมหายใจ',l:['หายใจเข้า หนึ่ง','หายใจออก ปล่อยไป','หายใจเข้า สอง','หายใจออก ปล่อยไป','ถึงสิบ เริ่มใหม่']},
+  ja:{t:'数息',l:['吸って、一','吐いて、手放す','吸って、二','吐いて、手放す','十までいったら、また一から']}}
 ];
 var medSetIdx=0;
 try{var ms=parseInt(localStorage.getItem('stillroom-medset'));if(ms>=0&&ms<MED_SETS.length)medSetIdx=ms;}catch(e){}
 var ROOM_LABEL = { lotus:'晨光间', pine:'林间', cloud:'水畔' };
 var AREAS = [
-  { id:'courtyard', x:AREA_POS.courtyard[0], z:AREA_POS.courtyard[1],   zh:'塔影坪', en:'Pagoda Lawn', ko:'탑 그늘 마당', desc:{zh:'一座高塔和一片草坪',en:'A tall tower and an open lawn',ko:'높은 탑과 넓은 잔디밭'} },
-  { id:'hall',      x:AREA_POS.hall[0], z:AREA_POS.hall[1], zh:'兰园',   en:'Orchid Garden',ko:'난원', desc:{zh:'兰花和一排排软垫',en:'Orchids and rows of soft cushions',ko:'난초와 가지런한 방석'} },
-  { id:'bamboo',    x:AREA_POS.bamboo[0], z:AREA_POS.bamboo[1],   zh:'竹园',   en:'Bamboo Garden',ko:'대나무 정원', desc:{zh:'风穿过叶子',en:'Wind through the leaves',ko:'잎 사이로 스치는 바람'} },
-  { id:'stream',    x:AREA_POS.stream[0], z:AREA_POS.stream[1],   zh:'天池',   en:'Sky Pond',  ko:'하늘 연못', desc:{zh:'慢慢流的水声',en:'Slowly moving water',ko:'천천히 흐르는 물소리'} },
-  { id:'terrace',   x:AREA_POS.terrace[0], z:AREA_POS.terrace[1],  zh:'望江台', en:'River Lookout',ko:'강 전망대', desc:{zh:'看得见远处的江',en:'A view of the distant river',ko:'멀리 보이는 강'} },
-  { id:'tea',       x:AREA_POS.tea[0], z:AREA_POS.tea[1], zh:'茶棚',   en:'Tea Hut',  ko:'찻집',   desc:{zh:'苏铁旁的一壶热茶',en:'A pot of tea among the cycads',ko:'소철 곁의 따뜻한 차'} }
+  { id:'courtyard', x:AREA_POS.courtyard[0], z:AREA_POS.courtyard[1],   zh:'塔影坪', en:'Pagoda Lawn', ko:'탑 그늘 마당', vi:'Sân tháp', th:'ลานเจดีย์', ja:'塔影坪', desc:{zh:'一座高塔和一片草坪',en:'A tall tower and an open lawn',ko:'높은 탑과 넓은 잔디밭',vi:'Một ngọn tháp cao và bãi cỏ rộng',th:'เจดีย์สูงและสนามหญ้ากว้าง',ja:'高い塔と開けた芝生'} },
+  { id:'hall',      x:AREA_POS.hall[0], z:AREA_POS.hall[1], zh:'兰园',   en:'Orchid Garden',ko:'난원', vi:'Vườn lan', th:'สวนกล้วยไม้', ja:'蘭園', desc:{zh:'兰花和一排排软垫',en:'Orchids and rows of soft cushions',ko:'난초와 가지런한 방석',vi:'Hoa lan và những hàng đệm êm',th:'กล้วยไม้และแถวเบาะนั่ง',ja:'蘭の花と、並ぶ座布団'} },
+  { id:'bamboo',    x:AREA_POS.bamboo[0], z:AREA_POS.bamboo[1],   zh:'竹园',   en:'Bamboo Garden',ko:'대나무 정원', vi:'Vườn tre', th:'สวนไผ่', ja:'竹園', desc:{zh:'风穿过叶子',en:'Wind through the leaves',ko:'잎 사이로 스치는 바람',vi:'Gió luồn qua lá',th:'ลมพัดผ่านใบไม้',ja:'葉を渡る風'} },
+  { id:'stream',    x:AREA_POS.stream[0], z:AREA_POS.stream[1],   zh:'天池',   en:'Sky Pond',  ko:'하늘 연못', vi:'Hồ trời', th:'สระฟ้า', ja:'天池', desc:{zh:'慢慢流的水声',en:'Slowly moving water',ko:'천천히 흐르는 물소리',vi:'Tiếng nước chảy chậm',th:'เสียงน้ำไหลเบา ๆ',ja:'ゆっくり流れる水音'} },
+  { id:'terrace',   x:AREA_POS.terrace[0], z:AREA_POS.terrace[1],  zh:'望江台', en:'River Lookout',ko:'강 전망대', vi:'Đài ngắm sông', th:'จุดชมแม่น้ำ', ja:'望江台', desc:{zh:'看得见远处的江',en:'A view of the distant river',ko:'멀리 보이는 강',vi:'Nhìn thấy dòng sông xa',th:'มองเห็นแม่น้ำในระยะไกล',ja:'遠くの川が見える'} },
+  { id:'tea',       x:AREA_POS.tea[0], z:AREA_POS.tea[1], zh:'茶棚',   en:'Tea Hut',  ko:'찻집', vi:'Chòi trà', th:'ศาลาน้ำชา', ja:'茶棚', desc:{zh:'苏铁旁的一壶热茶',en:'A pot of tea among the cycads',ko:'소철 곁의 따뜻한 차',vi:'Một ấm trà nóng bên cây tuế',th:'กาน้ำชาร้อนข้างต้นปาล์มข่อย',ja:'ソテツのそばの温かいお茶'} }
 ];
 /* 场景入口与可走道路；每段避开圆殿、天池水面和望江台栏板。 */
 var NAME_A = {Quiet:'静',Calm:'澄',Gentle:'柔',Warm:'煦',Still:'定',Soft:'绵',Slow:'徐',Clear:'朗',Bright:'明',Deep:'深'};
@@ -545,7 +589,7 @@ var LANGS = {
     supportText:'方寸之间对所有人免费开放。如果它给过你一刻安静，可以请我们喝杯热茶，帮我们分担一点服务器费用。',
     viaAfdian:'通过爱发电支持', viaPaypal:'通过 PayPal 支持',
     viaWatcha:'通过观猹 · 爱猹收支持', viaOther:'打开支持渠道',
-    outfitTitle:'改名字',
+    outfitTitle:'改名字', outfitLabel:'装扮', toolsTitle:'木鱼、手串与颂钵',
     statsLink:'查看到访日历',
     codeBad:'兑换码不对', renamePh:'我的名字（1-12 字）', renameBtn:'改名', renameOk:'名字已更新',
     outfitNote:'想在这个房间被叫什么，就改成什么。',
@@ -553,8 +597,8 @@ var LANGS = {
     hint2:'入殿后选一方蒲团，静坐多久都可以',
     report:'需要反馈或举报，请写信到 ', otherTab:'这个安静房间已经在另一个标签页打开了',
     tourTx:'点地面走一走：从塔影坪到圆殿，看上哪处就坐哪处。', tourX:'知道了',
-    guideLine:'想先了解这里？<a href="/guide#zh-CN">使用指南</a>',
-    introGuide:'静坐指南', guideAnchor:'zh-CN', copyRoom:'复制房间链接',
+    guideLine:'想先了解这里？<a href="/guide?lang=zh">使用指南</a>',
+    introGuide:'静坐指南', guideAnchor:'zh', copyRoom:'复制房间链接',
     hallFull:'房间满了，稍等一会儿再来', dropped:'连接断开了，正在重新回来…',
     lampTo:function(n){return n+' 为你留了一盏灯'}, lampNone:'你留了一盏灯', wishNone:'你留下一块小木牌',
     notice:'在这里不用说话，也不用做什么。',pathBlocked:'前面有障碍，请换个位置再走。',walkingTo:function(n){return '正在前往'+n+'…'},
@@ -583,7 +627,7 @@ var LANGS = {
     greet:'Greet', sit:'Settle', standUp:'Stand up', stopWalk:'Stop walking', enterHall:'Enter hall', leaveHall:'Courtyard', allMatsUsed:'The hall mats are occupied. Rest in the courtyard for now.', breath:'Breathe', lamp:'Leave a light', chime:'Soft chime', release:'Let go', photo:'Photo',
     mapTitle:'Where to sit', peopleTitle:'Here right now', roomsTitle:'Quiet rooms', settingsTitle:'Settings',
     ambient:'Ambience · wind & birds', rain:'Rain', effects:'Effects', chimeSw:'Hourly chime (off)', language:'Language',
-    soundNote:'A light bed of wind and distant birds begins on its own. For full silence, set Ambience to 0 — rain and effect sounds stay independently adjustable.',
+    soundNote:'A light bed of wind and distant birds begins on its own. For full silence, set Ambience to 0; rain and effect sounds stay independently adjustable.',
     sendRelease:'Let it go', writeRelease:'Write it down, then let it drift away…',
     lampPickTitle:'Pick a color for your light', releaseOr:'Or pick a line and leave it here, visible to everyone present', lampNames:['Apricot','Cinnabar','Marigold','Green','Sky','Lotus','Cherry','Turquoise','Violet','Moonwhite','Mulberry','Moss'],
     wishPhrases:['This will pass','Breathe first','Tomorrow is another day','This is enough','Slowly is fine','It is okay','Eat something warm','Sleep early'],
@@ -599,20 +643,20 @@ var LANGS = {
     sourceNote:'A virtual cultural space inspired by the mountain and temple architecture of a Nanning scenic area. Not affiliated with the scenic area or any temple.',
     disciples:{tangseng:'Tang Sanzang',wukong:'Sun Wukong',bajie:'Zhu Bajie',shaseng:'Sha Wujing'}, horse:'White Dragon Horse',
     supportTitle:'Support Stillroom', supportFree:'Every feature stays free. No paywalls, ever.',
-    wechatTip:'WeChat blocks Alipay inside its built-in browser. Tap “⋯” then “Open in Browser” — your support goes through.',
-    teaTitle:'Buy us a tea', teaBtn:'¥6 · Tea', teaNoteUn:'A small one-time thank-you. Your name tag gains a tea cup (🍵).', teaNoteOk:'Thanks for the tea 🍵 Your cup is lit.', teaCheck:'I have paid — check', teaScan:'Scan this with Alipay on your phone', teaOpen:'Opening Alipay…', teaPending:'Checking…', teaFail:'Check failed, try again later.',
+    wechatTip:'WeChat blocks Alipay inside its built-in browser. Tap “⋯” then “Open in Browser”, and your support goes through.',
+    teaTitle:'Buy us a tea', teaBtn:'¥6 · Tea', teaNoteUn:'A small one-time thank-you. Your name tag gains a tea cup (🍵).', teaNoteOk:'Thanks for the tea 🍵 Your cup is lit.', teaCheck:'I have paid, check', teaScan:'Scan this with Alipay on your phone', teaOpen:'Opening Alipay…', teaPending:'Checking…', teaFail:'Check failed, try again later.',
     supportText:'Stillroom is free for everyone. If it gave you a moment of quiet, you can buy us a warm tea and help cover the servers.',
     viaAfdian:'Support via Afdian', viaPaypal:'Support via PayPal',
     viaWatcha:'Support via Guancha', viaOther:'Open support page',
-    outfitTitle:'Change your name',
+    outfitTitle:'Change your name', outfitLabel:'Name', toolsTitle:'Wooden fish, beads and singing bowl',
     statsLink:'Visit calendar',
     codeBad:'Invalid code', renamePh:'Your name (1-12 chars)', renameBtn:'Rename', renameOk:'Name updated',
     outfitNote:'Pick the name you want to be called in this room.',
     hint:'Tap the ground to walk · drag to look around',
     hint2:'Choose a mat inside the hall and sit for as long as you like.',
     report:'To report abuse, write to ', otherTab:'This quiet room is already open in another tab',
-    tourTx:'Tap the ground to wander — from the pagoda lawn to the round hall, sit wherever feels right.', tourX:'Got it',
-    guideLine:'New here? <a href="/guide#en">Guide</a>',
+    tourTx:'Tap the ground to wander: from the pagoda lawn to the round hall, sit wherever feels right.', tourX:'Got it',
+    guideLine:'New here? <a href="/guide?lang=en">Guide</a>',
     introGuide:'Sitting guide', guideAnchor:'en', copyRoom:'Copy the room link',
     hallFull:'The room is full, please try again shortly', dropped:'Connection lost, finding my way back…',
     lampTo:function(n){return n+' left a light for you'}, lampNone:'You left a light', wishNone:'You left a small sign here',
@@ -659,11 +703,11 @@ var LANGS = {
     disciples:{tangseng:'당승',wukong:'손오공',bajie:'저팔계',shaseng:'사오정'}, horse:'백룡마',
     supportTitle:'고요한 방 후원', supportFree:'모든 기능은 영원히 무료입니다.',
     wechatTip:'위챗 내장 브라우저는 알리페이를 막아요. 오른쪽 위 ⋯ → 「브라우저로 열기」를 눌러 주세요.',
-    teaTitle:'차 한 잔 사주기', teaBtn:'¥6 · 차', teaNoteUn:'일회성 작은 감사 표시입니다. 결제 후 이름표에 찻잔(🍵)이 생겨요.', teaNoteOk:'차 감사합니다 🍵 찻잔이 켜졌어요.', teaCheck:'결제했어요 — 확인', teaScan:'휴대폰 알리페이로 이 코드를 스캔하세요', teaOpen:'알리페이 여는 중…', teaPending:'확인 중…', teaFail:'확인에 실패했어요. 잠시 후 다시.',
+    teaTitle:'차 한 잔 사주기', teaBtn:'¥6 · 차', teaNoteUn:'일회성 작은 감사 표시입니다. 결제 후 이름표에 찻잔(🍵)이 생겨요.', teaNoteOk:'차 감사합니다 🍵 찻잔이 켜졌어요.', teaCheck:'결제했어요, 확인', teaScan:'휴대폰 알리페이로 이 코드를 스캔하세요', teaOpen:'알리페이 여는 중…', teaPending:'확인 중…', teaFail:'확인에 실패했어요. 잠시 후 다시.',
     supportText:'고요한 방은 모두에게 무료입니다. 잠시의 고요를 얻었다면, 따뜻한 차 한 잔으로 서버 비용을 도와주실 수 있어요.',
     viaAfdian:'爱发电로 후원하기', viaPaypal:'PayPal로 후원하기',
     viaWatcha:'관찰(观猹)로 후원하기', viaOther:'후원 페이지 열기',
-    outfitTitle:'이름 바꾸기',
+    outfitTitle:'이름 바꾸기', outfitLabel:'이름', toolsTitle:'목탁, 염주와 싱잉볼',
     statsLink:'방문 달력 보기',
     codeBad:'코드가 맞지 않아요', renamePh:'내 이름 (1-12자)', renameBtn:'이름 바꾸기', renameOk:'이름을 바꿨어요',
     outfitNote:'이 방에서 불리고 싶은 이름으로 바꾸세요.',
@@ -671,7 +715,7 @@ var LANGS = {
     hint2:'법당 안에서 방석을 골라 원하는 만큼 앉아 있어요.',
     report:'불편한 일이 있으면 이곳으로 알려주세요 ', otherTab:'이 조용한 방은 다른 탭에서 이미 열려 있어요',
     tourTx:'바닥을 눌러 걸어가 보세요. 탑 그늘 마당에서 원형 법당까지, 마음에 드는 곳에 앉아요.', tourX:'알겠어요',
-    guideLine:'처음이세요? <a href="/guide#ko">가이드</a>',
+    guideLine:'처음이세요? <a href="/guide?lang=ko">가이드</a>',
     introGuide:'명상 안내', guideAnchor:'ko', copyRoom:'방 링크 복사',
     hallFull:'방이 가득 찼어요. 잠시 후 다시 와주세요', dropped:'연결이 끊어졌어요. 다시 돌아오는 중…',
     lampTo:function(n){return n+'님이 등불을 남겼어요'}, lampNone:'등불을 남겼어요', wishNone:'작은 나무패를 남겼어요',
@@ -693,6 +737,185 @@ var LANGS = {
     sealLabel:'다녀온 인', sealGot:function(a,n,t){return '「'+a+'」에 다녀온 인 · '+n+' / '+t}, sealFull:'여섯 곳을 모두 다녀오셨어요. 이 작은 마당이 당신을 알아요',
     roomNames:{lotus:'햇살 방',pine:'숲',cloud:'물가'},
     empty:'아직 아무도 없어요. 잠시 앉아 계세요', noRoom:'지금은 방이 없어요'
+  },
+  /* 2026-11-26 新增三种语言（越南语、泰语、日语），键与中英韩逐一对应。
+     文案由 AI 依据中英文原文翻译，尚未经母语审校；审校时按三种语言各自的块整块替换即可。 */
+  vi:{
+    title:'Stillroom · Ngôi chùa trực tuyến yên tĩnh', desc:'Stillroom (方寸之间) là một không gian trực tuyến yên tĩnh, nơi những người xa lạ ngồi bên nhau trong im lặng: bước vào sân chùa và điện tròn của ngôi chùa trực tuyến, chọn một chiếc đệm rồi ngồi. Không chat, không cần đăng ký.',
+    roomNo:function(n){return 'Phòng '+(n+1)}, online:function(n,c){return n+' / '+c}, meritLabel:'Số lần công phu',meritHint:'Thắp đèn, gõ chuông và hoàn thành vòng hô hấp, tính chung cho các phòng cùng loại. Mỗi kết nối tối đa 30 lần mỗi phút.',current:'Hiện tại',connecting:'Đang kết nối…',
+    map:'Bản đồ', people:'Ở đây', rooms:'Phòng', settings:'Cài đặt', support:'Ủng hộ', back:'Quay lại', close:'Đóng',
+    greet:'Chào', sit:'Ngồi thiền', standUp:'Đứng dậy', stopWalk:'Dừng lại', enterHall:'Vào điện', leaveHall:'Ra sân', allMatsUsed:'Các đệm trong điện đã đầy. Bạn hãy ngồi ở sân trước đã.', breath:'Thở', lamp:'Để lại đèn', chime:'Chuông nhẹ', release:'Buông bỏ', photo:'Lưu ảnh',
+    mapTitle:'Ngồi ở đâu', peopleTitle:'Đang có mặt', roomsTitle:'Những phòng yên tĩnh', settingsTitle:'Cài đặt',
+    ambient:'Âm thanh vườn · gió và chim', rain:'Mưa', effects:'Âm hiệu ứng', chimeSw:'Chuông theo giờ (tắt)', language:'Ngôn ngữ',
+    soundNote:'Tiếng gió nhẹ và tiếng chim ở xa tự bật lên. Muốn hoàn toàn yên tĩnh, hãy kéo Âm thanh vườn về 0; tiếng mưa và âm hiệu ứng vẫn chỉnh riêng.',
+    sendRelease:'Để nó tan đi', writeRelease:'Viết tâm sự ra, để nó từ từ tan…',
+    lampPickTitle:'Chọn màu cho ngọn đèn của bạn', releaseOr:'Hoặc chọn một câu, để lại tấm bảng ở đây cho mọi người có mặt cùng thấy', lampNames:['Mơ','Đỏ son','Nắng','Xanh non','Trời','Sen','Anh đào','Ngọc bích','Tím','Trắng trăng','Dâu','Rêu'],
+    wishPhrases:['Rồi sẽ qua đi','Thở trước đã','Ngày mai là chuyện của ngày mai','Như vậy là đủ rồi','Chậm chậm cũng được','Không sao đâu','Ăn gì đó ấm đi','Đi ngủ sớm'],
+    enter:'Bước vào vườn', entered:'Sân tháp → điện tròn → đệm thiền · hoặc mở bản đồ để chọn đường',
+    visitBack:function(n){return 'Bạn đã đến đây '+n+' lần'},
+    milestone7:'Lần thứ 7. Nơi này đã nhớ ra bạn',
+    milestone30:'30 lần rồi. Cảm ơn bạn vẫn ở lại',
+    milestone100:'100 lần. Ở đây vẫn để dành một ngọn đèn cho bạn',
+    termNotice:function(n){return 'Hôm nay: '+n},
+    stayedFor:function(n){return 'Vừa ngồi yên '+n+' phút'},
+    shareLine:function(n){return n+' người đang ngồi yên tĩnh'},
+    paintTitle:'Thêm một nét vào bức tranh này', paintDone:'Đã thêm một nét', paintUsed:'Lần này đã vẽ rồi. Hãy quay lại cho bức sau',
+    sourceNote:'Một không gian văn hóa ảo, lấy cảm hứng từ núi rừng và kiến trúc chùa chiền của một danh thắng ở Nam Ninh. Không liên quan đến danh thắng hay ngôi chùa nào.',
+    disciples:{tangseng:'Đường Tam Tạng',wukong:'Tôn Ngộ Không',bajie:'Trư Bát Giới',shaseng:'Sa Tăng'}, horse:'Bạch Long Mã',
+    supportTitle:'Ủng hộ Stillroom', supportFree:'Mọi tính năng đều miễn phí. Không bao giờ có tường trả phí.',
+    wechatTip:'WeChat chặn Alipay trong trình duyệt tích hợp. Nhấn “⋯” rồi chọn “Mở trong trình duyệt”, đóng góp của bạn sẽ được gửi.',
+    teaTitle:'Mời chúng tôi một chén trà', teaBtn:'¥6 · Trà', teaNoteUn:'Một chút cảm ơn, mua một lần. Thẻ tên của bạn sẽ có thêm một chén trà (🍵).', teaNoteOk:'Cảm ơn chén trà 🍵 Chén trà đã sáng.', teaCheck:'Tôi đã thanh toán, kiểm tra', teaScan:'Máy tính không thanh toán được? Dùng Alipay trên điện thoại quét mã này', teaOpen:'Đang mở Alipay…', teaPending:'Đang kiểm tra…', teaFail:'Kiểm tra thất bại, vui lòng thử lại.',
+    supportText:'Stillroom miễn phí cho tất cả mọi người. Nếu nơi đây từng cho bạn một khoảnh khắc yên tĩnh, hãy mời chúng tôi một chén trà ấm và giúp chia sẻ chi phí máy chủ.',
+    viaAfdian:'Ủng hộ qua Afdian', viaPaypal:'Ủng hộ qua PayPal',
+    viaWatcha:'Ủng hộ qua Guancha', viaOther:'Mở trang ủng hộ',
+    outfitTitle:'Đổi tên', outfitLabel:'Tên', toolsTitle:'Mộc ngư, tràng hạt và bát cộng hưởng',
+    statsLink:'Lịch đến thăm',
+    codeBad:'Mã không hợp lệ', renamePh:'Tên của bạn (1-12 ký tự)', renameBtn:'Đổi tên', renameOk:'Đã cập nhật tên',
+    outfitNote:'Chọn tên bạn muốn được gọi trong phòng này.',
+    hint:'Chạm vào mặt đất để đi · kéo để nhìn quanh',
+    hint2:'Chọn một chiếc đệm trong điện và ngồi bao lâu tùy bạn.',
+    report:'Muốn báo cáo vi phạm, hãy viết đến ', otherTab:'Căn phòng yên tĩnh này đã mở ở tab khác',
+    tourTx:'Chạm vào mặt đất để dạo bước: từ Sân tháp đến điện tròn, ngồi lại nơi nào bạn thích.', tourX:'Đã hiểu',
+    guideLine:'Lần đầu đến? <a href="/guide?lang=vi">Hướng dẫn</a>',
+    introGuide:'Hướng dẫn ngồi thiền', guideAnchor:'vi', copyRoom:'Sao chép liên kết phòng',
+    hallFull:'Phòng đã đầy, vui lòng quay lại sau', dropped:'Mất kết nối, đang quay lại…',
+    lampTo:function(n){return n+' đã để lại một ngọn đèn cho bạn'}, lampNone:'Bạn đã để lại một ngọn đèn', wishNone:'Bạn đã để lại một tấm bảng nhỏ',
+    notice:'Ở đây không cần nói, cũng không cần làm gì.',pathBlocked:'Đường bị chặn, hãy chọn chỗ khác.',walkingTo:function(n){return 'Đang đi đến '+n+'…'},
+    dayParts:{dawn:'Bình minh',day:'Ban ngày',dusk:'Hoàng hôn',night:'Ban đêm'},
+    seasons:{spring:'Xuân · cánh hoa',summer:'Hè · bóng mát',autumn:'Thu · lá rơi',winter:'Đông · tuyết'},
+    seasonTag:function(a,s){return a+' · '+s},
+    saved:'Đã lưu ảnh', copied:'Đã sao chép tên', classic:'Mở bản 2D nhẹ',
+    share:'Chia sẻ', shareCopied:'Đã sao chép liên kết. Gửi cho một người bạn.',
+    lantern:'Thả hoa đăng', meditate:'Thiền', more:'Thêm', medsetTitle:'Chọn bài thiền',
+    aiGen:'AI viết', aiMoodPh:'Tâm trạng lúc này (không bắt buộc)', aiLoading:'AI đang viết…', aiFail:'AI đã đãng trí. Dùng bài có sẵn.',
+    brIn:'Hít', brHold:'Giữ', brOut:'Thở', bSec:'giây', bTimes:function(n){return n+' vòng'},
+    pPhase:{in:'Hít vào',hold:'Giữ',out:'Thở ra'},
+    pNames:['Hộp 4·4·4·4','Bình an 4·2·6','Tĩnh tâm 6·6','Dễ ngủ 4·7·8'],
+    bDone:'Đủ bốn vòng. Một tiếng chuông đánh dấu. Từ từ trở lại',
+    medLines:['Nghe này, gió luồn qua lá','Hít vào, từ từ','Thở ra, thả lỏng vai','Khoảnh khắc này, chỉ ngồi'],
+    wallMile:function(n){return 'Nét thứ '+n+' vừa rơi xuống bức tường'},
+    signBy:'Quẻ hôm nay', greetTo:function(n){return 'Bạn chào '+n}, greetBack:'Chú tiểu chắp tay đáp lễ',
+    sealLabel:'Ấn đã ghé', sealGot:function(a,n,t){return 'Một ấn ở '+a+' · '+n+' / '+t}, sealFull:'Bạn đã đến đủ sáu nơi. Sân nhỏ này đã nhớ ra bạn',
+    roomNames:{lotus:'Nắng sớm',pine:'Giữa rừng',cloud:'Bên nước'},
+    empty:'Chưa có ai khác. Ngồi một lát nhé.', noRoom:'Hiện chưa có phòng'
+  },
+  th:{
+    title:'Stillroom · วัดออนไลน์แสนเงียบสงบ', desc:'Stillroom (方寸之间) คือพื้นที่ออนไลน์ที่เงียบสงบ ให้คนที่ไม่รู้จักกันนั่งเคียงกันอย่างเงียบงัน เดินเข้ามาในลานวัดและอุโบสถทรงกลม เลือกเบาะแล้วนั่งสมาธิ ไม่มีแชท ไม่ต้องสมัครสมาชิก',
+    roomNo:function(n){return 'ห้อง '+(n+1)}, online:function(n,c){return n+' / '+c}, meritLabel:'ครั้งที่ปฏิบัติ',meritHint:'การจุดไฟ การตีระฆัง และการหายใจครบรอบ รวมทุกห้องชนิดนี้ นับได้ไม่เกิน 30 ครั้งต่อการเชื่อมต่อหนึ่งต่อนาที',current:'ขณะนี้',connecting:'กำลังเชื่อมต่อ…',
+    map:'แผนที่', people:'อยู่ที่นี่', rooms:'ห้อง', settings:'ตั้งค่า', support:'สนับสนุน', back:'ย้อนกลับ', close:'ปิด',
+    greet:'ไหว้', sit:'นั่งสมาธิ', standUp:'ลุกขึ้น', stopWalk:'หยุดเดิน', enterHall:'เข้าอุโบสถ', leaveHall:'กลับลานวัด', allMatsUsed:'เบาะในอุโบสถเต็มแล้ว ขอเชิญพักที่ลานวัดก่อนนะ', breath:'หายใจ', lamp:'ฝากไฟไว้', chime:'ระฆังเบา ๆ', release:'วางเรื่อง', photo:'ถ่ายภาพ',
+    mapTitle:'จะนั่งที่ไหนดี', peopleTitle:'ผู้ที่อยู่ตอนนี้', roomsTitle:'ห้องที่เงียบสงบ', settingsTitle:'ตั้งค่า',
+    ambient:'เสียงบรรยากาศ · ลมและเสียงนก', rain:'เสียงฝน', effects:'เสียงเอฟเฟกต์', chimeSw:'ระฆังรายชั่วโมง (ปิด)', language:'ภาษา',
+    soundNote:'เสียงลมเบา ๆ กับเสียงนกแต่ไกลจะเปิดขึ้นเอง หากต้องการความเงียบสนิท ให้ปรับเสียงบรรยากาศเป็น 0 เสียงฝนและเสียงเอฟเฟกต์ยังปรับแยกกันได้',
+    sendRelease:'ปล่อยมันไป', writeRelease:'เขียนเรื่องในใจลงไป แล้วปล่อยให้มันค่อย ๆ จางหาย…',
+    lampPickTitle:'เลือกสีให้ไฟของคุณ', releaseOr:'หรือเลือกข้อความหนึ่ง แล้วฝากป้ายไว้ที่นี่ ให้ทุกคนที่อยู่ตรงนี้เห็น', lampNames:['สีกลีบออลิโลห์','ชาด','เหลืองดาวเรือง','เขียวอ่อน','ฟ้า','สีบัว','ซากุระ','เขียวมรกต','ม่วง','ขาวนวล','ม่วงหม่น','เขียวมอส'],
+    wishPhrases:['เรื่องนี้จะผ่านไป','หายใจก่อน','พรุ่งนี้วันใหม่','แค่นี้ก็พอแล้ว','ช้า ๆ ก็ได้','ไม่เป็นไรนะ','กินของอุ่น ๆ สักอย่าง','นอนเร็วหน่อย'],
+    enter:'เข้าสู่สวน', entered:'ลานเจดีย์ → อุโบสถทรงกลม → เบาะนั่งสมาธิ · หรือเปิดแผนที่เลือกเส้นทาง',
+    visitBack:function(n){return 'คุณมาที่นี่แล้ว '+n+' ครั้ง'},
+    milestone7:'ครั้งที่ 7 ที่มา ที่นี่จำคุณได้แล้ว',
+    milestone30:'มาครบ 30 ครั้งแล้ว ขอบคุณที่ยังอยู่กับเรา',
+    milestone100:'มาครบ 100 ครั้งแล้ว ที่นี่ยังเก็บไฟไว้ให้คุณ',
+    termNotice:function(n){return 'วันนี้: '+n},
+    stayedFor:function(n){return 'เพิ่งนั่งเงียบ ๆ ไป '+n+' นาที'},
+    shareLine:function(n){return 'ตอนนี้มี '+n+' คนกำลังนั่งเงียบ ๆ ด้วยกัน'},
+    paintTitle:'ลงเส้นหนึ่งเส้นบนภาพนี้', paintDone:'ลงเส้นแล้ว', paintUsed:'รอบนี้คุณวาดแล้ว กลับมาวาดรอบหน้านะ',
+    sourceNote:'พื้นที่วัฒนธรรมเสมือน ได้แรงบันดาลใจจากขุนเขาและสถาปัตยกรรมวัดของแหล่งท่องเที่ยวแห่งหนึ่งในหนานหนิง ไม่ได้เกี่ยวข้องกับแหล่งท่องเที่ยวหรือวัดใด',
+    disciples:{tangseng:'พระถังซัมจั้ง',wukong:'ซุนหงอคง',bajie:'จูปาเจี้ย',shaseng:'ซาหวูจิ้ง'}, horse:'ม้ามังกรขาว',
+    supportTitle:'สนับสนุน Stillroom', supportFree:'ทุกฟีเจอร์ฟรีตลอดไป ไม่มีกำแพงเงิน',
+    wechatTip:'WeChat บล็อก Alipay ในเบราว์เซอร์ในตัว แตะ “⋯” แล้วเลือก “เปิดในเบราว์เซอร์” การสนับสนุนของคุณจะไปถึง',
+    teaTitle:'เลี้ยงชาเราสักถ้วย', teaBtn:'¥6 · ชา', teaNoteUn:'คำขอบคุณเล็ก ๆ ครั้งเดียว ป้ายชื่อของคุณจะมีถ้วยชา (🍵) เพิ่มขึ้น', teaNoteOk:'ขอบคุณสำหรับชา 🍵 ถ้วยชาของคุณสว่างแล้ว', teaCheck:'ฉันชำระเงินแล้ว ตรวจสอบ', teaScan:'จ่ายบนคอมพิวเตอร์ไม่ได้หรือ ใช้ Alipay บนมือถือสแกนรหัสนี้', teaOpen:'กำลังเปิด Alipay…', teaPending:'กำลังตรวจสอบ…', teaFail:'ตรวจสอบไม่สำเร็จ ลองใหม่ภายหลัง',
+    supportText:'Stillroom ฟรีสำหรับทุกคน หากที่นี่เคยให้ช่วงเวลาเงียบสงบแก่คุณ เลี้ยงชาอุ่น ๆ สักถ้วยและช่วยแบ่งค่าเซิร์ฟเวอร์ได้',
+    viaAfdian:'สนับสนุนผ่าน Afdian', viaPaypal:'สนับสนุนผ่าน PayPal',
+    viaWatcha:'สนับสนุนผ่าน Guancha', viaOther:'เปิดหน้าสนับสนุน',
+    outfitTitle:'เปลี่ยนชื่อ', outfitLabel:'ชื่อ', toolsTitle:'ปลาไม้ ลูกประคำ และชามสิงกิ้งโบวล์',
+    statsLink:'ปฏิทินการมาเยือน',
+    codeBad:'รหัสไม่ถูกต้อง', renamePh:'ชื่อของคุณ (1-12 ตัวอักษร)', renameBtn:'เปลี่ยนชื่อ', renameOk:'อัปเดตชื่อแล้ว',
+    outfitNote:'เลือกชื่อที่อยากให้เรียกคุณในห้องนี้',
+    hint:'แตะพื้นเพื่อเดิน · ลากเพื่อมองรอบตัว',
+    hint2:'เลือกเบาะในอุโบสถแล้วนั่งนานเท่าที่อยาก',
+    report:'หากต้องการรายงานการละเมิด เขียนถึง ', otherTab:'ห้องเงียบนี้เปิดอยู่ในแท็บอื่นแล้ว',
+    tourTx:'แตะพื้นเพื่อเดินเล่น: จากลานเจดีย์ถึงอุโบสถทรงกลม เจอที่ถูกใจที่ไหนก็นั่งที่นั่น', tourX:'เข้าใจแล้ว',
+    guideLine:'มาครั้งแรกหรือ <a href="/guide?lang=th">คู่มือ</a>',
+    introGuide:'คู่มือนั่งสมาธิ', guideAnchor:'th', copyRoom:'คัดลอกลิงก์ห้อง',
+    hallFull:'ห้องเต็ม โปรดลองใหม่อีกครั้งในสักครู่', dropped:'การเชื่อมต่อขาดหาย กำลังหาทางกลับ…',
+    lampTo:function(n){return n+' ฝากไฟไว้ให้คุณ'}, lampNone:'คุณฝากไฟไว้', wishNone:'คุณฝากป้ายเล็ก ๆ ไว้ที่นี่',
+    notice:'ที่นี่ไม่ต้องพูด และไม่ต้องทำอะไร',pathBlocked:'ทางถูกขวาง ลองเลือกจุดอื่น',walkingTo:function(n){return 'กำลังเดินไปที่ '+n+'…'},
+    dayParts:{dawn:'รุ่งเช้า',day:'กลางวัน',dusk:'พลบค่ำ',night:'กลางคืน'},
+    seasons:{spring:'ฤดูใบไม้ผลิ · กลีบดอกไม้',summer:'ฤดูร้อน · ร่มไม้',autumn:'ฤดูใบไม้ร่วง · ใบไม้',winter:'ฤดูหนาว · หิมะ'},
+    seasonTag:function(a,s){return a+' · '+s},
+    saved:'บันทึกภาพแล้ว', copied:'คัดลอกชื่อแล้ว', classic:'เปิดมุมมอง 2D แบบเบา',
+    share:'แชร์', shareCopied:'คัดลอกลิงก์แล้ว ส่งให้เพื่อนได้เลย',
+    lantern:'ปล่อยโคมลอยน้ำ', meditate:'ทำสมาธิ', more:'เพิ่มเติม', medsetTitle:'เลือกบทสมาธิ',
+    aiGen:'ให้ AI เขียน', aiMoodPh:'อารมณ์ตอนนี้ (ไม่ใส่ก็ได้)', aiLoading:'AI กำลังเขียน…', aiFail:'AI เผลอเผลอไป ใช้บทที่มีอยู่ก่อน',
+    brIn:'หายใจเข้า', brHold:'กลั้น', brOut:'หายใจออก', bSec:'วิ', bTimes:function(n){return n+' รอบ'},
+    pPhase:{in:'หายใจเข้า',hold:'กลั้น',out:'หายใจออก'},
+    pNames:['กล่อง 4·4·4·4','สงบ 4·2·6','ผ่อนคลาย 6·6','หลับ 4·7·8'],
+    bDone:'ครบสี่รอบแล้ว ระฆังดังเป็นสัญญาณ ค่อย ๆ กลับมา',
+    medLines:['ฟังเสียงลมผ่านใบไม้','หายใจเข้า ช้า ๆ','หายใจออก ปล่อยไหล่ให้สบาย','ขณะนี้ เพียงนั่งอยู่'],
+    wallMile:function(n){return 'เส้นที่ '+n+' เพิ่งลงบนผนัง'},
+    signBy:'คำทำนายวันนี้', greetTo:function(n){return 'คุณไหว้ '+n}, greetBack:'สามเณรน้อมมือไหว้ตอบ',
+    sealLabel:'ตราที่เยี่ยม', sealGot:function(a,n,t){return 'ตราที่ '+a+' · '+n+' / '+t}, sealFull:'คุณมาครบทั้งหกที่แล้ว ลานเล็กนี้จำคุณได้',
+    roomNames:{lotus:'แสงเช้า',pine:'กลางป่า',cloud:'ริมน้ำ'},
+    empty:'ยังไม่มีใครอยู่ นั่งสักครู่ก่อนนะ', noRoom:'ขณะนี้ไม่มีห้อง'
+  },
+  ja:{
+    title:'Stillroom · 静かに座れるオンライン寺院', desc:'Stillroom（方寸之间）は、見知らぬ人同士が静かにそばにいるオンライン空間です。寺院の中庭と円形の堂へ入って、座布団を選び、座ってみてください。チャットも会員登録もありません。',
+    roomNo:function(n){return '部屋 '+(n+1)}, online:function(n,c){return n+' / '+c}, meritLabel:'修行の回数',meritHint:'この部屋の全インスタンスでの、灯り・鐘・呼吸の完了回数の合計です。1接続あたり毎分最大30回まで。',current:'現在',connecting:'接続中…',
+    map:'地図', people:'いる人', rooms:'部屋', settings:'設定', support:'支援', back:'戻る', close:'閉じる',
+    greet:'合掌', sit:'座る', standUp:'立つ', stopWalk:'歩くのをやめる', enterHall:'堂に入る', leaveHall:'中庭へ', allMatsUsed:'堂内の座布団はふさがっています。まずは中庭でどうぞ', breath:'呼吸', lamp:'灯りを残す', chime:'柔らかな鐘', release:'手放す', photo:'写真',
+    mapTitle:'どこで座ろう', peopleTitle:'いまここにいる人', roomsTitle:'静かな部屋', settingsTitle:'設定',
+    ambient:'環境音 · 風と鳥', rain:'雨音', effects:'効果音', chimeSw:'時報の鐘（オフ）', language:'言語',
+    soundNote:'かすかな風の音と遠くの鳥の声が自動的に流れます。完全な静けさがほしい場合は環境音を0にしてください。雨音と効果音は別々に調整できます。',
+    sendRelease:'手放す', writeRelease:'心にあることを書いて、ゆっくり消えていきましょう…',
+    lampPickTitle:'灯りの色を選ぶ', releaseOr:'または言葉をひとつ選んで、ここにいる全員が見える札を残せます', lampNames:['杏','朱','黄','青梅','空','蓮','桜','緑青','藤紫','月白','桑','苔'],
+    wishPhrases:['これも過ぎ去る','まず深呼吸','明日はまた明日','これで十分','ゆっくりでいい','大丈夫','温かいものを食べよう','早く寝よう'],
+    enter:'庭園に入る', entered:'塔影坪 → 円殿 → 座布団 · 地図で道を選ぶこともできます',
+    visitBack:function(n){return 'ここへ来るのは '+n+' 回目です'},
+    milestone7:'7回目。ここはもうあなたを覚えています',
+    milestone30:'30回目。ずっといてくれてありがとう',
+    milestone100:'100回目。ここにあなたの灯りが残っています',
+    termNotice:function(n){return '今日は '+n},
+    stayedFor:function(n){return 'いま '+n+' 分、静かにしていました'},
+    shareLine:function(n){return 'いま '+n+' 人が静かに座っています'},
+    paintTitle:'この絵に一筆加える', paintDone:'一筆加えました', paintUsed:'今回は描きました。次の絵でまたどうぞ',
+    sourceNote:'南寧の景勝地の山々と寺院建築から着想を得たバーチャル文化空間です。景勝地や寺院とは関係ありません。',
+    disciples:{tangseng:'三蔵法師',wukong:'孫悟空',bajie:'猪八戒',shaseng:'沙悟浄'}, horse:'白龍馬',
+    supportTitle:'Stillroom を支援する', supportFree:'すべての機能はずっと無料です。有料の壁はありません。',
+    wechatTip:'WeChat の内蔵ブラウザでは Alipay がブロックされます。「⋯」をタップして「ブラウザで開く」を選べば、支援が届きます。',
+    teaTitle:'お茶をおごる', teaBtn:'¥6 · お茶', teaNoteUn:'ちょっとした感謝の気持ちです。買い切りで、支払うと名札の横にお茶（🍵）がつきます。', teaNoteOk:'お茶をありがとう 🍵 お茶が灯りました。', teaCheck:'支払いました。確認する', teaScan:'パソコンでは支払えません。スマホの Alipay でこのコードを読み取ってください', teaOpen:'Alipay を開いています…', teaPending:'確認中…', teaFail:'確認できませんでした。あとでもう一度お試しください。',
+    supportText:'Stillroom は誰でも無料で使えます。静かなひとときをもらえたなら、温かいお茶を一杯おごって、サーバー代の足しにしてください。',
+    viaAfdian:'Afdian で支援', viaPaypal:'PayPal で支援',
+    viaWatcha:'Guancha で支援', viaOther:'支援ページを開く',
+    outfitTitle:'名前を変える', outfitLabel:'名前', toolsTitle:'木魚・数珠・シンギングボウル',
+    statsLink:'訪問カレンダー',
+    codeBad:'コードが正しくありません', renamePh:'あなたの名前（1〜12文字）', renameBtn:'名前を変える', renameOk:'名前を更新しました',
+    outfitNote:'この部屋で呼ばれたい名前を選びましょう。',
+    hint:'地面をタップして歩く · ドラッグして見回す',
+    hint2:'堂内の座布団を選んで、好きなだけ座っていてください。',
+    report:'通報が必要な場合はこちらへ ', otherTab:'この静かな部屋はすでに別のタブで開いています',
+    tourTx:'地面をタップして歩いてみましょう。塔影坪から円殿まで、気に入った場所に座れます。', tourX:'わかった',
+    guideLine:'はじめてですか？ <a href="/guide?lang=ja">ガイド</a>',
+    introGuide:'座り方ガイド', guideAnchor:'ja', copyRoom:'部屋のリンクをコピー',
+    hallFull:'部屋が満員です。少し待ってからもう一度お試しください', dropped:'接続が切れました。戻ってきています…',
+    lampTo:function(n){return n+' さんがあなたに灯りを残しました'}, lampNone:'あなたは灯りを残しました', wishNone:'あなたは小さな札を残しました',
+    notice:'ここでは何も話さなくていいし、何もしなくていい。',pathBlocked:'道がふさがっています。別の場所を選んでください。',walkingTo:function(n){return n+' へ向かっています…'},
+    dayParts:{dawn:'明け方',day:'昼',dusk:'夕方',night:'夜'},
+    seasons:{spring:'春 · 花びら',summer:'夏 · 木陰',autumn:'秋 · 落ち葉',winter:'冬 · 雪'},
+    seasonTag:function(a,s){return a+' · '+s},
+    saved:'写真を保存しました', copied:'名前をコピーしました', classic:'軽量な 2D 版を開く',
+    share:'共有', shareCopied:'リンクをコピーしました。友達に送ってください。',
+    lantern:'灯籠流し', meditate:'瞑想', more:'その他', medsetTitle:'瞑想の言葉を選ぶ',
+    aiGen:'AI に書かせる', aiMoodPh:'いまの気分（任意）', aiLoading:'AI が書いています…', aiFail:'AI が少し途切れました。内蔵の言葉を使います。',
+    brIn:'吸', brHold:'止', brOut:'呼', bSec:'秒', bTimes:function(n){return n+' 回'},
+    pPhase:{in:'吸う',hold:'止める',out:'吐く'},
+    pNames:['ボックス 4·4·4·4','穏やか 4·2·6','安らか 6·6','眠り 4·7·8'],
+    bDone:'四回終わりました。鐘が鳴ります。ゆっくり戻ってきてください',
+    medLines:['聞いて、葉を渡る風','吸って、ゆっくり','吐いて、肩の力を抜いて','この瞬間、ただ座っている'],
+    wallMile:function(n){return '壁に '+n+' 筆目が加わりました'},
+    signBy:'今日のおみくじ', greetTo:function(n){return n+' さんに合掌しました'}, greetBack:'お坊さんが合掌して返してくれました',
+    sealLabel:'巡った印', sealGot:function(a,n,t){return a+' の印 · '+n+' / '+t}, sealFull:'六か所すべてを巡りました。この小さな庭はもうあなたを知っています',
+    roomNames:{lotus:'朝の光',pine:'林の中',cloud:'水辺'},
+    empty:'まだ誰もいません。しばらく座っていましょう', noRoom:'今は部屋がありません'
   }
 };
 function pickLang(){
@@ -712,7 +935,7 @@ function areaName(a){ return a[lang]||a.zh; }
 function areaDesc(a){ return a.desc[lang]||a.desc.zh; }
 function localName(n){
   if(!n)return '';
-  if(lang==='en')return n;
+  if(lang!=='zh'&&lang!=='ko')return n;
   var p=n.split(' '), out='';
   if(!p[1])return n;
   if(lang==='zh'){
@@ -730,9 +953,9 @@ function syncLangUrl(){
 }
 function applyLang(){
   var d=L();
-  var SITE={zh:'方寸之间',en:'Stillroom',ko:'고요한 방'};
-  var LOC={zh:'zh_CN',en:'en_US',ko:'ko_KR'};
-  var ht=lang==='zh'?'zh-CN':(lang==='ko'?'ko':'en');
+  var SITE={zh:'方寸之间',en:'Stillroom',ko:'고요한 방',vi:'Stillroom',th:'Stillroom',ja:'Stillroom'};
+  var LOC={zh:'zh_CN',en:'en_US',ko:'ko_KR',vi:'vi_VN',th:'th_TH',ja:'ja_JP'};
+  var ht=({zh:'zh-CN',ko:'ko',vi:'vi',th:'th',ja:'ja'})[lang]||'en';
   document.documentElement.lang = ht;
   document.title=d.title;
   var md=document.querySelector('meta[name=description]'); if(md)md.content=d.desc;
@@ -796,6 +1019,10 @@ function applyLang(){
   document.getElementById('outfit-note').textContent=d.outfitNote;
   document.getElementById('btn-outfit-close').textContent=d.close;
   document.getElementById('btn-outfit').textContent=d.outfitTitle;
+  // 设置面板里「改名」按钮旁的标签、引导提示的关闭按钮和法器嵌入框架的标题，原先在非中文界面里一直是中文。
+  document.getElementById('label-outfit').textContent=d.outfitLabel;
+  document.getElementById('tour-tip-x').setAttribute('aria-label',d.close);
+  document.querySelector('#practice-dialog iframe').setAttribute('title',d.toolsTitle);
   document.getElementById('label-stats').textContent=d.statsLink.split('查看')[0].split('View')[0]||d.statsLink;
   document.getElementById('label-seals').textContent=d.sealLabel;
   document.getElementById('link-stats').textContent=d.statsLink;
@@ -812,13 +1039,13 @@ function applyLang(){
   document.getElementById('btn-enter').textContent=d.enter;
   document.getElementById('intro-title').textContent=d.title.split(' · ')[0];
   document.getElementById('intro-desc').textContent=d.desc;
-  var tools={zh:{wood:'木鱼',beads:'盘手串',bowl:'颂钵'},en:{wood:'Wooden fish',beads:'Beads',bowl:'Singing bowl'},ko:{wood:'목탁',beads:'염주',bowl:'싱잉볼'}}[lang];
+  var tools={zh:{wood:'木鱼',beads:'盘手串',bowl:'颂钵'},en:{wood:'Wooden fish',beads:'Beads',bowl:'Singing bowl'},ko:{wood:'목탁',beads:'염주',bowl:'싱잉볼'},vi:{wood:'Mộc ngư',beads:'Tràng hạt',bowl:'Bát cộng hưởng'},th:{wood:'ปลาไม้',beads:'ลูกประคำ',bowl:'ชามสิงกิ้งโบวล์'},ja:{wood:'木魚',beads:'数珠',bowl:'シンギングボウル'}}[lang];
   document.querySelectorAll('#scene-tools .tool-pick').forEach(function(tool){
     var mode=tool.dataset.tool;
     tool.textContent=tools[mode];
     if(tool.tagName==='A')tool.href='/muyu?'+(mode==='wood'?'':'mode='+mode+'&')+'lang='+lang;
   });
-  var guide=document.getElementById('intro-guide');guide.textContent=d.introGuide;guide.href='/guide#'+d.guideAnchor;
+  var guide=document.getElementById('intro-guide');guide.textContent=d.introGuide;guide.href='/guide?lang='+lang;
   document.getElementById('intro-sub').textContent=d.entered;
   document.getElementById('hint').textContent=d.hint;
   document.getElementById('report-line').textContent=d.report+CONTACT;
@@ -839,7 +1066,8 @@ function applyLang(){
     b.textContent=pn[i]+' '+pp;
   });
   brSyncSliders();
-  if(breathOpen)brUpdateUI();
+  // 呼吸面板的阶段提示和计数原先只在面板打开时才换成当前语言，关闭状态下页面里留着中文的初始文字。
+  brUpdateUI();
   for(var id in avatars) refreshLabel(avatars[id]);
   residents.forEach(function(g){refreshLabel(g);});
   if(horse&&horse.userData.label){
@@ -4559,14 +4787,15 @@ scene.updateMatrixWorld(true);
   function updateSealsUI(){
     var line=document.getElementById('seals-line');if(line)line.textContent=seals.length+' / '+AREAS.length;
   }
-  /* 节气台词：唐僧师徒与白龙马驻在各自的景点，进区时说一句话 */
+  /* 节气台词：唐僧师徒与白龙马驻在各自的景点，进区时说一句话
+     （越南语、泰语、日语三列由 AI 翻译，2026-11-26，尚未经母语审校） */
   var AREA_GUEST={
-    courtyard:{who:'tangseng',zh:'贫僧先到了。塔影坪的风，替你开了半扇山门。',en:'I arrived first. The wind on the lawn has opened half the gate for you.',ko:'제가 먼저 왔어요. 마당의 바람이 벌써 산문을 반쯤 열어두었어요.'},
-    hall:{who:'shaseng',zh:'垫子都摆好了。累了就坐，没人催你。',en:'The mats are ready. Sit when tired; no one will rush you.',ko:'방석을 모두 펼쳐 두었어요. 지치면 앉으세요. 아무도 재촉하지 않아요.'},
-    bamboo:{who:'wukong',zh:'别说话。听，风穿过叶子，像俺老孙走路的声音。',en:'Hush. Hear the wind through the leaves — like my old monkey steps.',ko:'조용히요. 바람이 잎 사이를 지나는 소리, 우리 손오공의 걸음소리 같지 않아요?'},
-    stream:{who:'tangseng',zh:'放一盏灯吧。灯到了对岸，心愿就交给它了。',en:'Set a lantern afloat. When it reaches the far bank, your wish is safe with it.',ko:'등을 하나 띄워 보세요. 건너편에 닿으면 마음은 그 등에 맡기는 거예요.'},
-    terrace:{who:'horse',zh:'师父说，到了望江台，要记得回头看看来的路。',en:'The Master says: at the lookout, look back at the road you came.',ko:'스님 말씀은, 전망대에 오르면 걸어온 길을 돌아보아야 한답니다.'},
-    tea:{who:'bajie',zh:'茶棚的茶正热。师父慢用——吃饱了，才坐得住。',en:'The tea is hot. Master, eat slowly — only a full belly can sit still.',ko:'찻집의 차가 따뜻해요. 스님 천천히 드세요. 배를 채워야 오래 앉아 있지요.'}
+    courtyard:{who:'tangseng',zh:'贫僧先到了。塔影坪的风，替你开了半扇山门。',en:'I arrived first. The wind on the lawn has opened half the gate for you.',ko:'제가 먼저 왔어요. 마당의 바람이 벌써 산문을 반쯤 열어두었어요.',vi:'Bần tăng đã đến trước. Gió ở Sân tháp đã mở giúp bạn nửa cánh cổng.',th:'อาตมามาถึงก่อนแล้ว ลมที่ลานเจดีย์เปิดประตูวัดให้ท่านค้างไว้ครึ่งบาน',ja:'貧僧が先に参りました。塔影坪の風が、山門を半分だけ開けておきましたよ。'},
+    hall:{who:'shaseng',zh:'垫子都摆好了。累了就坐，没人催你。',en:'The mats are ready. Sit when tired; no one will rush you.',ko:'방석을 모두 펼쳐 두었어요. 지치면 앉으세요. 아무도 재촉하지 않아요.',vi:'Đệm đã xếp xong cả. Mệt thì cứ ngồi, không ai thúc bạn đâu.',th:'เบาะจัดเรียบร้อยแล้ว เหนื่อยเมื่อไรก็นั่งได้เลย ไม่มีใครเร่งคุณ',ja:'座布団はみんな並べてあります。疲れたら座ってください。誰も急かしませんよ。'},
+    bamboo:{who:'wukong',zh:'别说话。听，风穿过叶子，像俺老孙走路的声音。',en:'Hush. Hear the wind through the leaves: like my old monkey steps.',ko:'조용히요. 바람이 잎 사이를 지나는 소리, 우리 손오공의 걸음소리 같지 않아요?',vi:'Đừng nói gì. Nghe này, gió luồn qua lá, như tiếng bước chân của Lão Tôn đây.',th:'เงียบไว้ก่อน ฟังสิ ลมผ่านใบไม้นั่น เหมือนเสียงฝีเท้าของซุนหงอคงเรานั่นไง',ja:'しっ。聞いてくれ、葉を渡る風は、俺さまの足音にそっくりだ。'},
+    stream:{who:'tangseng',zh:'放一盏灯吧。灯到了对岸，心愿就交给它了。',en:'Set a lantern afloat. When it reaches the far bank, your wish is safe with it.',ko:'등을 하나 띄워 보세요. 건너편에 닿으면 마음은 그 등에 맡기는 거예요.',vi:'Thả một hoa đăng nhé. Khi đèn đến bờ bên kia, tâm nguyện đã được trao cho nó rồi.',th:'ปล่อยโคมหนึ่งดวงเถอะ เมื่อโคมถึงฝั่งตรงข้าม ความปรารถนาก็ฝากไว้กับมัน',ja:'灯籠をひとつ流しましょう。向こう岸に着けば、願いはもう灯籠に託されたのです。'},
+    terrace:{who:'horse',zh:'师父说，到了望江台，要记得回头看看来的路。',en:'The Master says: at the lookout, look back at the road you came.',ko:'스님 말씀은, 전망대에 오르면 걸어온 길을 돌아보아야 한답니다.',vi:'Sư phụ nói, lên Đài ngắm sông rồi, nhớ ngoảnh lại nhìn con đường đã đi.',th:'ท่านอาจารย์ว่า พอขึ้นจุดชมแม่น้ำแล้ว อย่าลืมหันกลับไปมองเส้นทางที่เดินมา',ja:'お師匠さまがおっしゃっていた。望江台に着いたら、来た道を振り返るのだと。'},
+    tea:{who:'bajie',zh:'茶棚的茶正热。师父慢用，吃饱了，才坐得住。',en:'The tea is hot. Master, eat slowly; only a full belly can sit still.',ko:'찻집의 차가 따뜻해요. 스님 천천히 드세요. 배를 채워야 오래 앉아 있지요.',vi:'Trà ở Chòi trà đang nóng đây. Sư phụ từ từ dùng ạ, no bụng rồi mới ngồi yên được.',th:'ชาที่ศาลาน้ำชายังร้อน ๆ อยู่เลย ท่านอาจารย์ทานช้า ๆ ก่อน เพราะอิ่มแล้วถึงจะนั่งนิ่งได้',ja:'茶棚のお茶はまだ熱い。お師匠さま、ゆっくり召し上がれ。腹が満ちてこそ、座っていられるのだ。'}
   };
   function guestLineText(a){
     var g=AREA_GUEST[a.id];if(!g)return '';

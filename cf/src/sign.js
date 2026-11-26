@@ -17,7 +17,9 @@ export async function apiSign(req, env) {
   try {
     const b = await req.json();
     mood = String(b.mood || '').slice(0, 60).replace(/[<>"']/g, '').trim();
-    lang = ['zh', 'en', 'ko'].includes(b.lang) ? b.lang : 'zh';
+    // 没带语言的旧请求按中文；带了本接口不会写的语言（越南语、泰语、日语等）时改用英文，
+    // 否则下面两段提示词会落空、报错，或者给非中文用户返回中文。
+    lang = ['zh', 'en', 'ko'].includes(b.lang) ? b.lang : (b.lang ? 'en' : 'zh');
   } catch (e) {}
   const feel = {
     zh: mood ? '使用者此刻的心情：' + mood + '。' : '',
