@@ -3296,6 +3296,8 @@ var AREA_AUDIO={
   tea:{f:520,g:.032,d:[104,156.8]}
 };
 var lastAudioZone=null;
+/* 低频风声相对各区给定增益的比例。鸟鸣是主角，风声只做若有若无的底。 */
+var WIND_LEVEL=.3;
 var FIELD_MIX={
   courtyard:[.26,.05], hall:[.04,0], bamboo:[.42,.02],
   stream:[.09,.50], terrace:[.19,0], tea:[.15,.07]
@@ -3326,7 +3328,9 @@ function applyAreaAudio(){
   try{
     audioRefs.bp.frequency.setTargetAtTime(aa.f,t,.8);
     var field=audioRefs.field;
-    audioRefs.ag.gain.setTargetAtTime(field&&field.some(Boolean)?aa.g*.42:aa.g,t,.8);
+    /* 低频风声只是垫底：各区给的风声增益统一乘 WIND_LEVEL，且从进场第一秒就是这个电平。
+       原先鸟鸣文件加载完成前按满幅播、加载后才压低，一进场会先涌上来一阵。 */
+    audioRefs.ag.gain.setTargetAtTime(aa.g*WIND_LEVEL,t,.8);
     if(field)field.forEach(function(level,index){
       level.gain.setTargetAtTime(FIELD_MIX[zone][index],t,.8);
     });
@@ -3362,16 +3366,20 @@ function initAudio(){
     src.connect(bp);bp.connect(audioRefs.ag);audioRefs.ag.connect(audioGains.ambient);
     audioRefs.bp=bp;
     var lfo=audio.createOscillator();lfo.type='sine';lfo.frequency.value=.07;
-    var lfoG=audio.createGain();lfoG.gain.value=.015;
+    var lfoG=audio.createGain();lfoG.gain.value=.005;
     lfo.connect(lfoG);lfoG.connect(audioRefs.ag.gain);lfo.start();
-    /* 风穿树叶：噪声走高通(S~2.4kHz)得到“沙沙”质感，0.13–0.25Hz 慢摆幅度，混入 ambient 声景 */
+    /* 风穿树叶：噪声过带通（中心 3.8kHz）得到“沙沙”质感，0.13–0.25Hz 慢摆幅度。
+       电平压在鸟鸣之下约 18dB（离线渲染实测），阵风起伏随之收小。原先用 2.4kHz 高通、增益 .05：实测那层连续噪声
+       平均比鸟鸣录音还响 3dB，且大半能量堆在 8kHz 以上，是用户反馈「风声太吵」的主因；低频风声反而
+       比它轻 19dB。压之前先量，别凭增益数字猜哪一层吵。 */
     try{
       var ls=audio.createBufferSource();ls.buffer=buf;ls.loop=true;
-      var hp=audio.createBiquadFilter();hp.type='highpass';hp.frequency.value=2400;
-      var leafG=audio.createGain();leafG.gain.value=.05;
-      ls.connect(hp);hp.connect(leafG);leafG.connect(audioGains.ambient);ls.start();
+      var hp=audio.createBiquadFilter();hp.type='bandpass';hp.frequency.value=3800;hp.Q.value=.8;
+      var hp2=audio.createBiquadFilter();hp2.type='lowpass';hp2.frequency.value=7000;   // 带通的上裙边仍会漏进 8kHz 以上，再削一道
+      var leafG=audio.createGain();leafG.gain.value=.0095;
+      ls.connect(hp);hp.connect(hp2);hp2.connect(leafG);leafG.connect(audioGains.ambient);ls.start();
       var lfo2=audio.createOscillator();lfo2.type='sine';lfo2.frequency.value=.13+Math.random()*.12;
-      var lfo2G=audio.createGain();lfo2G.gain.value=.022;
+      var lfo2G=audio.createGain();lfo2G.gain.value=.004;
       lfo2.connect(lfo2G);lfo2G.connect(leafG.gain);lfo2.start();
     }catch(e){}
     /* 程序混响：指数衰减噪声 IR（2.2s stereo），声景空间感的来源（殿内湿量更大，applyAreaAudio 内调整） */
