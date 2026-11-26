@@ -4,6 +4,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
+const { randomInt } = require('node:crypto');
 const WebSocket = require('ws');
 let movementNav;
 
@@ -52,7 +53,21 @@ const wall = new Uint8Array(WALL_W * WALL_H);
 // ── Optional merit persistence (PERSIST=1, default off) ────────
 const PERSIST = process.env.PERSIST === '1';
 const DATA_DIR = path.join(__dirname, 'data');
-const MERIT_FILE = path.join(DATA_DIR, 'merit.json');
+const DATA_ROOT = path.resolve(DATA_DIR);
+// 数据目录里的文件只通过这里取路径：解析后的路径必须仍在数据目录内，否则拒绝使用。
+function dataFile(name) {
+  const file = path.resolve(DATA_ROOT, name);
+  if (path.dirname(file) !== DATA_ROOT) throw new Error('refusing to use a path outside the data directory');
+  return file;
+}
+const MERIT_FILE = dataFile('merit.json');
+const PUBLIC_ROOT = path.resolve(__dirname, 'public');
+// public 目录里的路径同样只通过这里取：解析后必须仍在 public 目录内，否则拒绝使用。
+function publicDir(relative) {
+  const dir = path.resolve(PUBLIC_ROOT, relative);
+  if (!dir.startsWith(PUBLIC_ROOT + path.sep)) throw new Error('refusing to use a path outside the public directory');
+  return dir;
+}
 // Visit calendar state must be declared before the PERSIST restore block reads it (TDZ)
 let visitsToday = { date: '', h: Array(24).fill(0), total: 0 };
 let visitsArchive = [];
@@ -63,11 +78,11 @@ if (PERSIST) {
     console.log('merit restored from ' + MERIT_FILE);
   } catch (e) { /* first run or unreadable: start from 0 */ }
   try {
-    const l = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'lamps.json'), 'utf8'));
+    const l = JSON.parse(fs.readFileSync(dataFile('lamps.json'), 'utf8'));
     if (Array.isArray(l)) lampLog = l.filter(x => x && Number.isInteger(x.t) && Number.isInteger(x.c) && x.t > Date.now() - LAMP_TTL).slice(-LAMP_MAX);
   } catch (e) { }
   try {
-    const w = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'wall.json'), 'utf8'));
+    const w = JSON.parse(fs.readFileSync(dataFile('wall.json'), 'utf8'));
     if (w && Array.isArray(w.cells) && w.cells.length === WALL_W * WALL_H) {
       for (let i = 0; i < w.cells.length; i++) {
         if (Number.isInteger(w.cells[i]) && w.cells[i] >= 0 && w.cells[i] < WALL_COLORS) wall[i] = w.cells[i];
@@ -75,7 +90,7 @@ if (PERSIST) {
     }
   } catch (e) { }
   try {
-    const vv = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'visits.json'), 'utf8'));
+    const vv = JSON.parse(fs.readFileSync(dataFile('visits.json'), 'utf8'));
     if (vv && vv.date) {
       if (Array.isArray(vv.archive)) visitsArchive = vv.archive;
       delete vv.archive;
@@ -149,6 +164,23 @@ function writeJson(file, data) {
   fs.writeFileSync(tmp, JSON.stringify(data));
   fs.renameSync(tmp, file);
 }
+// 走 JSON 的接口响应统一从这里发出：写明 JSON 类型和字符集，禁止浏览器嗅探，
+// 并把 < > & 转成等价的 \u003c 写法，即使响应被当成 HTML 解析也不会执行脚本（解析成 JSON 后内容不变）。
+// 没有正文时（例如 204）只发状态码和响应头。
+function sendJson(res, status, body, cacheControl) {
+  const headers = { 'Content-Type': 'application/json; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': cacheControl || 'no-store' };
+  res.writeHead(status, headers);
+  if (body === undefined) { res.end(); return; }
+  res.end(JSON.stringify(body).replace(/[<>&\u2028\u2029]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')));
+}
+// 落盘的到访统计只包含这几个字段，并写成明确的类型。
+function persistedVisits() {
+  const t = visitsToday;
+  return {
+    date: String(t.date), h: Array.from(t.h, n => Number(n) || 0), total: Number(t.total) || 0,
+    u: Object.assign({}, t.u), shareTracked: t.shareTracked === true, archive: visitsArchive
+  };
+}
 function saveMerit() {
   if (!PERSIST) return;
   try {
@@ -157,9 +189,9 @@ function saveMerit() {
     ROOMS.forEach(r => { d[r.id] = state[r.id].merit; });
     writeJson(MERIT_FILE, d);
     pruneLamps();
-    writeJson(path.join(DATA_DIR, 'lamps.json'), lampLog);
-    writeJson(path.join(DATA_DIR, 'wall.json'), { cells: Array.from(wall) });
-    writeJson(path.join(DATA_DIR, 'visits.json'), { date: visitsToday.date, h: visitsToday.h, total: visitsToday.total, u: visitsToday.u, shareTracked: visitsToday.shareTracked, archive: visitsArchive });
+    writeJson(dataFile('lamps.json'), lampLog);
+    writeJson(dataFile('wall.json'), { cells: Array.from(wall) });
+    writeJson(dataFile('visits.json'), persistedVisits());
   } catch (e) { /* best effort */ }
 }
 setInterval(saveMerit, 60000).unref();
@@ -406,25 +438,24 @@ try {
 }
 /* ── GLB 管线静态路由表：启动时扫描白名单目录，请求路径只做精确查表（不拼文件路径，物理消除路径穿越）── */
 var GLB_STATIC = {};
-(function scanGlbStatic() {
-  var roots = [
-    ['/vendor/loaders', path.join(__dirname, 'public', 'vendor', 'loaders')],
-    ['/assets/models', path.join(__dirname, 'public', 'assets', 'models')],
-    ['/assets/audio', path.join(__dirname, 'public', 'assets', 'audio')]
-  ];
-  roots.forEach(function (r) {
-    var walk = function (dir, prefix) {
-      var list;
-      try { list = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return; }
-      list.forEach(function (ent) {
-        if(ent.name.startsWith('.') || (prefix==='/assets/models' && (ent.name==='preview'||/^old-.*\.glb$/.test(ent.name)))) return;
-        var full = path.join(dir, ent.name);
-        if (ent.isDirectory()) walk(full, prefix + '/' + ent.name);
-        else GLB_STATIC[prefix + '/' + ent.name.split(path.sep).join('/')] = full;
-      });
-    };
-    walk(r[1], r[0]);
+// 列出可以按精确路径提供的静态文件。只接收 public 以内的相对目录名：读目录之前先在这里核对
+// 解析出的路径仍在 public 目录内；文件名只允许字母、数字、点、下划线和连字符，所以不可能借助 .. 或分隔符走到目录之外。
+function listStaticFiles(relativeDir, urlPrefix) {
+  var dir = path.resolve(PUBLIC_ROOT, relativeDir), list;
+  if (!dir.startsWith(PUBLIC_ROOT + path.sep)) return;
+  try { list = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return; }
+  list.forEach(function (ent) {
+    if (ent.name.startsWith('.') || !/^[A-Za-z0-9._-]+$/.test(ent.name)) return;
+    if (urlPrefix === '/assets/models' && (ent.name === 'preview' || /^old-.*\.glb$/.test(ent.name))) return;
+    var relative = relativeDir + '/' + ent.name;
+    if (ent.isDirectory()) listStaticFiles(relative, urlPrefix + '/' + ent.name);
+    else GLB_STATIC[urlPrefix + '/' + ent.name] = publicDir(relative);
   });
+}
+(function scanGlbStatic() {
+  listStaticFiles('vendor/loaders', '/vendor/loaders');
+  listStaticFiles('assets/models', '/assets/models');
+  listStaticFiles('assets/audio', '/assets/audio');
   console.log('GLB static routes: ' + Object.keys(GLB_STATIC).length);
 })();
 const HOME_CLASSIC = process.env.HOME_PAGE === 'classic';
@@ -664,9 +695,9 @@ function genName(instance) {
   for (const v of Object.values(instance)) used.add(v.name);
   let name;
   do {
-    const w1 = NAME_FIRST[Math.floor(Math.random() * NAME_FIRST.length)];
-    const w2 = NAME_SECOND[Math.floor(Math.random() * NAME_SECOND.length)];
-    const d = String(Math.floor(Math.random() * 100)).padStart(2, '0');
+    const w1 = NAME_FIRST[randomInt(NAME_FIRST.length)];
+    const w2 = NAME_SECOND[randomInt(NAME_SECOND.length)];
+    const d = String(randomInt(100)).padStart(2, '0');
     name = w1 + ' ' + w2 + ' ' + d;
   } while (used.has(name));
   return name;
@@ -678,7 +709,7 @@ function createVisitor(instance) {
   return {
     id: 'v' + visitorCounter,
     name: genName(instance),
-    color: COLORS[Math.floor(Math.random() * COLORS.length)],
+    color: COLORS[randomInt(COLORS.length)],
     x: spot.x / 21 + .5,
     y: (spot.z - 1) / 32 + .5,
     wx: spot.x,
@@ -772,6 +803,17 @@ function countMerit(v, rs, roomId) {
 
 // ── HTTP server ────────────────────────────────────────────────
 let practiceDb;
+// /api/practice 的处理过程单独放在这里（与 DO 版共用同一个统计模块），路由里只负责把结果发出去。
+async function practiceResponse(req, u) {
+  if (!practiceDb) {
+    const { DatabaseSync } = require('node:sqlite');
+    if (PERSIST) fs.mkdirSync(DATA_DIR, { recursive: true });
+    practiceDb = new DatabaseSync(PERSIST ? dataFile('practice.sqlite') : ':memory:');
+  }
+  const { practiceApi } = await import('./cf/src/practice-metrics.mjs');
+  const run = (sql, ...args) => practiceDb.prepare(sql).all(...args);
+  return practiceApi(run, req.method, req.headers['x-practice-device'], req.headers['x-practice-event'], new Date(), u.searchParams.get('date'));
+}
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://localhost');
 
@@ -944,16 +986,8 @@ const server = http.createServer(async (req, res) => {
     res.end(JSON.stringify({ count: lampLog.length, recent: lampLog.slice(-24).map(l => l.c) }));
   } else if (u.pathname === '/api/practice') {
     try {
-      if (!practiceDb) {
-        const {DatabaseSync}=require('node:sqlite');
-        if (PERSIST) fs.mkdirSync(DATA_DIR,{recursive:true});
-        practiceDb=new DatabaseSync(PERSIST?path.join(DATA_DIR,'practice.sqlite'):':memory:');
-      }
-      const {practiceApi}=await import('./cf/src/practice-metrics.mjs');
-      const run=(sql,...args)=>practiceDb.prepare(sql).all(...args);
-      const result=practiceApi(run,req.method,req.headers['x-practice-device'],req.headers['x-practice-event'],new Date(),u.searchParams.get('date'));
-      res.writeHead(result.status,{'Content-Type':'application/json','Cache-Control':'no-store'});
-      res.end(result.body?JSON.stringify(result.body):undefined);
+      const outcome = await practiceResponse(req, u);
+      sendJson(res, outcome.status, outcome.body);
     } catch { res.writeHead(503); res.end(); }
   } else if (u.pathname === '/api/visits' && req.method === 'GET') {
     res.writeHead(200, {
@@ -978,11 +1012,7 @@ const server = http.createServer(async (req, res) => {
       instances.sort((a, b) => a.inst - b.inst);
       return { id: r.id, name: r.name, cap: CAP, instances };
     });
-    res.writeHead(200, {
-      'Content-Type': 'application/json',
-      'Cache-Control': 'no-store'
-    });
-    res.end(JSON.stringify(result));
+    sendJson(res, 200, result);
   } else if (/^\/[A-Za-z0-9._-]+\.(txt|html)$/.test(u.pathname) && req.method === 'GET') {
     // 站长验证物 / IndexNow key：根目录 200 直出，绝不 307 规范化。
     // 百度文件验证（baidu_verify_codeva-XXX.html，32 位哈希、无行尾换行）与
