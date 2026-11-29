@@ -55,6 +55,7 @@ canvas{display:block;position:fixed;top:0;left:0}
 <button class="btn" id="btn-bell" data-page-node-id="SqygBB2qyR4llURnaABUuD">敲钟</button>
 <button class="btn" id="btn-release" data-page-node-id="CMyK6akqtOPBCD6W4Q2P1N">放下</button>
 <button class="btn" id="btn-photo" data-page-node-id="6glpBCid1PdP2sOBSIWfYz">留影</button>
+<a class="btn" id="btn-stillroom" href="/still-room" style="text-decoration:none">静室指南</a>
 <button class="btn" id="btn-donate" style="display:none" data-page-node-id="KfgjNBRv8OrV5eGlF4tfO1">供养</button>
 <span id="merit-count" data-page-node-id="ThsQq5cIr0WTPFGB6IljMR">功德：0</span>
 </div>
@@ -68,11 +69,20 @@ canvas{display:block;position:fixed;top:0;left:0}
 // ===CONFIG===
 var BEADS=108,BELL_TIMES=['05:00','18:00'],BELL_STRIKES=33,IDLE_MIN=5;
 var DONATE_URL="__DONATE_URL__",CONTACT="__CONTACT_EMAIL__";
+// ===ANALYTICS===
+// Plausible 自定义事件：脚本仍由 server.js 按 ANALYTICS_DOMAIN 在 </head> 前注入，置空即整站关闭。
+// 这里只放官方排队 stub：脚本未加载时先入队、脚本加载后由它消费上报；统计关闭时仅入队，不发请求。
+function track(name,props){
+try{
+window.plausible=window.plausible||function(){(window.plausible.q=window.plausible.q||[]).push(arguments)};
+window.plausible(name,props?{props:props}:undefined);
+}catch(e){}
+}
 // ===I18N===
 var LANGS={
-en:{title:'Online Temple',desc:'A calm live multiplayer temple',greet:'Greet',bow:'Bow',standUp:'Stand Up',beads:'Beads',incense:'Incense',bell:'Bell',release:'Release',photo:'Photo',merit:'Merit',meritFmt:'Merit: {n}',people:'People',servers:'Halls',settings:'Settings',online:'Online',hall:'Hall',hallFmt:'Hall {n}',reportAbuse:'Report abuse: '+CONTACT,hallFull:'The hall is full. Please try another hall.',otherTab:'The temple is open in another tab.',ambient:'Ambient',chanting:'Chanting',effects:'Effects',bellSw:'Bell',back:'Back',nameSep:' ',sharedFlame:'shared a flame with you',writeRelease:'Write and release...',send:'Send',donate:'Offerings',close:'Close',you:'(you)',language:'Language',rooms:{lotus:'Lotus Hall',pine:'Pine Hall',cloud:'Cloud Hall'}},
-ko:{title:'온라인 사찰',desc:'고요히 함께 머무는 실시간 사찰',greet:'인사하기',bow:'절하기',standUp:'일어서기',beads:'염주',incense:'향 올리기',bell:'종 치기',release:'놓아보내기',photo:'사진 남기기',merit:'공덕',meritFmt:'공덕 {n}',people:'함께 있는 이들',servers:'법당',settings:'설정',online:'접속',hall:'법당',hallFmt:'제{n} 법당',reportAbuse:'부적절한 행동은 '+CONTACT+' 로 신고해 주세요',hallFull:'법당이 가득 찼습니다. 잠시 후 다시 오시거나 다른 법당으로 가 주세요.',otherTab:'사찰이 다른 탭에서 열려 있습니다. 그 탭으로 돌아가 주세요.',ambient:'환경음',chanting:'염불',effects:'효과음',bellSw:'종소리',back:'돌아가기',nameSep:'',sharedFlame:'님이 향을 나누어 주셨습니다',writeRelease:'마음을 적고 놓아보내기…',send:'놓아보내기',donate:'공양',close:'닫기',you:'(나)',language:'언어',rooms:{lotus:'연화전',pine:'송풍전',cloud:'운수전'}},
-zh:{title:'线上寺庙',desc:'一处可以静静同坐的线上殿堂',greet:'问候',bow:'鞠躬',standUp:'起身',beads:'盘手串',incense:'上香',bell:'敲钟',release:'放下',photo:'留影',merit:'功德',meritFmt:'功德：{n}',people:'在场',servers:'殿堂',settings:'设置',online:'在线',hall:'殿',hallFmt:'第 {n} 殿',reportAbuse:'如遇不当行为，请邮件举报：'+CONTACT,hallFull:'本殿已满，请稍后再来，或换一座殿。',otherTab:'寺庙已在另一个标签页打开，请回到那个标签页。',ambient:'环境音',chanting:'诵经',effects:'音效',bellSw:'钟声',back:'返回',nameSep:' ',sharedFlame:'为你添了一炷香',writeRelease:'写下心事，让它慢慢散去…',send:'散去',donate:'供养',close:'关闭',you:'（我）',language:'界面语言',rooms:{lotus:'莲华殿',pine:'松风殿',cloud:'云水殿'}}
+en:{title:'Online Temple',desc:'A calm live multiplayer temple',greet:'Greet',bow:'Bow',standUp:'Stand Up',beads:'Beads',incense:'Incense',bell:'Bell',release:'Release',photo:'Photo',merit:'Merit',meritFmt:'Merit: {n}',people:'People',servers:'Halls',settings:'Settings',online:'Online',hall:'Hall',hallFmt:'Hall {n}',reportAbuse:'Report abuse: '+CONTACT,hallFull:'The hall is full. Please try another hall.',otherTab:'The temple is open in another tab.',ambient:'Ambient',chanting:'Chanting',effects:'Effects',bellSw:'Bell',back:'Back',nameSep:' ',sharedFlame:'shared a flame with you',writeRelease:'Write and release...',send:'Send',donate:'Offerings',close:'Close',you:'(you)',language:'Language',stillroom:'Still room guide',rooms:{lotus:'Lotus Hall',pine:'Pine Hall',cloud:'Cloud Hall'}},
+ko:{title:'온라인 사찰',desc:'고요히 함께 머무는 실시간 사찰',greet:'인사하기',bow:'절하기',standUp:'일어서기',beads:'염주',incense:'향 올리기',bell:'종 치기',release:'놓아보내기',photo:'사진 남기기',merit:'공덕',meritFmt:'공덕 {n}',people:'함께 있는 이들',servers:'법당',settings:'설정',online:'접속',hall:'법당',hallFmt:'제{n} 법당',reportAbuse:'부적절한 행동은 '+CONTACT+' 로 신고해 주세요',hallFull:'법당이 가득 찼습니다. 잠시 후 다시 오시거나 다른 법당으로 가 주세요.',otherTab:'사찰이 다른 탭에서 열려 있습니다. 그 탭으로 돌아가 주세요.',ambient:'환경음',chanting:'염불',effects:'효과음',bellSw:'종소리',back:'돌아가기',nameSep:'',sharedFlame:'님이 향을 나누어 주셨습니다',writeRelease:'마음을 적고 놓아보내기…',send:'놓아보내기',donate:'공양',close:'닫기',you:'(나)',language:'언어',stillroom:'고요한 방 가이드',rooms:{lotus:'연화전',pine:'송풍전',cloud:'운수전'}},
+zh:{title:'线上寺庙',desc:'一处可以静静同坐的线上殿堂',greet:'问候',bow:'鞠躬',standUp:'起身',beads:'盘手串',incense:'上香',bell:'敲钟',release:'放下',photo:'留影',merit:'功德',meritFmt:'功德：{n}',people:'在场',servers:'殿堂',settings:'设置',online:'在线',hall:'殿',hallFmt:'第 {n} 殿',reportAbuse:'如遇不当行为，请邮件举报：'+CONTACT,hallFull:'本殿已满，请稍后再来，或换一座殿。',otherTab:'寺庙已在另一个标签页打开，请回到那个标签页。',ambient:'环境音',chanting:'诵经',effects:'音效',bellSw:'钟声',back:'返回',nameSep:' ',sharedFlame:'为你添了一炷香',writeRelease:'写下心事，让它慢慢散去…',send:'散去',donate:'供养',close:'关闭',you:'（我）',language:'界面语言',stillroom:'静室指南',rooms:{lotus:'莲华殿',pine:'松风殿',cloud:'云水殿'}}
 };
 var NAME_WORDS={
 en:null,
@@ -110,7 +120,7 @@ T('btn-bell',L.bell);T('btn-release',L.release);T('btn-photo',L.photo);
 T('btn-people',L.people);T('btn-servers',L.servers);T('btn-settings',L.settings);
 T('btn-beads-back',L.back);T('btn-release-send',L.send);
 T('btn-people-close',L.close);T('btn-servers-close',L.close);T('btn-settings-close',L.close);
-T('btn-donate',L.donate);
+T('btn-donate',L.donate);T('btn-stillroom',L.stillroom);
 T('label-ambient',L.ambient);T('label-chanting',L.chanting);T('label-effects',L.effects);
 T('label-bell',L.bellSw);T('label-language',L.language);
 var ta=document.getElementById('release-text');if(ta)ta.placeholder=L.writeRelease;
@@ -454,6 +464,7 @@ function showBeads(){
 beadsCount=0;beadsOpen=true;
 document.getElementById('beads-overlay').classList.remove('hidden');
 drawBeadsRing();
+track('task_start',{tool:'beads'});
 sendAct({t:'act',a:'beads'});if(selfV)selfV.pose='beads';updateUI();
 }
 function drawBeadsRing(){
@@ -471,6 +482,7 @@ document.getElementById('beads-count').textContent=beadsCount+' / '+BEADS;
 function tapBead(){
 if(beadsCount<BEADS){
 beadsCount++;drawBeadsRing();
+if(beadsCount===BEADS)track('task_complete',{tool:'beads'});
 if(ws&&ws.readyState===1)ws.send(JSON.stringify({t:'act',a:'turnbead'}));
 }
 }
@@ -504,6 +516,7 @@ setTimeout(function(){el.remove()},2000);
 function takePhoto(){
 canvas.toBlob(function(blob){
 if(!blob)return;
+track('export',{tool:'photo'});
 var url=URL.createObjectURL(blob);
 var a=document.createElement('a');a.href=url;a.download='temple-'+Date.now()+'.png';
 document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
