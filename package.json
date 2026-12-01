@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node test-scene.js && node test-resident-poses.mjs && node cf/test/test-visits-core.mjs && node cf/test/test-presence.mjs && node cf/test/test-practice.mjs && node test.js"
+    "test": "node test-scene.js && node test-resident-poses.mjs && node cf/test/test-visits-core.mjs && node cf/test/test-presence.mjs && node cf/test/test-practice.mjs && node test.js && node tools/check-stillroom-guide.mjs"
   },
   "dependencies": {
     "ws": "^8.16.0"
