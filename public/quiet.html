@@ -171,6 +171,68 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 }
 @media(max-height:500px){#intro{overflow-y:auto;justify-content:safe center;padding-block:10px}#intro p{margin-bottom:6px}#scene-tools{flex-direction:row}}
 </style>
+<script>
+/* stillroom-guide homepage wiring: entry link + practice tool analytics. Added in the document head so the single-file 3D client keeps its own code intact; every event is guarded so local / analytics-disabled runs never throw. */
+(function () {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  function track(name, props) {
+    try {
+      if (typeof window.plausible === 'function') window.plausible(name, props ? { props: props } : undefined);
+    } catch (e) {}
+  }
+  var taskOpen = false;
+  function startTask() { if (!taskOpen) { taskOpen = true; track('task_start'); } }
+  function completeTask() { if (taskOpen) { taskOpen = false; track('task_complete'); } }
+  var lastExport = 0;
+  function exportAction() {
+    var now = Date.now();
+    if (now - lastExport < 500) return;
+    lastExport = now;
+    track('export');
+  }
+  window.addEventListener('message', function (event) {
+    if (event.origin !== location.origin) return;
+    if (event.data === 'stillroom-practice-strike') startTask();
+    else if (event.data === 'stillroom-practice-close') completeTask();
+  }, false);
+  document.addEventListener('click', function (event) {
+    var node = event.target;
+    while (node && node !== document) {
+      if (node.tagName === 'A' && node.hasAttribute && node.hasAttribute('download')) { exportAction(); return; }
+      node = node.parentNode;
+    }
+  }, true);
+  function ready() {
+    try {
+      var guide = document.querySelector('a[href="/guide"], a[href^="/guide"]');
+      var link = document.createElement('a');
+      link.href = '/stillroom/';
+      link.textContent = 'Still room';
+      link.setAttribute('data-track', 'nav_stillroom');
+      link.className = 'plausible-event-name=stillroom_guide' + (guide && guide.className ? ' ' + guide.className : '');
+      if (guide && guide.parentNode) guide.parentNode.insertBefore(link, guide.nextSibling);
+      else {
+        link.style.cssText = 'position:fixed;top:8px;right:8px;z-index:60;padding:6px 10px;border-radius:6px;background:rgba(26,20,16,.8);color:#ddd;font-size:13px;border:1px solid rgba(255,255,255,.15);text-decoration:none';
+        document.body.appendChild(link);
+      }
+    } catch (e) {}
+    var beadStart = document.getElementById('btn-beads') || document.querySelector('[data-practice-start]');
+    if (beadStart) beadStart.addEventListener('click', startTask, false);
+    var beadCanvas = document.getElementById('beads-canvas');
+    if (beadCanvas) beadCanvas.addEventListener('click', startTask, false);
+    var overlay = document.getElementById('beads-overlay');
+    if (overlay && typeof MutationObserver === 'function') {
+      new MutationObserver(function () {
+        if (overlay.classList && overlay.classList.contains('hidden')) completeTask();
+      }).observe(overlay, { attributes: true, attributeFilter: ['class'] });
+    }
+    var photo = document.getElementById('btn-photo') || document.querySelector('[data-export]');
+    if (photo) photo.addEventListener('click', exportAction, false);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready, false);
+  else ready();
+})();
+</script>
 </head>
 <body>
 <canvas id="scene"></canvas>
