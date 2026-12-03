@@ -378,9 +378,26 @@ const ANALYTICS_TAG = (function () {
   if (!/^[A-Za-z0-9.-]+$/.test(ANALYTICS_DOMAIN) || !/^https:\/\/[^\s"'<>]+$/.test(ANALYTICS_SRC)) return '';
   return '<script defer data-domain="' + ANALYTICS_DOMAIN + '" src="' + ANALYTICS_SRC + '"></script>';
 })();
+// Microsoft Clarity 会话录制，与 cf/src/worker.js 同构。项目 ID 是公开跟踪码。
+// 官方引导脚本在浏览器里拼接 t.src = "https://www.clarity.ms/tag/" + i。
+const CLARITY_PROJECT_ID = 'zl4fl0apb5';
+function clarityTag() {
+  const id = CLARITY_PROJECT_ID;
+  if (!/^[a-z0-9]+$/.test(id)) return '';
+  return '<script type="text/javascript">\n' +
+    '    (function(c,l,a,r,i,t,y){\n' +
+    '        c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};\n' +
+    '        t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;\n' +
+    '        y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);\n' +
+    '    })(window, document, "clarity", "script", "' + id + '");\n' +
+    '</script>';
+}
 function withAnalytics(html) {
-  if (!ANALYTICS_TAG || html.indexOf('data-domain=') >= 0) return html;
-  return html.replace('</head>', ANALYTICS_TAG + '\n</head>');
+  let out = html;
+  if (ANALYTICS_TAG && out.indexOf('data-domain=') < 0) out = out.replace('</head>', ANALYTICS_TAG + '\n</head>');
+  const clarity = clarityTag();
+  if (clarity && out.indexOf('https://www.clarity.ms/tag/') < 0) out = out.replace('</head>', clarity + '\n</head>');
+  return out;
 }
 
 // 注意：__L_*__ 语言占位符绝不能在这里替换 —— 它们必须由 serveHtml() 按
