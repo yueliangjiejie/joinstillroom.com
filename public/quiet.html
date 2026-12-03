@@ -171,8 +171,83 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 }
 @media(max-height:500px){#intro{overflow-y:auto;justify-content:safe center;padding-block:10px}#intro p{margin-bottom:6px}#scene-tools{flex-direction:row}}
 </style>
+<title>Still Room — Sit in Silence in an Online Temple</title>
+<meta name="description" content="Enter a quiet online temple, pick a cushion and sit in silence with strangers. No chat, no sign-up. Free to walk in and stay as long as you like.">
+<script>
+(function () {
+  var seen = { use: false, result: false, start: 0 };
+  function use(action) {
+    if (!seen.use) { seen.use = true; seen.start = Date.now(); }
+    if (typeof window.plausible !== 'function') return;
+    try { window.plausible('use', { props: { surface: 'home', action: action } }); } catch (e) {}
+  }
+  function result(outcome) {
+    if (seen.result) return;
+    seen.result = true;
+    var seconds = seen.start ? Math.min(86400, Math.round((Date.now() - seen.start) / 1000)) : 0;
+    if (typeof window.plausible !== 'function') return;
+    try { window.plausible('result', { props: { surface: 'home', outcome: outcome, seconds: String(seconds) } }); } catch (e) {}
+  }
+  function finish(outcome) {
+    if (!seen.use) use('stay');
+    result(outcome || 'stay-end');
+  }
+  window.stillroomTrack = { use: use, result: result };
+  document.addEventListener('click', function (event) {
+    var node = event.target;
+    if (!node || !node.closest) return;
+    if (node.closest('[data-stillroom-enter]')) use('enter');
+    else if (node.closest('[data-stillroom-sit]')) use('sit');
+  }, true);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) finish('stay-end'); });
+  window.addEventListener('pagehide', function () { finish('stay-end'); });
+})();
+</script>
 </head>
 <body>
+<section id="stillroom-home" lang="en" data-stillroom-surface="home">
+  <header id="stillroom-hero">
+    <p id="stillroom-hero-line">Stillroom is an online temple where you can stay quietly with strangers — walk in, pick a cushion and sit in silence as long as you like.</p>
+    <a class="stillroom-cta" id="stillroom-enter" href="/quiet" data-stillroom-enter="hero">Enter the quiet room</a>
+  </header>
+  <section id="stillroom-steps" aria-labelledby="stillroom-steps-title">
+    <h2 id="stillroom-steps-title">Three steps to start</h2>
+    <ol>
+      <li><strong>Enter.</strong> Walk in through the gate of the quiet room online — nothing to install and nothing to fill in.</li>
+      <li><strong>Pick a cushion.</strong> Choose any free mat in the round hall and keep it for a while.</li>
+      <li><strong>Sit in silence, or follow your breathing.</strong> Sit still, or let the breathing guide carry you through a few rounds.</li>
+    </ol>
+  </section>
+  <section id="stillroom-can-do" aria-labelledby="stillroom-can-do-title">
+    <h2 id="stillroom-can-do-title">What you can do here</h2>
+    <ul>
+      <li>Leave a lamp burning for someone you are thinking about.</li>
+      <li>Plant a tree and let it grow season after season.</li>
+      <li>Release a river lantern and watch it drift away downstream.</li>
+      <li>Keep the soft sound of the hall on, or turn it all the way down to silence.</li>
+    </ul>
+  </section>
+  <section id="stillroom-quiet" aria-labelledby="stillroom-quiet-title">
+    <h2 id="stillroom-quiet-title">No chat, no sign-up</h2>
+    <p>There is no chat box here and there is nothing to register. Strangers share the room in stillness, and every thing you can do is a quiet thing.</p>
+  </section>
+  <section id="stillroom-faq" aria-labelledby="stillroom-faq-title">
+    <h2 id="stillroom-faq-title">Frequently asked questions</h2>
+    <dl>
+      <dt>What is this?</dt>
+      <dd>Stillroom is a quiet room online — a shared online temple where people sit together in silence instead of talking.</dd>
+      <dt>Does it cost anything?</dt>
+      <dd>No. It is free to walk in and stay as long as you like; there is no account and nothing to pay to take part.</dd>
+      <dt>How long can I stay?</dt>
+      <dd>As long as you like. Some people stay for one breath, some stay for an hour, and the room keeps its light on for you.</dd>
+    </dl>
+  </section>
+  <section id="stillroom-return" aria-labelledby="stillroom-return-title">
+    <h2 id="stillroom-return-title">Come back to the quiet room</h2>
+    <p>Whenever you are ready, the cushions are still here.</p>
+    <a class="stillroom-cta" id="stillroom-enter-again" href="/quiet" data-stillroom-enter="return">Enter the quiet room</a>
+  </section>
+</section>
 <canvas id="scene"></canvas>
 <div id="topbar" class="glass">
 <span id="area-name">庭院</span>
