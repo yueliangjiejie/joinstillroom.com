@@ -206,6 +206,23 @@ function analyticsTag(env) {
   return '<script defer data-domain="' + domain + '" src="' + src + '"></script>';
 }
 
+// Microsoft Clarity 会话录制。项目 ID 是公开跟踪码，不是密钥。
+// 与 Plausible 一样在 </head> 前插入，不改 HTML 模板。
+// 官方引导脚本在浏览器里拼接 t.src = "https://www.clarity.ms/tag/" + i，
+// 所以响应 HTML 里不会出现拼好的 clarity.ms/tag/<id>。
+const CLARITY_PROJECT_ID = 'zl4fl0apb5';
+function clarityTag() {
+  const id = CLARITY_PROJECT_ID;
+  if (!/^[a-z0-9]+$/.test(id)) return '';
+  return '<script type="text/javascript">\n' +
+    '    (function(c,l,a,r,i,t,y){\n' +
+    '        c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};\n' +
+    '        t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;\n' +
+    '        y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);\n' +
+    '    })(window, document, "clarity", "script", "' + id + '");\n' +
+    '</script>';
+}
+
 // hreflang：首页（/ 与 /quiet 归并成一组）和指南页（/guide）各成一组。?lang= 变体自指 canonical，
 // 三语互为替代页 → 六语互为替代页（2026-11-26），x-default 指向不带参数的入口（按浏览器语言协商）。
 // 若不把 ?lang= 页自指 canonical，Google 会视其为带参数重复页并忽略 hreflang。
@@ -266,8 +283,12 @@ function inject(html, req, env, canon) {
     if (alt.self) out = out.replace(/<meta property="og:url"[^>]*>/, '<meta property="og:url" content="' + alt.self + '">').replace(/<link rel="canonical"[^>]*>/, '<link rel="canonical" href="' + alt.self + '">\n' + alt.tags);
     else out = out.replace('</head>', alt.tags + '\n</head>');
   }
+  const head = [];
   const tag = analyticsTag(env);
-  if (tag && out.indexOf('data-domain=') < 0) out = out.replace('</head>', tag + '\n</head>');
+  if (tag && out.indexOf('data-domain=') < 0) head.push(tag);
+  const clarity = clarityTag();
+  if (clarity && out.indexOf('https://www.clarity.ms/tag/') < 0) head.push(clarity);
+  if (head.length) out = out.replace('</head>', head.join('\n') + '\n</head>');
   return out;
 }
 
