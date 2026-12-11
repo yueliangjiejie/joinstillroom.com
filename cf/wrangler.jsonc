@@ -16,6 +16,18 @@
     "bindings": [{ "name": "ENGINE", "class_name": "Engine" }]
   },
   "ai": { "binding": "AI" },
+  // 站点事件表 shipsite_events 的 D1（Events 契约）。Worker 此前未绑任何 D1 → 按 Change 新绑一个，
+  // 绑定名固定为 DB；SQL 迁移在 migrations/（cf/migrations），部署流水线对预览与生产各执行一次
+  // `npx wrangler d1 migrations apply DB --remote`（本地 dev 用本地库，同名迁移自动生效）。
+  // database_id 目前是占位：先 `npx wrangler d1 create stillroom-events`，把输出的 id 填进来再远程部署。
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "stillroom-events",
+      "database_id": "REPLACE_WITH_d1_create_stillroom-events",
+      "migrations_dir": "migrations"
+    }
+  ],
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Engine"] }],
   "keep_vars": true,
   "vars": {
