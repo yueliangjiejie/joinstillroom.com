@@ -814,11 +814,35 @@ async function main() {
     check('home has plausible tag', homeBody.indexOf('<script defer data-domain="joinstillroom.com"') >= 0 && homeBody.indexOf('https://plausible.shipsolo.io/js/script.js') >= 0);
     check('analytics tag inside head', homeBody.indexOf('data-domain=') >= 0 && homeBody.indexOf('data-domain=') < homeBody.indexOf('</head>'));
     check('analytics tag not duplicated', (homeBody.match(/data-domain=/g) || []).length === 1);
+    const clarityInHead = (body) => {
+      const head = body.slice(0, body.indexOf('</head>'));
+      return head.indexOf('t.src="https://www.clarity.ms/tag/"+i') >= 0
+        && head.indexOf('(function(c,l,a,r,i,t,y)') >= 0
+        && head.indexOf('zl4fl0apb5') >= 0
+        && head.indexOf('clarity.ms/tag/zl4fl0apb5') < 0;
+    };
+    check('home has clarity tag inside head', clarityInHead(homeBody));
+    const zhBody = zhHome.body.toString();
+    check('zh home has clarity tag', clarityInHead(zhBody) && zhBody.indexOf('<script defer data-domain="joinstillroom.com"') >= 0);
     const oldRoom = await httpGet(port2, '/classic?room=lotus&inst=0');
     check('old room link opens the matching garden',oldRoom.status===302 && oldRoom.headers.location==='/quiet?room=lotus&inst=0');
     const classicAnalytics = await httpGet(port2, '/classic/2d');
     check('classic tagged without editing frozen baseline', classicAnalytics.body.toString().indexOf('<script defer data-domain="joinstillroom.com"') >= 0);
+    check('classic has clarity tag', clarityInHead(classicAnalytics.body.toString()));
     check('gallery tagged', galleryBody.indexOf('<script defer data-domain="joinstillroom.com"') >= 0);
+    check('gallery has clarity tag', clarityInHead(galleryBody));
+    const quietFile = fs.readFileSync(path.join(__dirname, 'public', 'quiet.html'), 'utf8');
+    const indexFile = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+    const galleryFile = fs.readFileSync(path.join(__dirname, 'public', 'gallery.html'), 'utf8');
+    check('clarity tag is injected, not written into html templates',
+      [quietFile, indexFile, galleryFile].every(src => src.indexOf('zl4fl0apb5') < 0 && src.indexOf('clarity.ms') < 0));
+    const workerSrc = fs.readFileSync(path.join(__dirname, 'cf', 'src', 'worker.js'), 'utf8');
+    const serverSrc = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
+    check('worker and server inject the same clarity snippet',
+      workerSrc.includes('t.src="https://www.clarity.ms/tag/"+i') &&
+      serverSrc.includes('t.src="https://www.clarity.ms/tag/"+i') &&
+      workerSrc.includes("const CLARITY_PROJECT_ID = 'zl4fl0apb5'") &&
+      serverSrc.includes("const CLARITY_PROJECT_ID = 'zl4fl0apb5'"));
     // 反向验证：置空必须真能关掉（`'' || 默认值` 会让开关静默失效）
     const port3 = await getFreePort();
     const srv3 = spawn(process.execPath, [path.join(__dirname, 'server.js')], {
@@ -826,13 +850,17 @@ async function main() {
       stdio: ['ignore', 'pipe', 'pipe']
     });
     let analyticsOff = false;
+    let clarityStays = false;
     try {
       await waitForListening(port3);
-      analyticsOff = (await httpGet(port3, '/')).body.toString().indexOf('data-domain=') < 0;
+      const offBody = (await httpGet(port3, '/')).body.toString();
+      analyticsOff = offBody.indexOf('data-domain=') < 0;
+      clarityStays = clarityInHead(offBody);
     } finally {
       srv3.kill();
     }
     check('ANALYTICS_DOMAIN="" disables analytics', analyticsOff);
+    check('clarity stays when plausible is off', clarityStays);
 
     // three.js 压缩协商：br 优先、无 Accept-Encoding 走裸传
     console.log('\n--- compression ---');
