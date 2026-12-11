@@ -1,0 +1,11 @@
+{
+  "analyticsTags": {
+    "ga4": "G-QC0PJ3LGLL",
+    "clarity": "zl4fl0apb5",
+    "cloudflare": "b5aa0c16d8ce402b8a0de76889a225ec",
+    "plausible": {
+      "src": "https://plausible.shipsolo.io/js/script.js",
+      "domain": "joinstillroom.com"
+    }
+  }
+}
