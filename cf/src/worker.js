@@ -1,6 +1,9 @@
 'use strict';
 // 方寸之间 · Cloudflare Worker 入口：静态资产 + HTML 注入 + 转发 DO
 import { practicePage } from './practice-page.mjs';
+// 统计配置单一来源：lib/site-config.json 的 analyticsTags。wrangler 打包时把该 JSON 内联进 Worker，
+// id 换新只改配置文件、不改代码（GA4/Clarity/GTM/Cloudflare/Plausible 哪个 key 在就发哪个）。
+import siteConfig from '../../lib/site-config.json';
 import { Engine } from './engine.do.js';
 import { apiSign } from './sign.js';
 import { entitlementProxy } from './entitlement.js';
@@ -192,35 +195,120 @@ function verifyTags(env) {
     }).filter(Boolean).join('\n');
 }
 
-// 隐私友好访问统计（Plausible），与 Node 版 server.js 同构。
-// 置空 ANALYTICS_DOMAIN 即整站关闭：必须用 `=== undefined` 判默认，
-// 写成 `env.X || 默认` 会让空串被回退、关不掉。
-// 在 </head> 前插入而不改 HTML 文件 → /classic 工程书冻结基线保持原样；
-// 爬虫抓 og 不执行 JS，服务端三语注入不受影响。
-function analyticsTag(env) {
-  const domain = String(env.ANALYTICS_DOMAIN === undefined ? 'joinstillroom.com' : env.ANALYTICS_DOMAIN).trim();
-  const src = String(env.ANALYTICS_SRC || 'https://plausible.shipsolo.io/js/script.js');
-  if (!domain) return '';
-  // 与 Node 版一致：只放行 https 且排除引号/尖括号/空白，允许端口与 query。
-  if (!/^[A-Za-z0-9.-]+$/.test(domain) || !/^https:\/\/[^\s"'<>]+$/.test(src)) return '';
-  return '<script defer data-domain="' + domain + '" src="' + src + '"></script>';
+// ── 统计标签（生产专用）：单一来源 lib/site-config.json 的 analyticsTags ──
+// GA4 / Clarity / GTM / Cloudflare Web Analytics / Plausible：配置里哪个 key 在就渲染哪个，
+// 全部在 </head> 前注入（不改 HTML 模板 → /classic 冻结基线保持原样；爬虫抓 og 不执行 JS 不受影响）。
+// 仅生产域名（PUBLIC_ORIGIN 的 host）注入：workers.dev 预览与 wrangler dev 本地一个脚本都不发。
+// 每个 id 先过白名单正则再进 HTML，配置写坏也拼不出引号或标签之外的内容。
+function isProdOrigin(req, env) {
+  const fixed = String(env.PUBLIC_ORIGIN || '').replace(/\/+$/, '');
+  if (!fixed) return false;
+  try { return new URL(req.url).host === new URL(fixed).host; } catch (e) { return false; }
 }
 
-// Microsoft Clarity 会话录制。项目 ID 是公开跟踪码，不是密钥。
-// 与 Plausible 一样在 </head> 前插入，不改 HTML 模板。
-// 官方引导脚本在浏览器里拼接 t.src = "https://www.clarity.ms/tag/" + i，
-// 所以响应 HTML 里不会出现拼好的 clarity.ms/tag/<id>。
-const CLARITY_PROJECT_ID = 'zl4fl0apb5';
-function clarityTag() {
-  const id = CLARITY_PROJECT_ID;
-  if (!/^[a-z0-9]+$/.test(id)) return '';
-  return '<script type="text/javascript">\n' +
-    '    (function(c,l,a,r,i,t,y){\n' +
-    '        c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};\n' +
-    '        t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;\n' +
-    '        y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);\n' +
-    '    })(window, document, "clarity", "script", "' + id + '");\n' +
-    '</script>';
+function analyticsHeadTags(prod, html) {
+  if (!prod) return [];
+  const t = (siteConfig && siteConfig.analyticsTags) || {};
+  const id = (v, re) => { const s = String(v == null ? '' : v).trim(); return re.test(s) ? s : ''; };
+  const tags = [];
+  // GA4：gtag 引导写成普通代码（不是脚本正文），再加载 gtag/js
+  const ga4 = id(t.ga4, /^G-[A-Z0-9_-]{2,20}$/);
+  if (ga4 && html.indexOf('googletagmanager.com/gtag/js') < 0) {
+    tags.push('<script>window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag("js",new Date());gtag("config","' + ga4 + '");</script>');
+    tags.push('<script async src="https://www.googletagmanager.com/gtag/js?id=' + ga4 + '"></script>');
+  }
+  // Clarity：官方排队函数 + tag 加载器
+  const clarityId = id(t.clarity, /^[a-z0-9]+$/);
+  if (clarityId && html.indexOf('clarity.ms/tag/') < 0) {
+    tags.push('<script>window.clarity=window.clarity||function(){(window.clarity.q=window.clarity.q||[]).push(arguments)};</script>');
+    tags.push('<script async src="https://www.clarity.ms/tag/' + clarityId + '"></script>');
+  }
+  // Google Tag Manager：dataLayer 先推 gtm.start，再加载 gtm.js
+  const gtm = id(t.gtm, /^GTM-[A-Z0-9_-]{2,16}$/);
+  if (gtm && html.indexOf('googletagmanager.com/gtm.js') < 0) {
+    tags.push('<script>window.dataLayer=window.dataLayer||[];window.dataLayer.push({"gtm.start":Date.now(),event:"gtm.js"});</script>');
+    tags.push('<script async src="https://www.googletagmanager.com/gtm.js?id=' + gtm + '"></script>');
+  }
+  // Cloudflare Web Analytics：token 走 data-cf-beacon 属性
+  const cfToken = id(t.cloudflare, /^[A-Za-z0-9_-]{8,64}$/);
+  if (cfToken && html.indexOf('static.cloudflareinsights.com') < 0) {
+    tags.push('<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token":"' + cfToken + '"}\'></script>');
+  }
+  // Plausible：src 与 domain 都读配置
+  const pl = (t.plausible && typeof t.plausible === 'object') ? t.plausible : {};
+  const plSrc = String(pl.src || ''), plDom = id(pl.domain, /^[A-Za-z0-9.-]+$/);
+  if (plDom && /^https:\/\/[^\s"'<>]+$/.test(plSrc) && html.indexOf('data-domain=') < 0) {
+    tags.push('<script defer data-domain="' + plDom + '" src="' + plSrc + '"></script>');
+  }
+  return tags;
+}
+
+// ── 站点事件落库（POST /api/_site/events，Events 契约的第三上报通道）──
+// 表 shipsite_events：cf/migrations/0001_shipsite_events.sql，D1 绑定名 DB（见 wrangler.jsonc）。
+// 校验：id = evt_ + 16 位小写 hex；name ^[a-z][a-z0-9_]{1,39}$ 且不得是支付四事件
+//（purchase / refund / checkout_started / checkout_completed 只许支付代码以 evs_ 直写，一律 400）；
+// path / props / sid 收敛长度与字符；occurred_at 缺省取 Worker 的 ISO 时间。
+// 每访客每分钟限速（x-shipsite-qa-visit 头优先，否则连接 IP），每小时顺带清一次 90 天前的旧行。
+const RESERVED_EVENT_NAMES = { purchase: 1, refund: 1, checkout_started: 1, checkout_completed: 1 };
+const EVENT_RATE_PER_MIN = 60;
+const eventRateWindow = new Map();
+let lastEventSweepAt = 0;
+
+function eventVisitorKey(req) {
+  const qa = String(req.headers.get('x-shipsite-qa-visit') || '').trim();
+  if (/^[A-Za-z0-9._:-]{1,80}$/.test(qa)) return 'qa:' + qa;
+  return 'ip:' + String(req.headers.get('cf-connecting-ip') || 'unknown');
+}
+
+function eventRateLimited(key) {
+  const now = Date.now();
+  const q = (eventRateWindow.get(key) || []).filter(t => now - t < 60000);
+  eventRateWindow.set(key, q);
+  if (q.length >= EVENT_RATE_PER_MIN) return true;
+  q.push(now);
+  if (eventRateWindow.size > 500) {
+    for (const [k, v] of eventRateWindow) {
+      if (!v.length || now - v[v.length - 1] > 60000) eventRateWindow.delete(k);
+    }
+  }
+  return false;
+}
+
+async function siteEventsRoute(req, env, ctx) {
+  const fail = (status, err) => new Response(JSON.stringify({ error: err }), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+  let b;
+  try { b = await req.json(); } catch (e) { return fail(400, 'badjson'); }
+  if (!b || typeof b !== 'object' || Array.isArray(b)) return fail(400, 'badbody');
+  const id = String(b.id || ''), name = String(b.name || '');
+  if (!/^evt_[0-9a-f]{16}$/.test(id)) return fail(400, 'bad_id');
+  if (!/^[a-z][a-z0-9_]{1,39}$/.test(name)) return fail(400, 'bad_name');
+  if (RESERVED_EVENT_NAMES[name]) return fail(400, 'reserved_name');
+  let path = String(b.path || '').slice(0, 300);
+  if (!/^[\x20-\x7e]*$/.test(path) || /["'<>\\]/.test(path)) path = '';
+  const props = (b.props && typeof b.props === 'object' && !Array.isArray(b.props)) ? b.props : {};
+  let propsJson = JSON.stringify(props);
+  if (propsJson.length > 2000) propsJson = '{}';
+  const sid = /^[0-9a-f]{16}$/.test(String(b.sid === undefined ? '' : b.sid)) ? String(b.sid) : '';
+  const at = (typeof b.occurred_at === 'string' && b.occurred_at.length <= 40 && !isNaN(Date.parse(b.occurred_at)))
+    ? new Date(Date.parse(b.occurred_at)).toISOString() : new Date().toISOString();
+  if (!env.DB) return fail(503, 'no_d1');
+  if (eventRateLimited(eventVisitorKey(req))) return fail(429, 'rate_limited');
+  try {
+    await env.DB.prepare('INSERT INTO shipsite_events (id, name, path, props, occurred_at, sid) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(id, name, path, propsJson, at, sid).run();
+    const now = Date.now();
+    if (now - lastEventSweepAt > 3600000) {
+      lastEventSweepAt = now;
+      try {
+        const sweep = env.DB.prepare('DELETE FROM shipsite_events WHERE occurred_at < ?')
+          .bind(new Date(now - 90 * 86400000).toISOString()).run();
+        if (ctx && ctx.waitUntil) ctx.waitUntil(sweep.catch(() => {}));
+      } catch (e) {}
+    }
+    return new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } });
+  } catch (e) {
+    return fail(500, 'db');
+  }
 }
 
 // hreflang：首页（/ 与 /quiet 归并成一组）和指南页（/guide）各成一组。?lang= 变体自指 canonical，
@@ -283,11 +371,9 @@ function inject(html, req, env, canon) {
     if (alt.self) out = out.replace(/<meta property="og:url"[^>]*>/, '<meta property="og:url" content="' + alt.self + '">').replace(/<link rel="canonical"[^>]*>/, '<link rel="canonical" href="' + alt.self + '">\n' + alt.tags);
     else out = out.replace('</head>', alt.tags + '\n</head>');
   }
-  const head = [];
-  const tag = analyticsTag(env);
-  if (tag && out.indexOf('data-domain=') < 0) head.push(tag);
-  const clarity = clarityTag();
-  if (clarity && out.indexOf('https://www.clarity.ms/tag/') < 0) head.push(clarity);
+  // 统计标签全部来自 lib/site-config.json 的 analyticsTags（id 换新只改配置），仅生产域名注入；
+  // workers.dev 预览与 wrangler dev 本地一个第三方脚本都不发。
+  const head = analyticsHeadTags(isProdOrigin(req, env), out);
   if (head.length) out = out.replace('</head>', head.join('\n') + '\n</head>');
   return out;
 }
@@ -375,6 +461,11 @@ export default {
     // AI 修心签（sign.js：Workers AI 免费额度，每 IP 每日 5 次）
     if (p === '/api/sign' && req.method === 'POST') {
       return apiSign(req, env);
+    }
+    // 站点事件（Events 契约）：POST /api/_site/events → D1 shipsite_events。
+    // 非法 body 一律 400（支付四事件名也在拒收之列），成功 204；这条路由对 POST 绝不 404。
+    if (p === '/api/_site/events' && req.method === 'POST') {
+      return siteEventsRoute(req, env, ctx);
     }
     // robots / sitemap
     if (p === '/robots.txt') {

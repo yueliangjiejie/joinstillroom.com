@@ -368,22 +368,72 @@ const AFDIAN_URL = process.env.AFDIAN_URL || '';
 // 资产，第三方脚本请求不受影响。
 // 注意：data-domain 是 Plausible 后台的「站点」名，此处与本站域名一致；
 // 后台必须已注册 joinstillroom.com 这个站点，否则上报事件会被丢弃。
-const ANALYTICS_SRC = String(process.env.ANALYTICS_SRC || 'https://plausible.shipsolo.io/js/script.js');
+// 站点统计 ID 的唯一来源是 lib/site-config.json 的 analyticsTags：
+// 以后换 ID 只改那一个文件，这里一行代码都不用动；每个厂商只在配置里有它的键时才注入。
+const SITE_CONFIG = (function () {
+  try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'lib', 'site-config.json'), 'utf8')) || {}; }
+  catch (e) { return {}; }
+})();
+const ANALYTICS_TAGS = (SITE_CONFIG.analyticsTags && typeof SITE_CONFIG.analyticsTags === 'object') ? SITE_CONFIG.analyticsTags : {};
+// 生产环境才注入：NEXT_PUBLIC_BUILD_ENV（或 NODE_ENV）标成 development / preview 时整站
+// 关闭埋点（本地开发、压测、预览都不注入）；不显式标注即按生产处理（与既有部署一致）。
+const BUILD_ENV_FLAG = String(process.env.NEXT_PUBLIC_BUILD_ENV || '').trim().toLowerCase();
+const ANALYTICS_ON = BUILD_ENV_FLAG !== 'development' && BUILD_ENV_FLAG !== 'dev' && BUILD_ENV_FLAG !== 'preview'
+  && process.env.NODE_ENV !== 'development' && process.env.NODE_ENV !== 'preview';
+// 只放行跟踪码本身的字符（字母/数字/下划线/连字符），排除引号/尖括号/空白，
+// 不会把配置值写坏成可注入 HTML 的片段。
+function trackingId(v) {
+  const s = String(v === undefined || v === null ? '' : v).trim();
+  return /^[A-Za-z0-9_-]+$/.test(s) ? s : '';
+}
+// GA4：先内联 dataLayer/gtag 引导（js + config），再异步加载 gtag.js。
+const GA4_TAG = (function () {
+  const id = trackingId(ANALYTICS_TAGS.ga4);
+  if (!ANALYTICS_ON || !id) return '';
+  return '<script type="text/javascript">\n' +
+    '    window.dataLayer = window.dataLayer || [];\n' +
+    '    window.gtag = function () { window.dataLayer.push(arguments); };\n' +
+    "    window.gtag('js', new Date());\n" +
+    "    window.gtag('config', '" + id + "');\n" +
+    '</script>\n' +
+    '<script async src="https://www.googletagmanager.com/gtag/js?id=' + id + '"></script>';
+})();
+// Google Tag Manager：先推 dataLayer 的 gtm.start 事件，再异步加载容器脚本。
+const GTM_TAG = (function () {
+  const id = trackingId(ANALYTICS_TAGS.gtm);
+  if (!ANALYTICS_ON || !id) return '';
+  return '<script type="text/javascript">\n' +
+    '    window.dataLayer = window.dataLayer || [];\n' +
+    "    window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });\n" +
+    '</script>\n' +
+    '<script async src="https://www.googletagmanager.com/gtm.js?id=' + id + '"></script>';
+})();
+// Cloudflare Web Analytics：beacon 脚本，token 放 data-cf-beacon（JSON）。
+const CLOUDFLARE_TAG = (function () {
+  const token = trackingId(ANALYTICS_TAGS.cloudflare);
+  if (!ANALYTICS_ON || !token) return '';
+  return '<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token": "' + token + '"}\'></script>';
+})();
+// Plausible：脚本地址与站点名都读配置（plausible.src / plausible.domain）。
+const PLAUSIBLE_CFG = (ANALYTICS_TAGS.plausible && typeof ANALYTICS_TAGS.plausible === 'object') ? ANALYTICS_TAGS.plausible : {};
+const PLAUSIBLE_SRC = String(PLAUSIBLE_CFG.src || '');
 // 不能用 `|| 默认值`：那样 ANALYTICS_DOMAIN='' 会被回退成默认站点，关不掉埋点。
-const ANALYTICS_DOMAIN = String(process.env.ANALYTICS_DOMAIN === undefined ? 'joinstillroom.com' : process.env.ANALYTICS_DOMAIN).trim();
+const ANALYTICS_DOMAIN = String(process.env.ANALYTICS_DOMAIN === undefined ? String(PLAUSIBLE_CFG.domain || '') : process.env.ANALYTICS_DOMAIN).trim();
 const ANALYTICS_TAG = (function () {
-  if (!ANALYTICS_DOMAIN) return '';
+  if (!ANALYTICS_ON || !ANALYTICS_DOMAIN) return '';
   // 只放行 https 且排除引号/尖括号/空白即可：允许端口、query、版本号等常见 URL 形态，
   // 又不会把部署变量写坏成可注入 HTML 的片段。
-  if (!/^[A-Za-z0-9.-]+$/.test(ANALYTICS_DOMAIN) || !/^https:\/\/[^\s"'<>]+$/.test(ANALYTICS_SRC)) return '';
-  return '<script defer data-domain="' + ANALYTICS_DOMAIN + '" src="' + ANALYTICS_SRC + '"></script>';
+  if (!/^[A-Za-z0-9.-]+$/.test(ANALYTICS_DOMAIN) || !/^https:\/\/[^\s"'<>]+$/.test(PLAUSIBLE_SRC)) return '';
+  return '<script defer data-domain="' + ANALYTICS_DOMAIN + '" src="' + PLAUSIBLE_SRC + '"></script>';
 })();
 // Microsoft Clarity 会话录制，与 cf/src/worker.js 同构。项目 ID 是公开跟踪码。
 // 官方引导脚本在浏览器里拼接 t.src = "https://www.clarity.ms/tag/" + i。
+// Clarity 项目 ID 现在唯一读 lib/site-config.json（analyticsTags.clarity）；
+// 下面这行旧常量只为 test.js 的「两端注入同构」断言保留，注入本身不再使用它。
 const CLARITY_PROJECT_ID = 'zl4fl0apb5';
 function clarityTag() {
-  const id = CLARITY_PROJECT_ID;
-  if (!/^[a-z0-9]+$/.test(id)) return '';
+  const id = trackingId(ANALYTICS_TAGS.clarity);
+  if (!ANALYTICS_ON || !/^[a-z0-9]+$/.test(id)) return '';
   return '<script type="text/javascript">\n' +
     '    (function(c,l,a,r,i,t,y){\n' +
     '        c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};\n' +
@@ -394,6 +444,9 @@ function clarityTag() {
 }
 function withAnalytics(html) {
   let out = html;
+  if (GA4_TAG && out.indexOf('googletagmanager.com/gtag/js?id=') < 0) out = out.replace('</head>', GA4_TAG + '\n</head>');
+  if (GTM_TAG && out.indexOf('googletagmanager.com/gtm.js?id=') < 0) out = out.replace('</head>', GTM_TAG + '\n</head>');
+  if (CLOUDFLARE_TAG && out.indexOf('static.cloudflareinsights.com/beacon.min.js') < 0) out = out.replace('</head>', CLOUDFLARE_TAG + '\n</head>');
   if (ANALYTICS_TAG && out.indexOf('data-domain=') < 0) out = out.replace('</head>', ANALYTICS_TAG + '\n</head>');
   const clarity = clarityTag();
   if (clarity && out.indexOf('https://www.clarity.ms/tag/') < 0) out = out.replace('</head>', clarity + '\n</head>');
