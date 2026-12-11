@@ -732,6 +732,60 @@ function guidePage(html, lang) {
     .replace(/__G_TITLE_OG__/g, escHtml(g.titleOg)).replace(/__G_TITLE__/g, escHtml(g.title))
     .replace(/__G_DESC_OG__/g, escHtml(g.descOg)).replace(/__G_DESC__/g, escHtml(g.desc));
 }
+// ── / 首页六节文案与站点标题（2026-12-12 增长策划）──
+// imported 仓库不用平台托管文件：/ 的 title、meta description 与六节正文都在
+// serveHtml 之前由 homeEnhance 注入，public 下的模板保持原样（其余内容不删不改）。
+const HOME_TITLE = 'Still Room — Sit in Silence Together, Online | 方寸之间';
+const HOME_DESC = 'Stillroom is a quiet online temple: walk in, pick a cushion, and sit in silence with strangers. No chat, no sign-up, free to stay.';
+const HOME_NOTES = [
+  '<h2>Still Room 是什么</h2>',
+  '<p>Still Room（方寸之间）是一处不说话的线上安静房间：不用注册，打开就能进。走进圆殿，选一方空着的蒲团坐下，和此刻在场的陌生人一起安静地待一会儿。没有聊天框，没有人看你，坐三分钟或者更久都可以。</p>',
+  '<h2>旧宅的药草、果酱与腌渍</h2>',
+  '<p>老宅子的秋天是从房梁开始的：新收的药草扎成小束挂上去，在阴凉里慢慢阴干；果子洗净去核，小火熬成酱，趁热装进玻璃罐，拧紧盖子倒过来，听那声轻轻的响；坛子里码好菜，撒上盐，压一块石头，剩下的都交给时间。这些事有一个共同点：急不得，也吵不得。人只要在旁边安安静静待着，它们自己会慢慢变成该成为的样子。方寸之间想给你的，正是这样一个可以安安静静待着的房间。</p>',
+  '<h2>今天用法：先坐三分钟</h2>',
+  '<p>今天就能用起来：打开页面，点「进殿」，从莲华殿、松风殿、云水殿里挑一座，点一个空着的蒲团坐下，待满三分钟再走。工作间隙来一次，睡前再来一次。不用注册、不用说话、也不用提前学任何东西——坐下，就是全部的用法。</p>',
+  '<h2>三步入坐</h2>',
+  '<p>第一步 · 进殿：在「殿堂」里选一座殿，人少的殿更安静。</p>',
+  '<p>第二步 · 选垫：殿里亮着的蒲团都还空着，点一个坐下；要是刚好被人先坐了，换一个就是。</p>',
+  '<p>第三步 · 静坐：坐定之后不必做任何事。想添一点安静的小动作，可以上一炷香、轻轻敲一声钟、慢慢盘一会儿手串，或者向身边的人鞠一躬。</p>',
+  '<h2>呼吸引导：坐定之后</h2>',
+  '<p>坐下后可以把注意力交给呼吸：用鼻子吸气四秒，轻轻屏住四秒，再用嘴呼气四秒，停四秒，像沿着一个方盒子的四条边慢慢走一圈。数不准也没关系，节奏对了就好。呼吸稳了，殿里的小动作也会跟着慢下来：上香的一次、敲钟的一声、手串的一颗，都可以正好落在一次呼气上。想跟着气泡练完整的节奏（方箱 4·4·4·4、平和 4·2·6、安神 6·6、助眠 4·7·8），先读这份<a href="/breath">呼吸练习</a>指南，再回殿里选一方蒲团坐下，把它用起来。</p>',
+  '<h2>简短问答</h2>',
+  '<p><strong>要注册吗？</strong>不用，打开页面就能进。</p>',
+  '<p><strong>要说话吗？</strong>不用，这里没有聊天框，也没有人期待你回应。</p>',
+  '<p><strong>收费吗？</strong>不收费，坐多久都免费。</p>',
+  '<p><strong>一个人坐会不会奇怪？</strong>不会。殿里总有别人和你一样安静地坐着；就算此刻只有你，空着的蒲团也在等你。</p>',
+  '<p><strong>什么时候来都合适吗？</strong>合适。三分钟也够——呼吸稳了，这一趟就没有白来。</p>'
+].join('\n');
+// homeEnhance：换掉 / 的 title 与 meta description，把六节文案补到 </body> 前，
+// 并在浏览器里钉住标题（页面自带的多语言脚本会在切换语言时改写 document.title）。
+// 注入失败时原样返回，保证进殿主流程不受影响。
+function homeEnhance(html) {
+  try {
+    let out = html.replace(/<title>[\s\S]*?<\/title>/, '<title>' + HOME_TITLE + '</title>')
+                  .replace(/<meta name="description"[^>]*>/i, '<meta name="description" content="' + HOME_DESC + '">');
+    const pinScript = '<script>(function(){try{' +
+      'var T=' + JSON.stringify(HOME_TITLE) + ',D=' + JSON.stringify(HOME_DESC) + ';' +
+      'function pin(){if(document.title!==T)document.title=T;var m=document.querySelector("meta[name=description]");if(m)m.setAttribute("content",D);}' +
+      'if(typeof applyLang==="function"){var a=applyLang;applyLang=function(){a();pin();};}' +
+      'pin();if(window.addEventListener)window.addEventListener("load",pin);' +
+      '}catch(e){}})();</script>';
+    const inject = '<style>html,body{overflow:auto!important}' +
+      '#still-notes{position:relative;z-index:6;max-width:720px;margin:100vh auto 96px;background:rgba(26,20,16,.94);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:26px 28px;color:#d7cfc4;font-size:14px;line-height:2}' +
+      '#still-notes h2{color:#e8c88a;font-weight:500;font-size:18px;margin:26px 0 8px}' +
+      '#still-notes h2:first-child{margin-top:0}' +
+      '#still-notes p{margin:0 0 10px}' +
+      '#still-notes a{color:#7fb3d5}' +
+      '</style><section id="still-notes">' + HOME_NOTES + '</section>' + pinScript;
+    if (out.indexOf('</body>') >= 0) {
+      out = out.replace('</body>', function () { return inject + '</body>'; });
+    } else {
+      out += inject;
+    }
+    return out;
+  } catch (e) { return html; }
+}
+
 function serveHtml(req, res, html, lang) {
   if (lang && html.indexOf('__G_TITLE__') >= 0) html = guidePage(html, lang);
   let out = html.replace(/__CANON__/g, canonBase(req))
@@ -888,7 +942,7 @@ const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://localhost');
 
   if (u.pathname === '/' && req.method === 'GET') {
-    serveHtml(req, res, HOME_CLASSIC ? indexHtml : readHtml('quiet.html', quietHtml));
+    serveHtml(req, res, homeEnhance(HOME_CLASSIC ? indexHtml : readHtml('quiet.html', quietHtml)));
   } else if (u.pathname === '/muyu' && req.method === 'GET') {
     const {practicePage}=await import('./cf/src/practice-page.mjs');
     serveHtml(req,res,practicePage(readHtml('muyu.html',''),u.searchParams,reqLang(req)));
