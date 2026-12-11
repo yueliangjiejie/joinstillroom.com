@@ -1,3 +1,5 @@
+import { trackEvent } from './site-events.mjs';
+
 // A short wooden attack and a softer body resonance; both fade to silence.
 export function woodenTap(ctx, output, level=1) {
   if (!ctx || level<=0) return;
@@ -60,6 +62,10 @@ export async function practiceEvent(event) {
     let id=localStorage.getItem('stillroom-practice-id');
     if (!id) { id=crypto.randomUUID(); localStorage.setItem('stillroom-practice-id',id); }
     sent.add(key);
+    // The same moment also goes to the site's event record and Clarity;
+    // the existing once-per-UTC-day gate keeps repeats from spamming the funnel.
+    trackEvent('practice_'+event);
+    if(event==='strike')trackEvent('task_start');
     const response=await fetch('/api/practice',{method:'POST',keepalive:true,headers:{'X-Practice-Device':id,'X-Practice-Event':event}});
     if (!response.ok) sent.delete(key);
   } catch { sent.delete(key); }
