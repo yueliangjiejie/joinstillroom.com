@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="__L_LANG__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>__F_title__ · Stillroom Focus</title>
+<meta name="description" content="__F_desc__">
+<link rel="canonical" href="__CANON__/focus">
+<link rel="icon" href="/icon-192.png">
+<meta name="theme-color" content="#142e36">
+<meta property="og:title" content="__F_title__ · Stillroom Focus">
+<meta property="og:description" content="__F_desc__">
+<meta property="og:url" content="__CANON__/focus">
+<meta property="og:type" content="website">
+<meta property="og:image" content="__CANON__/assets/practice/moon-garden.webp">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--paper:#fff7e6;--line:#fffcf440;--edge:clamp(20px,3.4vw,64px)}
+body{margin:0;background:#18343e;color:var(--paper);font:15px/1.5 system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+#garden,body:before{position:fixed;inset:0;width:100%;height:100%;z-index:-2;object-fit:cover}
+body:before{content:"";z-index:-1;background:linear-gradient(#081a25a6,transparent 27%,transparent 68%,#04141eb3),radial-gradient(ellipse 40% 45%,#061e2e69,transparent),#0617201c}
+#page{min-height:100vh;min-height:100dvh;display:grid;grid-template-rows:auto 1fr auto;padding:max(24px,env(safe-area-inset-top)) var(--edge) max(24px,env(safe-area-inset-bottom))}
+header,footer,.row,.brand,button,a,.icon,.modes,.round,.scene,.pill{display:flex;align-items:center}
+header,footer{justify-content:space-between}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none}
+h1,h2,p{margin:0}
+h1{font:500 14px/1.4 system-ui;letter-spacing:.085em;margin-bottom:16px;color:#fff8e6;text-shadow:0 1px 6px #031623}
+.guide{background:#10282f;padding:clamp(34px,6vw,75px) max(24px,50% - 340px);line-height:1.75;color:#deebeb}
+.guide h2{color:#f5d59a;margin-bottom:14px}
+.guide h3{font-size:16px;margin:24px 0 4px;color:var(--paper)}
+.guide a{display:inline-flex;text-decoration:underline;text-underline-offset:4px;color:var(--paper)}
+.clean .guide,:fullscreen .guide{display:none}
+@media(max-height:540px){h1{font-size:12px;margin-bottom:6px}}
+.brand{font:27px Georgia,serif;gap:11px;letter-spacing:.01em}
+.brand svg{width:42px;height:40px;color:#f5d59a;stroke-width:1.55}
+.brand small{font:500 11px system-ui;letter-spacing:.23em;text-transform:uppercase;margin:5px 0 0 3px;padding-left:14px;border-left:1px solid #fff6dd77}
+button,a,select,input{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+button,a{cursor:pointer;background:none;border:0;text-decoration:none;justify-content:center;gap:9px;border-radius:40px;padding:0;min-height:44px;transition:background-color .18s,transform .18s}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ffcf7a;outline-offset:3px}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.45;cursor:default}
+.row{gap:10px;justify-content:center}
+.icon{width:44px;height:44px}
+.pill,.glass,.modes,dialog{background:#12293175;border:1px solid var(--line);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.pill{padding:0 19px;font-size:14px;letter-spacing:.035em}
+header a{margin-right:9px;font-size:14px;letter-spacing:.05em;padding:0 10px}
+header a svg{width:16px}
+@media(hover:hover){button:hover,a:hover{background-color:#ffffff22}.primary:hover,.modes [aria-pressed=true]:hover{background:#fffdf8}}
+main{text-align:center;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:24px 0;align-self:center;position:relative}
+.modes{border-radius:40px;padding:4px;gap:2px}
+.modes button{min-width:88px;padding:0 20px;min-height:39px;letter-spacing:.045em;font-size:15px;white-space:nowrap}
+.modes [aria-pressed=true],.primary{background:var(--paper);color:#17353c;font-weight:600}
+#clock{font:400 clamp(92px,min(15vw,23vh),228px)/1.12 "Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.052em;color:#fffdf5;text-shadow:0 4px 28px #02162445;display:flex;align-items:center;justify-content:center;margin:22px 0 28px;padding-right:.052em}
+#clock b{font-size:.68em;font-weight:400;margin:0 .09em .14em;line-height:1}
+#clock.wide{font-size:clamp(76px,min(13vw,21vh),188px)}
+.actions{gap:20px}
+.actions .icon{width:49px;height:49px}
+.primary{min-height:54px;min-width:176px;font-size:17px;letter-spacing:.06em;padding:0 25px;box-shadow:0 4px 24px #081c2626}
+.primary svg{width:18px;height:18px;stroke:none;fill:currentColor}
+.round{justify-content:center;gap:12px;margin-top:30px;font-size:13px;letter-spacing:.08em;color:#fff8e6e6;text-shadow:0 1px 5px #091926}
+#marks{display:flex;gap:7px}
+#marks i{width:7px;height:7px;border-radius:50%;border:1px solid #fff7e5ad}
+#marks i.on{background:#f4d394;border-color:#f4d394}
+#status{position:absolute;top:100%;font-size:15px;text-shadow:0 1px 4px #00151e}
+.scene{gap:12px;font-size:15px;letter-spacing:.09em;text-shadow:0 1px 5px #091926}
+.scene svg{width:30px;height:30px;color:#f6d69f;stroke-width:1.4}
+footer .pill{min-height:46px;gap:11px}
+dialog{border-radius:23px;background:#10282ff5;width:min(400px,92vw);padding:22px 24px 25px;color:var(--paper);max-height:90dvh;box-shadow:0 24px 70px #04181e70}
+dialog::backdrop{background:#04121773}
+dialog header{margin-bottom:19px}
+h2{font:500 21px/1.4 system-ui}
+dialog .icon{margin-right:-9px}
+dialog .row{gap:6px}
+dialog .row button{flex:1;border:1px solid var(--line);font-size:14px;padding:0 8px;line-height:1.2}
+dialog button[aria-pressed=true]{background:#e6c99423;border-color:#e6c994}
+label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}
+input,select{accent-color:#efd09a}
+input[type=number],select{background:#0b2026;border:1px solid var(--line);padding:8px 12px;border-radius:10px;max-width:53%;min-height:42px}
+input[type=number]{width:85px}
+input[type=checkbox]{width:21px;height:21px}
+input[type=range]{width:56%;height:30px}
+form .primary{width:100%;min-height:46px;font-size:15px;margin-top:23px}
+#soundError{margin-top:12px;color:#fed692}
+@media(max-aspect-ratio:1/1){#garden{object-position:65% center}body:before{background:linear-gradient(#03162399,transparent 24%,#031e2e55 48%,#031e2e44 68%,#031623aa)}}
+@media(max-width:640px){
+ #page{padding-inline:16px;padding-top:max(14px,env(safe-area-inset-top));padding-bottom:max(18px,env(safe-area-inset-bottom))}
+ .brand{font-size:22px;gap:6px}.brand svg{width:33px}.brand small{display:none}
+ header .row{gap:4px}header a{font-size:13px;margin:0;padding:0 6px;gap:4px}header a svg{display:none}
+ .modes{max-width:100%;gap:0}.modes button{min-width:0;padding:0 clamp(10px,4vw,20px);font-size:clamp(12px,3.5vw,15px);letter-spacing:0}
+ #clock{font-size:30vw;margin:24px 0 30px}#clock.wide{font-size:24vw}
+ .actions{gap:13px}.actions .icon{width:44px;height:44px}.primary{min-width:144px;font-size:16px;padding:0 18px;min-height:50px}
+ .scene{font-size:13px;gap:7px}.pill{padding:0 14px;font-size:13px}
+}
+@media(max-width:420px){header a{max-width:26vw;line-height:1.15;text-align:center}.brand{font-size:19px}header .icon{width:39px}#page{padding-inline:12px}}
+@media(max-height:540px){
+ #page{padding-block:7px}main{padding:4px 0}#clock,#clock.wide{font-size:min(25vh,20vw);margin:4px 0 8px}
+ .round{margin-top:8px}.primary,.actions .icon{min-height:42px;height:42px}.modes button{min-height:32px}
+ #status{top:auto;bottom:-18px;font-size:12px}.scene{font-size:13px}
+}
+.clean .brand,.clean header a,.clean #settings,.clean footer{visibility:hidden}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<img id="garden" src="/assets/practice/moon-garden.webp" alt="" fetchpriority="high">
+<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true">
+<defs>
+<path id="x" d="M6 6l12 12M6 18L18 6"/>
+<path id="expand" d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/>
+<path id="shrink" d="M9 4v5H4m16 0h-5V4M4 15h5v5m6 0v-5h5"/>
+<path id="play" d="M5 4.5Q5 2.5 7 3.6L20 11Q22 12 20 13L7 20.4Q5 21.5 5 19.5Z"/>
+<path id="pause" d="M5 4h5v16H5zm9 0h5v16h-5z"/>
+</defs>
+</svg>
+<div id="page">
+<header>
+<div class="brand"><svg viewBox="0 0 44 40" aria-hidden="true"><path d="M22 32C13 25 13 16 22 6c9 10 9 19 0 26ZM22 32C12 31 6 24 5 13q6 1 11 6m6 13c10-1 16-8 17-19q-6 1-11 6M2 23q3 11 20 11t20-11M14 37h16"/></svg>Stillroom<small>Focus</small></div>
+<div class="row">
+<a href="/?lang=__L_CODE__">__F_garden__ <svg viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+<button class="icon glass" id="settings" aria-label="__F_settings__" title="__F_settings__" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg></button>
+<button class="icon glass" id="full" aria-label="__F_full__" title="__F_full__"><svg viewBox="0 0 24 24"><use href="#expand"/></svg></button>
+</div>
+</header>
+<main>
+<h1>__F_title__</h1>
+<div class="modes" role="group" aria-label="__F_title__"><button aria-pressed="true">__F_focus__</button><button aria-pressed="false">__F_short__</button><button aria-pressed="false">__F_long__</button></div>
+<div id="clock" role="timer"><span id="min">25</span><b>:</b><span id="sec">00</span></div>
+<div class="row actions">
+<button class="icon glass" id="reset" aria-label="__F_reset__" title="__F_reset__"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4.5 10a8.5 8.5 0 1 1 .7 6"/></svg></button>
+<button class="primary" id="start"><svg viewBox="0 0 24 24"><use href="#play"/></svg><span>__F_start__</span></button>
+<button class="icon glass" id="skip" aria-label="__F_skip__" title="__F_skip__"><svg viewBox="0 0 24 24"><path d="M5 5v14l10-7zM19 5v14"/></svg></button>
+</div>
+<div class="round"><span id="marks" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="round"></span></div>
+<p role="status" id="status"></p>
+</main>
+<footer>
+<div class="scene"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m2 21 9-12 7 10m-5-7 3-4 12 14M5 25h17m3 0h4M11 28h7"/><circle cx="24" cy="8" r="3.5"/></svg>__F_scene__</div>
+<button class="pill" id="sounds" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 10v4m4.5-8v12M12 3v18m4.5-13v8m4.5-6v4"/></svg><span>__F_sounds__</span></button>
+</footer>
+</div>
+__F_guide__
+<dialog id="prefs" aria-labelledby="prefTitle">
+<header><h2 id="prefTitle">__F_settings__</h2><button class="icon" aria-label="__F_close__"><svg viewBox="0 0 24 24"><use href="#x"/></svg></button></header>
+<form>
+<div class="row" id="presets"><button type="button">25 / 5</button><button type="button">50 / 10</button><button type="button">__F_custom__</button></div>
+<p style="margin-top:22px;color:#e8cf9f;font-size:13px">__F_duration__</p>
+<label>__F_focus__<input type="number" min="1" max="180" required inputmode="numeric"></label>
+<label>__F_short__<input type="number" min="1" max="60" required inputmode="numeric"></label>
+<label>__F_long__<input type="number" min="1" max="60" required inputmode="numeric"></label>
+<label>__F_language__<select id="language"><option value="zh">简体中文</option><option value="en">English</option><option value="ko">한국어</option><option value="ja">日本語</option><option value="th">ไทย</option><option value="vi">Tiếng Việt</option></select></label>
+<button class="primary" type="submit">__F_save__</button>
+</form>
+</dialog>
+<dialog id="audioPanel" aria-labelledby="audioTitle">
+<header><h2 id="audioTitle">__F_sounds__</h2><button class="icon" aria-label="__F_close__"><svg viewBox="0 0 24 24"><use href="#x"/></svg></button></header>
+<div class="row" id="tracks"><button>__F_silent__</button><button>__F_birds__</button><button>__F_water__</button></div>
+<label>__F_volume__<input type="range" min="0" max="100" id="volume"></label>
+<label>__F_bell__<input type="checkbox" id="bell"></label>
+<p id="soundError" role="status" hidden>__F_retry__</p>
+</dialog>
+<script type="application/json" id="copy">__F_copy__</script>
+<script type="module" src="/focus.mjs"></script>
+</body>
+</html>

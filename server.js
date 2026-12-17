@@ -540,7 +540,7 @@ function canonBase(req) {
 
 // ── 页面文字的三语字典，与 CF 版 worker.js 同构 ──
 // 默认语言：浏览器没有给出可用语言、来源地也不在分流名单里时使用，可用 DEFAULT_LANG 覆盖。
-const DEFAULT_LANG = String(process.env.DEFAULT_LANG || 'ko').toLowerCase().slice(0, 2);
+const DEFAULT_LANG = String(process.env.DEFAULT_LANG || 'en').toLowerCase().slice(0, 2);
 // Threads / IG / Google 抓 og 时不执行 JS，必须按每个请求的语言在服务端注入；
 // 不执行脚本的爬虫和 AI 助手读到的也只是这一份。
 // 2026-11-26 之前这里只有标题、简介和几个按钮名，韩文版和英文版页面的正文几乎是空的
@@ -665,8 +665,10 @@ const GUIDE_L10N = {
 };
 function reqLang(req) {
   try {
-    const q = String(new URL(req.url, 'http://x').searchParams.get('lang') || '').slice(0, 2).toLowerCase();
+    const u = new URL(req.url, 'http://x');
+    const q = String(u.searchParams.get('lang') || '').slice(0, 2).toLowerCase();
     if (OG_L10N[q]) return q;
+    if (['/', '/quiet', '/focus'].includes(u.pathname)) return 'en';
   } catch (e) {}
   const al = String(req.headers['accept-language'] || '').toLowerCase();
   for (const part of al.split(',')) {
@@ -697,21 +699,21 @@ function readHtml(file, cached) {
   }
 }
 // hreflang：首页（/ 与 /quiet 归并成一组）和指南页（/guide）各成一组。?lang= 变体自指 canonical，
-// 六语互为替代页，x-default 指向不带参数的入口（按浏览器语言协商）。
+// 六语互为替代页，x-default 指向不带参数的入口（首页与专注页默认英文）。
 // 与 CF 版 worker.js 保持同构。若不把 ?lang= 页自指 canonical，Google 会视其为
 // 带参数重复页并忽略 hreflang。
 function langAlt(req, cb) {
   let page = null, q = '';
   try {
     const u2 = new URL(req.url, 'http://x');
-    page = (u2.pathname === '/' || u2.pathname === '/quiet') ? '/' : u2.pathname === '/guide' ? '/guide' : null;
+    page = (u2.pathname === '/' || u2.pathname === '/quiet') ? '/' : ['/guide','/focus'].includes(u2.pathname) ? u2.pathname : null;
     q = String(u2.searchParams.get('lang') || '').toLowerCase().slice(0, 2);
   } catch (e) {}
   if (!page) return null;
   const tags = ['x-default'].concat(LANG_CODES).map(h =>
-    '<link rel="alternate" hreflang="' + h + '" href="' + cb + page + (h === 'x-default' ? '' : '?lang=' + h) + '">'
+    '<link rel="alternate" hreflang="' + h + '" href="' + cb + page + (h === 'x-default' || (page === '/focus' && h === 'en') ? '' : '?lang=' + h) + '">'
   ).join('\n');
-  return { self: OG_L10N[q] ? cb + page + '?lang=' + q : '', tags };
+  return { self: OG_L10N[q] ? cb + page + (page === '/focus' && q === 'en' ? '' : '?lang=' + q) : '', tags };
 }
 // 把 <!--KEY:xx-->…<!--/KEY:xx--> 标出的、不属于当前语言的区块整段去掉。
 function dropBlocks(html, key, keep) {
@@ -795,7 +797,7 @@ function serveHtml(req, res, html, lang) {
     const t = OG_L10N[lang || reqLang(req)];
     const tags = {
       __L_TITLE__: t.title, __L_DESC_OG__: t.descOg, __L_DESC__: t.desc, __L_SITE__: t.site, __L_ENTER__: t.enter,
-      __L_GUIDE__: t.guide, __L_FISH__: t.fish, __L_DOCK__: t.dock, __L_TEA__: t.bowltip, __L_BEADS__: t.beads, __L_BOWL__: t.bowl,
+      __L_GUIDE__: t.guide, __L_FOCUS__: ({zh:'专注计时',en:'Focus timer',ko:'집중 타이머',ja:'集中タイマー',vi:'Hẹn giờ',th:'จับเวลา'})[t.code], __L_FISH__: t.fish, __L_DOCK__: t.dock, __L_TEA__: t.bowltip, __L_BEADS__: t.beads, __L_BOWL__: t.bowl,
       __L_LOCALE__: t.locale, __L_LANG__: t.lang, __L_CODE__: t.code, __L_TAGLINE__: t.tagline, __L_ABOUT1__: t.about1, __L_ABOUT2__: t.about2, __L_NOJS__: t.nojs
     };
     for (const k in tags) out = out.split(k).join(escHtml(tags[k]));
@@ -942,11 +944,16 @@ const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://localhost');
 
   if (u.pathname === '/' && req.method === 'GET') {
-    serveHtml(req, res, homeEnhance(HOME_CLASSIC ? indexHtml : readHtml('quiet.html', quietHtml)));
+    const html = HOME_CLASSIC ? indexHtml : readHtml('quiet.html', quietHtml);
+    serveHtml(req, res, reqLang(req) === 'en' ? homeEnhance(html) : html);
+  } else if (u.pathname === '/focus' && req.method === 'GET') {
+    const {focusPage}=await import('./cf/src/focus-page.mjs');
+    const timer = fs.readFileSync(path.join(__dirname, 'public', 'focus.html'), 'utf8');
+    serveHtml(req,res,focusPage(timer,reqLang(req)).replace('</head>', ANALYTICS_TAG + '</head>'));
   } else if (u.pathname === '/muyu' && req.method === 'GET') {
     const {practicePage}=await import('./cf/src/practice-page.mjs');
     serveHtml(req,res,practicePage(readHtml('muyu.html',''),u.searchParams,reqLang(req)));
-  } else if (['/assets/practice/wooden-fish.webp','/assets/practice/bead-icon.png','/assets/practice/sandalwood.webp','/assets/practice/bronze-bowl.webp','/assets/practice/night-court.webp'].includes(u.pathname) && req.method==='GET') {
+  } else if (['/assets/practice/wooden-fish.webp','/assets/practice/bead-icon.png','/assets/practice/sandalwood.webp','/assets/practice/bronze-bowl.webp','/assets/practice/night-court.webp','/assets/practice/moon-garden.webp'].includes(u.pathname) && req.method==='GET') {
     res.writeHead(200,{'Content-Type':u.pathname.endsWith('.png')?'image/png':'image/webp'});
     res.end(fs.readFileSync(path.join(__dirname,'public',u.pathname)));
   } else if (u.pathname === '/classic' && (req.method === 'GET' || req.method === 'HEAD')) {
@@ -964,6 +971,8 @@ const server = http.createServer(async (req, res) => {
   } else if (u.pathname === '/stats' && req.method === 'GET') {
     if (statsHtml) serveHtml(req, res, readHtml('stats.html', statsHtml));
     else { res.writeHead(404); res.end('Not found'); }
+  } else if (u.pathname === '/still-room' && req.method === 'GET') {
+    serveHtml(req, res, readHtml('still-room/index.html',''));
   } else if (u.pathname === '/breath' && req.method === 'GET') {
     /* 呼吸练习指南落地页（静态目录型，SEO 词重点页） */
     try {
@@ -1029,13 +1038,13 @@ const server = http.createServer(async (req, res) => {
   } else if (u.pathname === '/sitemap.xml' && req.method === 'GET') {
     const cb = canonBase(req);
     // 分语言地址按 LANG_CODES 生成，顺序与语言菜单一致；不带参数的 / 与 /guide 另列在前面。
-    const langUrls = page => LANG_CODES.map(c => '<url><loc>' + cb + page + '?lang=' + c + '</loc></url>').join('\n');
+    const langUrls = page => LANG_CODES.filter(c => page !== '/focus' || c !== 'en').map(c => '<url><loc>' + cb + page + '?lang=' + c + '</loc></url>').join('\n');
     res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8' });
-    res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>' + cb + '/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n' + langUrls('/') + '\n<url><loc>' + cb + '/gallery</loc><changefreq>hourly</changefreq><priority>0.8</priority></url>\n<url><loc>' + cb + '/guide</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>\n' + langUrls('/guide') + '\n<url><loc>' + cb + '/breath</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>\n<url><loc>' + cb + '/terms</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>\n' + TERM_SLUGS.map(function(s){return '<url><loc>' + cb + '/terms/' + s + '</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>';}).join('') + '\n<url><loc>' + cb + '/muyu</loc></url>\n</urlset>\n');
+    res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>' + cb + '/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n' + langUrls('/') + '\n<url><loc>' + cb + '/gallery</loc><changefreq>hourly</changefreq><priority>0.8</priority></url>\n<url><loc>' + cb + '/guide</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>\n' + langUrls('/guide') + '\n<url><loc>' + cb + '/focus</loc></url>\n' + langUrls('/focus') + '\n<url><loc>' + cb + '/still-room</loc></url>' + '\n<url><loc>' + cb + '/breath</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>\n<url><loc>' + cb + '/terms</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>\n' + TERM_SLUGS.map(function(s){return '<url><loc>' + cb + '/terms/' + s + '</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>';}).join('') + '\n<url><loc>' + cb + '/muyu</loc></url>\n</urlset>\n');
   } else if (u.pathname === '/favicon.ico' && req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' });
     res.end(icon192);
-  } else if (['/practice-tools.mjs','/practice-copy.mjs','/practice.mjs','/nav.mjs','/resident-pose.mjs','/horse-pose.mjs'].includes(u.pathname) && req.method === 'GET') {
+  } else if (['/focus.mjs','/practice-tools.mjs','/practice-copy.mjs','/practice.mjs','/nav.mjs','/resident-pose.mjs','/horse-pose.mjs'].includes(u.pathname) && req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
     res.end(fs.readFileSync(path.join(__dirname, 'public', u.pathname.slice(1))));
   } else if (u.pathname === '/vendor/three.module.js' && req.method === 'GET') {

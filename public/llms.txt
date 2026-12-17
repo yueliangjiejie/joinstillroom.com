@@ -10,6 +10,10 @@
 - 首页 https://joinstillroom.com/ （移动端与桌面端均可用，支持离线安装的 PWA）
 - 语言（六种，顺序即语言菜单的顺序）：简体中文、한국어、Tiếng Việt、ไทย、English、日本語；在设置中切换，网址加 ?lang=zh、ko、vi、th、en、ja 可直达对应语言
 
+## Stillroom Focus
+
+- [Free online Pomodoro timer](https://joinstillroom.com/focus) — 25/5, 50/10 and custom study sessions with optional nature sounds. No account required.
+
 ## 主要页面
 
 - 首页与 3D 庭院：https://joinstillroom.com/

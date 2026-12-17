@@ -536,11 +536,11 @@ async function main() {
     const SITE = { zh: '方寸之间', en: 'Stillroom', ko: '고요한 방', vi: 'Stillroom', th: 'Stillroom', ja: 'Stillroom' };
     const LOCALE = { zh: 'zh_CN', en: 'en_US', ko: 'ko_KR', vi: 'vi_VN', th: 'th_TH', ja: 'ja_JP' };
     const locs = [...sitemapResp.body.toString().matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
-    const homeIdx = CODES.map(c => locs.indexOf('http://localhost:' + port2 + '/?lang=' + c));
-    check('sitemap lists every language of the home and guide pages in menu order',
-      homeIdx.every(i => i >= 0) && homeIdx.every((v, i) => i === 0 || v > homeIdx[i - 1]) &&
-      CODES.every(c => locs.includes('http://localhost:' + port2 + '/guide?lang=' + c)) &&
-      locs.filter(l => l.includes('?lang=')).length === 12 && new Set(locs).size === locs.length);
+    const localized = ['/', '/guide', '/focus'].flatMap(page =>
+      CODES.filter(c => page !== '/focus' || c !== 'en').map(c => 'http://localhost:' + port2 + page + '?lang=' + c));
+    check('sitemap lists home, guide and focus in menu language order',
+      locs.filter(l => l.includes('?lang=')).join('\n') === localized.join('\n') &&
+      new Set(locs).size === locs.length);
     // public/sitemap.xml 是资产层的兜底副本，里面列的地址必须都还在真正下发的那一份里。
     const staticLocs = [...fs.readFileSync(path.join(__dirname, 'public/sitemap.xml'), 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1].replace('https://joinstillroom.com', 'http://localhost:' + port2));
     check('static sitemap only lists addresses the served sitemap also lists', staticLocs.length >= 10 && staticLocs.every(l => locs.includes(l)));
@@ -561,6 +561,17 @@ async function main() {
       const path = '/?lang=' + lang;
       const href = 'http://localhost:' + port2 + path;
       const entry = (await httpGet(port2, '/quiet?room=pine&inst=2&lang=' + lang)).body.toString();
+      const focusPage = await httpGet(port2, '/focus?lang=' + lang);
+      const focusBody = focusPage.body.toString();
+      check(lang + ' focus opens directly with a lightweight timer', focusPage.status === 200 &&
+        entry.includes('href="/focus?lang=' + lang + '"') && focusBody.includes('<html lang="' + GUIDE[lang].html + '">') &&
+        focusBody.includes('id="min">25<') && focusBody.includes('id="start"') &&
+        focusBody.includes('src="/focus.mjs"') && !/__(?:L|F)_|three\.module|\.glb|\.mp3|clarity\.ms|googletagmanager/.test(focusBody));
+      const focusURL = 'http://localhost:' + port2 + '/focus' + (lang === 'en' ? '' : '?lang=' + lang);
+      check(lang + ' Focus has a canonical page and English alternate',
+        focusBody.includes('rel="canonical" href="' + focusURL + '"') && locs.includes(focusURL) &&
+        focusBody.includes('hreflang="en" href="http://localhost:' + port2 + '/focus"') &&
+        (lang !== 'en' || (focusBody.includes('<h1>Free Online Pomodoro Timer</h1>') && focusBody.includes('50/10 timer for studying'))));
       check(lang + ' readable entry and guide before JS', entry.includes('href="/guide?lang=' + lang + '">' + GUIDE_LINK[lang] + '</a>') &&
         /id="intro-desc">[^<]+</.test(entry) && !entry.includes('__L_'));
       check(lang + ' has first-screen links for all three instruments',
@@ -644,10 +655,13 @@ async function main() {
         const r = await httpGet(port2, '/guide', { 'Accept-Language': header });
         check('guide follows the browser language for ' + lang, r.status === 200 && r.body.toString().includes('<html lang="' + lang + '">'));
       }
-      for (const [country, lang] of [['VN', 'vi'], ['TH', 'th'], ['JP', 'ja']]) {
-        const r = await httpGet(port2, '/', { 'cf-ipcountry': country });
-        check('home falls back to the language of ' + country, r.status === 200 && r.body.toString().includes('<html lang="' + lang + '">'));
+      for (const path of ['/', '/quiet', '/focus']) {
+        const r = await httpGet(port2, path, { 'cf-ipcountry':'JP', 'Accept-Language':'zh-CN' });
+        check(path + ' opens in English before language selection', r.status === 200 &&
+          r.body.toString().includes('<html lang="en">') && r.body.toString().includes(path === '/focus' ? 'Start focus' : '/focus?lang=en'));
       }
+      const garden = await httpGet(port2, '/assets/practice/moon-garden.webp');
+      check('Focus illustration is served as WebP', garden.status===200 && garden.body.toString('ascii',8,12)==='WEBP');
       // 法器页：新语言也要拿到本语言的简介和导航标签，不能是中文，也不能留下占位符。
       const PRACTICE = { vi: /Gõ mộc ngư/, th: /เคาะปลาไม้/, ja: /木魚をたた/ };
       for (const lang of ['vi', 'th', 'ja']) {
@@ -676,7 +690,7 @@ async function main() {
       };
       const dict = seg('server.js', 'const LANG_CODES', ['function reqLang']);
       // 两边函数上方的说明注释不同，只比对代码本身。
-      const funcs = file => seg(file, 'function dropBlocks(', ['function serveHtml', 'function inject(']).replace(/^\s*\/\/.*$/gm, '').replace(/\n{2,}/g, '\n').trim();
+      const funcs = file => seg(file, 'function dropBlocks(', ['const HOME_TITLE', 'function serveHtml', 'function inject(']).replace(/^\s*\/\/.*$/gm, '').replace(/\n{2,}/g, '\n').trim();
       check('worker and local server carry the same page text', dict.length > 5000 && dict === seg('cf/src/worker.js', 'const LANG_CODES', ['function reqLang']));
       check('worker and local server trim language blocks and build the guide page the same way', funcs('server.js').length > 500 && funcs('server.js') === funcs('cf/src/worker.js'));
       // 场景页的六张语言表必须和中文原文逐项对齐（键名、嵌套键、函数、数组长度），否则界面上会出现空白或中文。
@@ -838,11 +852,11 @@ async function main() {
       [quietFile, indexFile, galleryFile].every(src => src.indexOf('zl4fl0apb5') < 0 && src.indexOf('clarity.ms') < 0));
     const workerSrc = fs.readFileSync(path.join(__dirname, 'cf', 'src', 'worker.js'), 'utf8');
     const serverSrc = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
-    check('worker and server inject the same clarity snippet',
-      workerSrc.includes('t.src="https://www.clarity.ms/tag/"+i') &&
-      serverSrc.includes('t.src="https://www.clarity.ms/tag/"+i') &&
-      workerSrc.includes("const CLARITY_PROJECT_ID = 'zl4fl0apb5'") &&
-      serverSrc.includes("const CLARITY_PROJECT_ID = 'zl4fl0apb5'"));
+    const clarityProject = require('./lib/site-config.json').analyticsTags.clarity;
+    check('worker and server use the same Clarity project',
+      clarityProject === 'zl4fl0apb5' && workerSrc.includes("https://www.clarity.ms/tag/' + clarityId") &&
+      workerSrc.includes('id(t.clarity,') && serverSrc.includes('t.src="https://www.clarity.ms/tag/"+i') &&
+      serverSrc.includes("const CLARITY_PROJECT_ID = '" + clarityProject + "'"));
     // 反向验证：置空必须真能关掉（`'' || 默认值` 会让开关静默失效）
     const port3 = await getFreePort();
     const srv3 = spawn(process.execPath, [path.join(__dirname, 'server.js')], {

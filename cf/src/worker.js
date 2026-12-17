@@ -1,5 +1,6 @@
 'use strict';
 // 方寸之间 · Cloudflare Worker 入口：静态资产 + HTML 注入 + 转发 DO
+import { focusPage } from './focus-page.mjs';
 import { practicePage } from './practice-page.mjs';
 // 统计配置单一来源：lib/site-config.json 的 analyticsTags。wrangler 打包时把该 JSON 内联进 Worker，
 // id 换新只改配置文件、不改代码（GA4/Clarity/GTM/Cloudflare/Plausible 哪个 key 在就发哪个）。
@@ -12,6 +13,7 @@ export { Engine };
 
 const HTML_PAGES = {
   '/': 'quiet.html',
+  '/focus': 'focus.html',
   '/muyu': 'muyu.html',
   '/quiet': 'quiet.html',
   '/classic/2d': 'index.html',
@@ -150,6 +152,7 @@ function reqLang(req, env) {
   const u = new URL(req.url);
   const q = (u.searchParams.get('lang') || '').slice(0, 2).toLowerCase();
   if (OG_L10N[q]) return q;
+  if (['/', '/quiet', '/focus'].includes(u.pathname)) return 'en';
   const al = (req.headers.get('accept-language') || '').toLowerCase();
   for (const part of al.split(',')) {
     const c = part.trim().slice(0, 2);
@@ -162,7 +165,7 @@ function reqLang(req, env) {
   if (cc === 'VN') return 'vi';
   if (cc === 'TH') return 'th';
   if (cc === 'JP') return 'ja';
-  const d = String(env.DEFAULT_LANG || 'ko').toLowerCase().slice(0, 2);
+  const d = String(env.DEFAULT_LANG || 'en').toLowerCase().slice(0, 2);
   return OG_L10N[d] ? d : 'zh';
 }
 
@@ -312,17 +315,17 @@ async function siteEventsRoute(req, env, ctx) {
 }
 
 // hreflang：首页（/ 与 /quiet 归并成一组）和指南页（/guide）各成一组。?lang= 变体自指 canonical，
-// 三语互为替代页 → 六语互为替代页（2026-11-26），x-default 指向不带参数的入口（按浏览器语言协商）。
+// 三语互为替代页 → 六语互为替代页（2026-11-26），x-default 指向不带参数的入口（首页与专注页默认英文）。
 // 若不把 ?lang= 页自指 canonical，Google 会视其为带参数重复页并忽略 hreflang。
 function langAlt(req, canon) {
   const u = new URL(req.url);
-  const p = u.pathname, page = (p === '/' || p === '/quiet') ? '/' : p === '/guide' ? '/guide' : null;
+  const p = u.pathname, page = (p === '/' || p === '/quiet') ? '/' : ['/guide','/focus'].includes(p) ? p : null;
   if (!page) return null;
   const q = (u.searchParams.get('lang') || '').toLowerCase().slice(0, 2);
   const tags = ['x-default'].concat(LANG_CODES).map(h =>
-    '<link rel="alternate" hreflang="' + h + '" href="' + canon + page + (h === 'x-default' ? '' : '?lang=' + h) + '">'
+    '<link rel="alternate" hreflang="' + h + '" href="' + canon + page + (h === 'x-default' || (page === '/focus' && h === 'en') ? '' : '?lang=' + h) + '">'
   ).join('\n');
-  return { self: OG_L10N[q] ? canon + page + '?lang=' + q : '', tags };
+  return { self: OG_L10N[q] ? canon + page + (page === '/focus' && q === 'en' ? '' : '?lang=' + q) : '', tags };
 }
 
 // 把 <!--KEY:xx-->…<!--/KEY:xx--> 标出的、不属于当前语言的区块整段去掉。
@@ -358,7 +361,7 @@ function inject(html, req, env, canon) {
     const t = OG_L10N[reqLang(req, env)];
     const tags = {
       __L_TITLE__: t.title, __L_DESC_OG__: t.descOg, __L_DESC__: t.desc, __L_SITE__: t.site, __L_ENTER__: t.enter,
-      __L_GUIDE__: t.guide, __L_FISH__: t.fish, __L_DOCK__: t.dock, __L_TEA__: t.bowltip, __L_BEADS__: t.beads, __L_BOWL__: t.bowl,
+      __L_GUIDE__: t.guide, __L_FOCUS__: ({zh:'专注计时',en:'Focus timer',ko:'집중 타이머',ja:'集中タイマー',vi:'Hẹn giờ',th:'จับเวลา'})[t.code], __L_FISH__: t.fish, __L_DOCK__: t.dock, __L_TEA__: t.bowltip, __L_BEADS__: t.beads, __L_BOWL__: t.bowl,
       __L_LOCALE__: t.locale, __L_LANG__: t.lang, __L_CODE__: t.code, __L_TAGLINE__: t.tagline, __L_ABOUT1__: t.about1, __L_ABOUT2__: t.about2, __L_NOJS__: t.nojs
     };
     for (const k in tags) out = out.split(k).join(escHtml(tags[k]));
@@ -373,7 +376,9 @@ function inject(html, req, env, canon) {
   }
   // 统计标签全部来自 lib/site-config.json 的 analyticsTags（id 换新只改配置），仅生产域名注入；
   // workers.dev 预览与 wrangler dev 本地一个第三方脚本都不发。
-  const head = analyticsHeadTags(isProdOrigin(req, env), out);
+  // Keep the standalone timer light. Only load the site's aggregate Plausible counter here.
+  const focus = new URL(req.url).pathname === '/focus';
+  const head = analyticsHeadTags(isProdOrigin(req, env), out).filter(tag => !focus || tag.includes('data-domain='));
   if (head.length) out = out.replace('</head>', head.join('\n') + '\n</head>');
   return out;
 }
@@ -473,16 +478,17 @@ export default {
     }
     if (p === '/sitemap.xml') {
       // 分语言地址按 LANG_CODES 生成，顺序与语言菜单一致；不带参数的 / 与 /guide 另列在前面。
-      const langUrls = page => LANG_CODES.map(c => '<url><loc>' + canon + page + '?lang=' + c + '</loc></url>').join('\n');
+      const langUrls = page => LANG_CODES.filter(c => page !== '/focus' || c !== 'en').map(c => '<url><loc>' + canon + page + '?lang=' + c + '</loc></url>').join('\n');
       const termUrls = ['start-of-spring','rain-water','awakening-of-insects','spring-equinox','pure-and-bright','grain-rain','start-of-summer','grain-buds','grain-in-ear','summer-solstice','minor-heat','major-heat','start-of-autumn','end-of-heat','white-dew','autumn-equinox','cold-dew','frosts-descent','start-of-winter','minor-snow','major-snow','winter-solstice','minor-cold','major-cold']
         .map(s => '<url><loc>' + canon + '/terms/' + s + '</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>').join('');
-      return new Response('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>' + canon + '/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n' + langUrls('/') + '\n<url><loc>' + canon + '/gallery</loc><changefreq>hourly</changefreq><priority>0.8</priority></url>\n<url><loc>' + canon + '/guide</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>\n' + langUrls('/guide') + '\n<url><loc>' + canon + '/breath</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>\n<url><loc>' + canon + '/terms</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>\n' + termUrls + '\n<url><loc>' + canon + '/muyu</loc></url>\n</urlset>\n', { headers: { 'content-type': 'application/xml; charset=utf-8' } });
+      return new Response('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>' + canon + '/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n' + langUrls('/') + '\n<url><loc>' + canon + '/gallery</loc><changefreq>hourly</changefreq><priority>0.8</priority></url>\n<url><loc>' + canon + '/guide</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>\n' + langUrls('/guide') + '\n<url><loc>' + canon + '/focus</loc></url>\n' + langUrls('/focus') + '\n<url><loc>' + canon + '/still-room</loc></url>' + '\n<url><loc>' + canon + '/breath</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>\n<url><loc>' + canon + '/terms</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>\n' + termUrls + '\n<url><loc>' + canon + '/muyu</loc></url>\n</urlset>\n', { headers: { 'content-type': 'application/xml; charset=utf-8' } });
     }
     // HTML 页：走注入
     if (HTML_PAGES[p] && req.method === 'GET') {
       const asset = await env.ASSETS.fetch('https://assets/' + HTML_PAGES[p]);
       if (asset.ok) {
         let html = await asset.text();
+        if (p === '/focus') html = focusPage(html,reqLang(req,env));
         if (p === '/muyu') html = practicePage(html,u.searchParams,reqLang(req,env));
         if (p === '/guide') html = guidePage(html, reqLang(req, env));
         // no-store：注入页必须每请求现算（语言/hreflang/canonical），边缘存任何副本都会串语言

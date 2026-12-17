@@ -1,0 +1,26 @@
+// Render the first screen in the same language as the garden, before JS loads.
+const words = {
+  zh: ['庭院番茄钟','专注','短休','长休','开始专注','开始休息','暂停','继续','重置','跳过','音景','设置','全屏','退出全屏','月下听澜','走进庭院','第 # 轮','静音','鸟鸣','溪水','音量','结束轻磬','计时时长（分钟）','保存','关闭','切换将重置当前计时，继续吗？','专注结束','休息结束','请轻点重试播放','语言','自定义','专注于当下，伴着庭院鸟鸣与溪水，用番茄钟安排专注和休息。'],
+  en: ['Free Online Pomodoro Timer','Focus','Short break','Long break','Start focus','Start break','Pause','Resume','Reset','Skip','Sounds','Settings','Full screen','Exit full screen','Moonlit Waters','Enter the garden','Round #','Silent','Birdsong','Stream','Volume','End chime','Duration (minutes)','Save','Close','Reset the current timer and continue?','Focus complete','Break complete','Tap to retry audio','Language','Custom','Start a 25-minute focus session with a 5-minute break, or try 50/10. Study in a quiet garden with optional birdsong and stream sounds. No sign-up.'],
+  ko: ['정원 뽀모도로 타이머','집중','짧은 휴식','긴 휴식','집중 시작','휴식 시작','일시 정지','계속','초기화','건너뛰기','소리','설정','전체 화면','전체 화면 종료','달빛 물결','정원으로','#회차','무음','새소리','시냇물','음량','종료 종소리','시간 설정 (분)','저장','닫기','현재 타이머를 초기화할까요?','집중 완료','휴식 완료','눌러서 다시 재생','언어','직접 설정','새소리와 시냇물이 함께하는 정원에서 집중과 휴식 시간을 설정해 보세요.'],
+  ja: ['庭園ポモドーロタイマー','集中','小休憩','長い休憩','集中を始める','休憩を始める','一時停止','再開','リセット','スキップ','環境音','設定','全画面','全画面を終了','月下の水音','庭園に入る','第 # 回','消音','鳥の声','せせらぎ','音量','終了の鐘','時間設定（分）','保存','閉じる','今のタイマーをリセットしますか？','集中終了','休憩終了','タップして再生を再試行','言語','カスタム','鳥の声とせせらぎの庭園で、集中と休憩を繰り返すポモドーロタイマー。'],
+  vi: ['Đồng hồ Pomodoro trong vườn','Tập trung','Nghỉ ngắn','Nghỉ dài','Bắt đầu','Nghỉ ngơi','Tạm dừng','Tiếp tục','Đặt lại','Bỏ qua','Âm thanh','Cài đặt','Toàn màn hình','Thoát toàn màn hình','Sóng trăng','Vào vườn','Vòng #','Tắt tiếng','Tiếng chim','Tiếng suối','Âm lượng','Chuông kết thúc','Thời lượng (phút)','Lưu','Đóng','Đặt lại bộ đếm hiện tại?','Đã tập trung xong','Đã nghỉ xong','Chạm để thử lại âm thanh','Ngôn ngữ','Tùy chỉnh','Tập trung và nghỉ ngơi trong khu vườn với tiếng chim và tiếng suối cùng đồng hồ Pomodoro.'],
+  th: ['นาฬิกาโพโมโดโรในสวน','สมาธิ','พักสั้น','พักยาว','เริ่มสมาธิ','เริ่มพัก','หยุดชั่วคราว','ต่อ','ตั้งใหม่','ข้าม','เสียง','ตั้งค่า','เต็มจอ','ออกจากเต็มจอ','ระลอกแสงจันทร์','เข้าสวน','รอบที่ #','ปิดเสียง','เสียงนก','ลำธาร','ระดับเสียง','เสียงระฆังเมื่อจบ','ระยะเวลา (นาที)','บันทึก','ปิด','เริ่มจับเวลาใหม่หรือไม่','จบช่วงสมาธิ','จบช่วงพัก','แตะเพื่อลองเล่นเสียงอีกครั้ง','ภาษา','กำหนดเอง','จับเวลาโฟกัสและพักผ่อนในสวนท่ามกลางเสียงนกและลำธาร']
+};
+const keys = 'title focus short long start rest pause resume reset skip sounds settings full exit scene garden round silent birds water volume bell duration save close confirm focused rested retry language custom desc'.split(' ');
+const guide = `<section class="guide" aria-labelledby="how">
+<h2 id="how">How to use the garden timer</h2>
+<p>Choose one task, such as reading a chapter or outlining a draft. Select <strong>Start focus</strong> for 25 minutes. When the timer finishes, start a 5-minute break. After four completed sessions, the timer offers a 15-minute long break.</p>
+<h3>Can I use a 50/10 timer for studying?</h3>
+<p>Open Settings, choose 50 / 10 and save. You get 50 minutes to study, a 10-minute short break and a 20-minute long break. For a shorter session, choose Custom and enter your own minutes.</p>
+<h3>Can I change tabs or close the page?</h3>
+<p>The countdown uses a finish time saved in this browser. Return here to see the remaining time. Pause first if you want to stop the clock. A sleeping device may delay the chime.</p>
+<h3>How do I turn off the sounds?</h3>
+<p>In Sounds, choose Silent and switch off End chime. For a little background sound, choose Birdsong or Stream.</p>
+<a href="/guide?lang=en">Explore the Stillroom garden</a>
+</section>`;
+export function focusPage(html, lang) {
+  const copy = Object.fromEntries(keys.map((key,i)=>[key,words[lang][i]]));
+  const body = html.replace('__F_guide__', lang === 'en' ? guide : '');
+  return body.replace(/__F_(\w+?)__/g, (_,key)=>key==='copy' ? JSON.stringify(copy) : copy[key]);
+}

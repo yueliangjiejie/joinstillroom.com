@@ -59,7 +59,9 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0d1519;font-family:
 #btn-bowl:active{background:rgba(232,200,138,.22)}
 /* 首屏三乐器直链：弱网/低性能设备不必先加载 3D 庭院即可使用木鱼/念珠/颂钵 */
 #intro-tools{display:flex;gap:8px;margin:18px 0 0;flex-wrap:wrap;justify-content:center}
+#intro-focus{border-color:#dec08c}
 #intro-tools .tool-pick{padding:6px 12px;font-size:13px;min-height:40px}
+@media(max-width:540px){#intro-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,310px)}#intro-tools .tool-pick{padding-inline:5px}}
 @media(max-height:500px){#intro-tools{margin:8px 0 0}#intro-tools .tool-pick{min-height:36px;padding:4px 10px}}
 /* 入场一句话引导卡 */
 #tour-tip{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;border-radius:999px;padding:6px 8px 6px 16px;display:flex;align-items:center;gap:8px;max-width:min(86vw,440px);font-size:13px;color:#cfe3e5;animation:tour-in .5s ease}
@@ -351,7 +353,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <div id="tour-tip" class="glass hidden" role="status"><span id="tour-tip-tx" class="tx"></span><button class="btn" id="tour-tip-x" aria-label="关闭">×</button></div>
 <div id="fade-veil"></div>
 <dialog id="practice-dialog"><form method="dialog"><button id="practice-close" type="submit">关闭</button></form><iframe title="木鱼、手串与颂钵"></iframe></dialog>
-<div id="intro"><h1 id="intro-title">__L_SITE__</h1><p id="intro-desc">__L_DESC__</p><div id="boot-loader" class="hidden" aria-live="polite"><div id="boot-stage"></div><div class="boot-bar"><div id="boot-fill"></div></div></div><p id="intro-sub" style="margin-bottom:22px;font-size:13px;color:#8ba9ac"></p><button class="btn" id="btn-enter">__L_ENTER__</button><a id="intro-guide" href="/guide?lang=__L_CODE__">__L_GUIDE__</a><div id="intro-tools"><a class="tool-pick" data-tool="wood" href="/muyu?lang=__L_CODE__">__L_FISH__</a><a class="tool-pick" data-tool="beads" href="/muyu?mode=beads&amp;lang=__L_CODE__">__L_BEADS__</a><a class="tool-pick" data-tool="bowl" href="/muyu?mode=bowl&amp;lang=__L_CODE__">__L_BOWL__</a></div><a id="load-fallback" class="hidden" href="/classic/2d"></a></div>
+<div id="intro"><h1 id="intro-title">__L_SITE__</h1><p id="intro-desc">__L_DESC__</p><div id="boot-loader" class="hidden" aria-live="polite"><div id="boot-stage"></div><div class="boot-bar"><div id="boot-fill"></div></div></div><p id="intro-sub" style="margin-bottom:22px;font-size:13px;color:#8ba9ac"></p><button class="btn" id="btn-enter">__L_ENTER__</button><a id="intro-guide" href="/guide?lang=__L_CODE__">__L_GUIDE__</a><div id="intro-tools"><a class="tool-pick" id="intro-focus" href="/focus?lang=__L_CODE__"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13.5" r="8.5"/><path d="M10 2h4m-2 0v3m0 4v5l3 2"/></svg>__L_FOCUS__</a><a class="tool-pick" data-tool="wood" href="/muyu?lang=__L_CODE__">__L_FISH__</a><a class="tool-pick" data-tool="beads" href="/muyu?mode=beads&amp;lang=__L_CODE__">__L_BEADS__</a><a class="tool-pick" data-tool="bowl" href="/muyu?mode=bowl&amp;lang=__L_CODE__">__L_BOWL__</a></div><a id="load-fallback" class="hidden" href="/classic/2d"></a></div>
 <script>
 (function(){
   /* 支持通道占位（服务端会把引号内的 URL 占位符换成真实地址；空串则该通道不显示） */
@@ -996,7 +998,7 @@ var LANGS = {
 function pickLang(){
   var q=new URLSearchParams(location.search).get('lang');
   var saved=null; try{saved=localStorage.getItem('stillroom-lang')}catch(e){}
-  /* 优先级：URL 参数 > 用户手动选择 > 服务端按 GeoIP/语言头发好的 <html lang> > 浏览器语言。
+  /* 优先级：URL 参数 > 用户手动选择 > 服务端默认英文的 <html lang> > 浏览器语言。
      否则会出现首屏韩语、进园后客户端用不支持的浏览器语言（如 fr）回退成中文。 */
   var attr=(document.documentElement.lang||'').toLowerCase();
   var raw=[q,saved,attr,(navigator.language||'').slice(0,2)].filter(function(x){return !!x});

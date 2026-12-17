@@ -5,7 +5,7 @@
   "assets": {
     "directory": "../public",
     "binding": "ASSETS",
-    "run_worker_first": ["/", "/muyu", "/classic", "/classic/2d", "/quiet", "/gallery", "/guide", "/stats", "/robots.txt", "/sitemap.xml", "/api/*", "/ws"],
+    "run_worker_first": ["/", "/focus", "/muyu", "/classic", "/classic/2d", "/quiet", "/gallery", "/guide", "/stats", "/robots.txt", "/sitemap.xml", "/api/*", "/ws"],
     // /breath、/terms、/terms/<节气> 在线上曾被 307 跳到带斜杠的地址，而 sitemap、这些页面里的 canonical
     // 和本地 Node 服务器用的都是不带斜杠的形式（2026-11-26 实测：sitemap 33 条里 26 条是跳转）。
     // 改成不带斜杠直接出页，三处一致。默认值是 "auto-trailing-slash"。
@@ -16,15 +16,12 @@
     "bindings": [{ "name": "ENGINE", "class_name": "Engine" }]
   },
   "ai": { "binding": "AI" },
-  // 站点事件表 shipsite_events 的 D1（Events 契约）。Worker 此前未绑任何 D1 → 按 Change 新绑一个，
-  // 绑定名固定为 DB；SQL 迁移在 migrations/（cf/migrations），部署流水线对预览与生产各执行一次
-  // `npx wrangler d1 migrations apply DB --remote`（本地 dev 用本地库，同名迁移自动生效）。
-  // database_id 目前是占位：先 `npx wrangler d1 create stillroom-events`，把输出的 id 填进来再远程部署。
+  // Existing production events binding. No database creation or migration on deploy.
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "stillroom-events",
-      "database_id": "REPLACE_WITH_d1_create_stillroom-events",
+      "database_id": "dc67b9a0-bc2f-41ea-b638-2392ab9504e6",
       "migrations_dir": "migrations"
     }
   ],
@@ -37,7 +34,7 @@
     "CHIME_TIMES": "05:00,18:00",
     "WALL_MILES": "100,500,1000",
     "PUBLIC_ORIGIN": "https://joinstillroom.com",
-    "DEFAULT_LANG": "ko",
+    "DEFAULT_LANG": "en",
     "VERIFY_METAS": "",
     "ANALYTICS_DOMAIN": "joinstillroom.com",
     "ANALYTICS_SRC": "https://plausible.shipsolo.io/js/script.js",
