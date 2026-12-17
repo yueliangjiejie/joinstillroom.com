@@ -8,19 +8,33 @@ const words = {
   th: ['นาฬิกาโพโมโดโรในสวน','สมาธิ','พักสั้น','พักยาว','เริ่มสมาธิ','เริ่มพัก','หยุดชั่วคราว','ต่อ','ตั้งใหม่','ข้าม','เสียง','ตั้งค่า','เต็มจอ','ออกจากเต็มจอ','ระลอกแสงจันทร์','เข้าสวน','รอบที่ #','ปิดเสียง','เสียงนก','ลำธาร','ระดับเสียง','เสียงระฆังเมื่อจบ','ระยะเวลา (นาที)','บันทึก','ปิด','เริ่มจับเวลาใหม่หรือไม่','จบช่วงสมาธิ','จบช่วงพัก','แตะเพื่อลองเล่นเสียงอีกครั้ง','ภาษา','กำหนดเอง','จับเวลาโฟกัสและพักผ่อนในสวนท่ามกลางเสียงนกและลำธาร']
 };
 const keys = 'title focus short long start rest pause resume reset skip sounds settings full exit scene garden round silent birds water volume bell duration save close confirm focused rested retry language custom desc'.split(' ');
+const extras = {
+  en: ["Bamboo at Dawn", "Change garden", "Last 7 days", "Today", "Timers completed", "Minutes", "Saved in this browser by the day each focus timer ends. Breaks and skipped timers don’t count.", "Visit the garden", "No sessions yet. Finish a focus timer to see it here."],
+  zh: ["竹院晨曦", "切换庭院", "最近七天", "今天", "轮次", "分钟", "只统计自然结束的专注计时，休息和跳过不计入。记录保存在此浏览器。", "休息时进园", "还没有记录。完成一次专注后会显示在这里。"],
+  ko: ["새벽 대숲", "정원 변경", "최근 7일", "오늘", "횟수", "분", "완료한 집중 타이머만 이 브라우저에 저장됩니다. 휴식과 건너뛴 시간은 제외됩니다.", "정원에서 쉬기", "집중을 마치면 여기에 기록됩니다."],
+  ja: ["朝の竹庭", "庭を切り替える", "過去7日間", "今日", "回数", "分", "完了した集中タイマーのみをこのブラウザに保存します。休憩とスキップは含みません。", "庭で休む", "集中を完了するとここに表示されます。"],
+  vi: ["Bình minh rừng tre", "Đổi khu vườn", "7 ngày qua", "Hôm nay", "Phiên", "Phút", "Chỉ lưu phiên tập trung đã hoàn tất trong trình duyệt này. Không tính giờ nghỉ và phiên bỏ qua.", "Nghỉ trong vườn", "Phiên hoàn tất đầu tiên sẽ hiện ở đây."],
+  th: ["รุ่งอรุณในสวนไผ่", "เปลี่ยนสวน", "7 วันที่ผ่านมา", "วันนี้", "รอบ", "นาที", "บันทึกเฉพาะรอบสมาธิที่จับเวลาจนครบในเบราว์เซอร์นี้ ไม่นับช่วงพักหรือรอบที่ข้าม", "พักในสวน", "เมื่อจบรอบสมาธิแล้วจะแสดงที่นี่"],
+};
 const guide = `<section class="guide" aria-labelledby="how">
-<h2 id="how">How to use the garden timer</h2>
+<h2 id="how">How to use the 25-minute Pomodoro timer</h2>
 <p>Choose one task, such as reading a chapter or outlining a draft. Select <strong>Start focus</strong> for 25 minutes. When the timer finishes, start a 5-minute break. After four completed sessions, the timer offers a 15-minute long break.</p>
 <h3>Can I use a 50/10 timer for studying?</h3>
 <p>Open Settings, choose 50 / 10 and save. You get 50 minutes to study, a 10-minute short break and a 20-minute long break. For a shorter session, choose Custom and enter your own minutes.</p>
+<button id="longPreset" class="pill">Choose 50 / 10</button>
 <h3>Can I change tabs or close the page?</h3>
 <p>The countdown uses a finish time saved in this browser. Return here to see the remaining time. Pause first if you want to stop the clock. A sleeping device may delay the chime.</p>
-<h3>How do I turn off the sounds?</h3>
-<p>In Sounds, choose Silent and switch off End chime. For a little background sound, choose Birdsong or Stream.</p>
+<h3>How do I use the study timer with nature sounds?</h3>
+<p>Open Sounds and choose Birdsong or Stream. Adjust the volume, then select the garden name to switch between Moonlit Waters and Bamboo at Dawn. For silence, choose Silent and turn off End chime.</p>
+<h3>Can I visit the garden during a break?</h3>
+<p>Select Start break, then Visit the garden. Your break timer keeps running while you explore. Choose Bamboo walk to follow the path to the bamboo garden, or Back to Focus to return at any time.</p>
+<h3>What counts toward the last 7 days?</h3>
+<p>Open the chart to see completed focus timers and their scheduled minutes, grouped by the day each timer ended. A 25-minute timer that ends just after midnight counts toward the new day. Skips and breaks are excluded. The record stays in this browser.</p>
 <a href="/guide?lang=en">Explore the Stillroom garden</a>
 </section>`;
 export function focusPage(html, lang) {
   const copy = Object.fromEntries(keys.map((key,i)=>[key,words[lang][i]]));
+  'dawn switchScene history today sessions totalMinutes privacy visit empty'.split(' ').forEach((key,i)=>copy[key]=extras[lang][i]);
   const body = html.replace('__F_guide__', lang === 'en' ? guide : '');
   return body.replace(/__F_(\w+?)__/g, (_,key)=>key==='copy' ? JSON.stringify(copy) : copy[key]);
 }

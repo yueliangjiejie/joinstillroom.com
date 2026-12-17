@@ -41,6 +41,15 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0d1519;font-family:
 .glass{background:rgba(10,20,26,.74);border:1px solid rgba(127,216,220,.20);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 #topbar{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:6px;padding:6px 10px;white-space:nowrap;overflow:hidden;z-index:10;font-size:14px;color:#d7eaec;border-bottom:1px solid rgba(127,216,220,.14)}
 #topbar .spacer{flex:1}
+#focus-break{position:fixed;z-index:11;top:var(--break-top,72px);left:max(8px,env(safe-area-inset-left));display:flex;align-items:center;flex-wrap:wrap;max-width:calc(100vw - 16px);border-radius:18px;font-size:13px;color:#f0dfbd}
+#focus-back,#break-walk{display:flex;align-items:center;gap:7px;min-height:44px;padding:5px 10px;color:inherit;text-decoration:none}
+#break-walk{border:0;border-left:1px solid #dec08c55;background:none;color:#d7eaec;cursor:pointer;font:inherit}
+#break-clock{font-variant-numeric:tabular-nums}
+#break-clock:empty,#break-status:empty{display:none}
+#break-status:not(:empty){color:#ffdf91;font-weight:600}
+body:has(#intro:not(.off)) #focus-break{z-index:51;top:max(6px,env(safe-area-inset-top))}
+#focus-break:not(.hidden)~#season-tag{display:none}
+#focus-break:not(.hidden)~#intro{padding-top:calc(60px + env(safe-area-inset-top));overflow-y:auto;justify-content:safe center}
 #area-name{color:#e8c88a;font-weight:500;background:rgba(232,200,138,.10);border:1px solid rgba(232,200,138,.22);border-radius:999px;padding:3px 12px}
 #room-no,#online-count,#merit-count{color:#b9d4d6}
 /* 房号与共修数收进「在场」面板，顶栏移动端只留区域与在线人数 */
@@ -263,6 +272,10 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <button class="btn" id="btn-settings">设置</button>
 <button class="btn" id="btn-bowl" aria-label="__L_TEA__" title="__L_TEA__">🍚</button>
 </div>
+<div id="focus-break" class="glass hidden">
+<a id="focus-back" href="/focus?lang=__L_CODE__"><span id="break-label"></span><span id="break-clock" role="timer"></span><span id="break-status" role="status"></span></a>
+<button type="button" class="hidden" id="break-walk"></button>
+</div>
 <button type="button" id="tool-dock" aria-expanded="false">__L_DOCK__</button>
 <div id="scene-tools" class="hidden">
 <button type="button" class="tool-pick" data-tool="wood">__L_FISH__</button>
@@ -442,6 +455,44 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
       document.body.appendChild(el);
     };
   })();
+  // Keep the return path usable before WebGL loads and on failure. Only Focus writes timer state.
+  if(location.pathname==='/quiet'&&q.get('focus')==='break'){
+    const bar=document.getElementById('focus-break'),top=document.getElementById('topbar');
+    const back=document.getElementById('focus-back'),clock=document.getElementById('break-clock'),status=document.getElementById('break-status');
+    const labels={
+      en:['Back to Focus','Break over','Bamboo walk'],zh:['返回专注','休息结束','漫步竹园'],ko:['집중으로','휴식 종료','대나무 정원 산책'],
+      vi:['Về Focus','Hết giờ nghỉ','Đi tới vườn tre'],th:['กลับไป Focus','หมดเวลาพัก','เดินไปสวนไผ่'],ja:['集中に戻る','休憩終了','竹園を散歩']
+    };
+    let tick,until=0;
+    function render(){
+      clearTimeout(tick);
+      const left=until-Date.now(),s=Math.ceil(left/1000);
+      clock.textContent=left>0?String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'):'';
+      if(until&&left<=0)status.textContent=labels[back.lang][1];
+      if(left>0)tick=setTimeout(render,left%1000||1000);
+    }
+    function refresh(){
+      const lang=document.documentElement.lang.slice(0,2);
+      back.lang=labels[lang]?lang:'en';
+      back.href='/focus?lang='+back.lang;
+      document.getElementById('break-label').textContent='← '+labels[back.lang][0];
+      document.getElementById('break-walk').textContent=labels[back.lang][2];
+      let state;
+      try{state=JSON.parse(localStorage.getItem('stillroom-focus-v1'));}catch(e){}
+      // A second Focus tab may already have advanced to the next idle round.
+      if(state&&(state.mode===1||state.mode===2))until=state.until||0;
+      else if(!state||state.until||state.paused||until>Date.now())until=0;
+      if(!until||until>Date.now())status.textContent='';
+      render();
+    }
+    bar.classList.remove('hidden');
+    new ResizeObserver(()=>bar.style.setProperty('--break-top',top.offsetHeight+6+'px')).observe(top);
+    new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+    window.addEventListener('storage',e=>{if(!e.key||e.key==='stillroom-focus-v1')refresh();});
+    window.addEventListener('pageshow',refresh);
+    document.addEventListener('visibilitychange',refresh);
+    refresh();startBoot();
+  }
   if(location.pathname!=='/'||seen||['room','inst','preview','practice'].some(key=>q.has(key))){start();return;}
   enter.addEventListener('click',function(){
     enter.disabled=true;enter.textContent+=' …';intro.dataset.entered='1';
@@ -467,6 +518,8 @@ function importGLTF(){ return Promise.resolve({ GLTFLoader: GLTFLoader }); }
 
 /* ─────────────── CONFIG ─────────────── */
 var IDLE_MIN = 5, RESIDENTS = 4;
+const focusBreak=!document.getElementById('focus-break').classList.contains('hidden');
+if(focusBreak)document.getElementById('break-walk').onclick=()=>travelToArea(AREAS.find(a=>a.id==='bamboo'));
 var DONATE_URL = "__DONATE_URL__", AFDIAN_URL = "__AFDIAN_URL__", CONTACT = "__CONTACT_EMAIL__";
 var LAMP_COLORS = ['#ffd9a0','#e27d60','#f6c85f','#85dcb0','#7fb3d5','#c38d9e','#f4a4b8','#8ad8c8','#d8a4e8','#a4c8f4','#e8d4a0','#9ab8a0'];
 
@@ -3343,6 +3396,7 @@ function syncAvatars(){
 }
 function roomPopulation(){return presenceReady?1+Object.keys(peers).length:null;}
 function refreshTop(){
+  if(focusBreak)document.getElementById('break-walk').classList.toggle('hidden',!presenceReady||area.id==='bamboo');
   var d=L(),n=roomPopulation();
   document.getElementById('area-name').textContent=areaName(area);
   document.getElementById('room-no').textContent=presenceReady?d.roomNames[currentRoom]+' · '+d.roomNo(inst):'—';
@@ -3798,7 +3852,7 @@ function connect(){
       history.replaceState(null,'',location.pathname+'?'+q.toString());
       setVisitorArea(areaAt(selfV.wx,selfV.wz)||AREAS[0]);
       syncAvatars();updateAreaButtons();
-      if(q.get('practice')==='hall'){
+      if(!focusBreak&&q.get('practice')==='hall'){
         q.delete('practice');history.replaceState(null,'',location.pathname+'?'+q);
         practiceArrival=true;moveToHallInterior();
       }
@@ -4783,7 +4837,7 @@ var introSeen=false;
 try{introSeen=!!localStorage.getItem('stillroom-entered');}catch(e){}
 var introEl=document.getElementById('intro');
 if(introEl.dataset.entered){introSeen=true;initAudio();}
-if(introSeen||new URLSearchParams(location.search).get('practice')==='hall')introEl.classList.add('off');
+if(focusBreak||introSeen||new URLSearchParams(location.search).get('practice')==='hall')introEl.classList.add('off');
 document.getElementById('btn-enter').onclick=function(){
   initAudio();
   if(audio&&audio.state==='suspended'){try{audio.resume()}catch(e){}}
@@ -4940,8 +4994,10 @@ scene.updateMatrixWorld(true);
   }
   updateSealsUI();
   /* 首访落地塔影坪即记第一印（“到此印”原意是“到过”，不是“坐过”） */
-  onAreaLanded(AREAS[0]);
-  setTimeout(startSlipWatch,600);
+  if(!focusBreak){
+    onAreaLanded(AREAS[0]);
+    setTimeout(startSlipWatch,600);
+  }
   /* 面板无障碍：dialog 角色 + Esc 关闭 */
   document.querySelectorAll('.panel').forEach(function(p){p.setAttribute('role','dialog');});
   document.addEventListener('keydown',function(e){if(e.key==='Escape')closeAll();});

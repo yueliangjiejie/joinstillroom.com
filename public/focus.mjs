@@ -1,6 +1,7 @@
 const $ = id => document.getElementById(id);
 const copy = JSON.parse($('copy').textContent);
 const pageTitle=document.title;
+const lang=document.documentElement.lang.slice(0,2);
 const modes = [...document.querySelectorAll('.modes button')];
 const fields = [...document.querySelectorAll('#prefs input')];
 const presets = [[25,5,15],[50,10,20]];
@@ -72,7 +73,61 @@ for(const dialog of document.querySelectorAll('dialog')){
   };
 }
 
+const image=$('garden'), theme=$('theme');
+function labelTheme(){
+  const name=image.src.endsWith('/bamboo-dawn.webp') ? copy.dawn : copy.scene;
+  theme.querySelector('span').textContent=name;
+  theme.setAttribute('aria-label',copy.switchScene+' · '+name);
+}
+labelTheme();
+theme.onclick=async()=>{
+  const dawn=!image.src.endsWith('/bamboo-dawn.webp');
+  const next=new Image();
+  next.src='/assets/practice/'+(dawn?'bamboo-dawn':'moon-garden')+'.webp';
+  theme.disabled=true;
+  try {
+    await next.decode();
+    image.src=next.src; labelTheme();
+    try {localStorage.setItem('stillroom-garden',dawn?'dawn':'moon');} catch {}
+  } catch { $('status').textContent=copy.switchScene+' ↻'; }
+  finally { theme.disabled=false; }
+};
+
 const pad = n => String(n).padStart(2,'0');
+// Attribute a completed interval to the local day it ended, even after a delayed reload.
+const dayKey = d => [d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-');
+function recentDays(){
+  const today=new Date();
+  return Array.from({length:7},(_,i)=>new Date(today.getFullYear(),today.getMonth(),today.getDate()-i));
+}
+function logFocus(){
+  const days=recentDays().map(dayKey), key=dayKey(new Date(state.until));
+  const history=state.history ||= {};
+  for (const day of Object.keys(history)) if (!days.includes(day)) delete history[day];
+  if(!days.includes(key))return;
+  const item=history[key] ||= {sessions:0,minutes:0};
+  item.sessions++;
+  item.minutes+=state.minutes[0];
+}
+function report(){
+  const rows=recentDays().map(date=>({date,...(state.history?.[dayKey(date)] || {sessions:0,minutes:0})}));
+  const total=field=>rows.reduce((n,row)=>n+row[field],0);
+  const max=Math.max(1,...rows.map(row=>row.minutes));
+  $('count').textContent=total('sessions');
+  $('duration').textContent=total('minutes');
+  $('empty').hidden=total('sessions')>0;
+  $('days').hidden=!$('empty').hidden;
+  $('days').replaceChildren(...rows.map(({date,minutes},i)=>{
+    const row=document.createElement('div'), day=document.createElement('span'), bar=document.createElement('i'), value=document.createElement('span');
+    day.textContent=i?date.toLocaleDateString(lang,{month:'short',day:'numeric'}):copy.today;
+    value.textContent=minutes;
+    row.setAttribute('aria-label',day.textContent+' · '+minutes+' '+copy.totalMinutes);
+    bar.style.setProperty('--bar',100*minutes/max+'%');
+    row.append(day,bar,value);
+    return row;
+  }));
+}
+$('history').onclick=()=>{report();$('report').showModal();};
 const active = () => state.until || state.paused;
 const remaining = () => state.until ? Math.max(0,state.until-Date.now()) : state.paused || state.minutes[state.mode]*60000;
 const confirmReset = () => !active() || window.confirm(copy.confirm);
@@ -80,6 +135,9 @@ const nextMode = () => state.mode ? 0 : state.done===4 ? 2 : 1;
 let tick;
 function render(){
   select(modes,state.mode);
+  $('visit').href=(state.mode?'/quiet?focus=break&':'/?')+'lang='+lang;
+  $('visit').querySelector('span').textContent=state.mode?copy.visit:copy.garden;
+  if($('report').open)report();
   $('start').querySelector('span').textContent = state.until ? copy.pause : state.paused ? copy.resume : state.mode ? copy.rest : copy.start;
   $('start').querySelector('use').setAttribute('href',state.until?'#pause':'#play');
   const round = Math.max(1,state.done+(state.mode ? 0 : 1));
@@ -95,7 +153,7 @@ function updateClock(){
     const latest = read();
     if (latest && latest.until!==state.until){ state=latest; render(); return; }
     const focus = state.mode===0;
-    if (focus) state.done++;
+    if (focus) { logFocus(); state.done++; }
     changeMode(nextMode());
     $('status').textContent = focus ? copy.focused : copy.rested;
     chime();
@@ -148,7 +206,6 @@ document.onkeydown=e=>{
   }
 };
 
-const lang=document.documentElement.lang.slice(0,2);
 const presetButtons=[...$('presets').children];
 function showPreset(minutes){
   fields.forEach((field,i)=>field.value=minutes[i]);
@@ -159,6 +216,9 @@ $('settings').onclick=()=>{
   showPreset(state.minutes); $('language').value=lang;
   $('prefs').showModal();
 };
+$('longPreset')?.addEventListener('click',()=>{
+  $('settings').click(); showPreset(presets[1]);
+});
 presetButtons.forEach((button,i)=>button.onclick=()=>{
   if(i<2)showPreset(presets[i]);
   else{ select(presetButtons,2); fields[0].select(); }
@@ -173,6 +233,7 @@ document.querySelector('form').onsubmit=e=>{
   if(reset)changeMode(state.mode);
   else save();
   $('prefs').close();
+  window.scrollTo(0,0);
   const choice=$('language').value;
   if(choice!==lang)location.assign('/focus?lang='+choice);
 };

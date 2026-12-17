@@ -21,3 +21,22 @@
 - **P1**　按需增加庭院主题、个人记录和树语坪联动，休息时可进园，返回沿用同一轮时间。按打开、开始、到时、次日再开和主动入园分别评估，先看真实复用。
 - **P2**　先试好友约伴，再按实际在线重合情况决定是否开一个公共自习室，共享计时与个人暂停分开。
 - **P3**　验证原创节气背景和音景需求后再评估主题包，基础计时保持免费。
+
+## 2026-12-18 · 英文搜索与产品入口
+
+竞品截图中的访问量和关键词流量是第三方估算，不能推算 Stillroom 的实际搜索量或转化率。参考 [Study With Me](https://studywithme.io/aesthetic-pomodoro-timer/)、[Pomodoro Focus](https://pomodoro-focus-timer.io/) 和 [Flocus](https://flocus.com/features/pomodoro-timer) 提取使用场景，按用户想做的事安排页面。
+
+| 英文搜索意图与示例词 | 承接地址 | 能直接完成的操作与进展 |
+| --- | --- | --- |
+| 立即开始计时 · free online pomodoro timer、25 minute timer、focus timer | [正式页](https://joinstillroom.com/focus) | P0 英文首屏可直接开始 25/5，支持短休、长休和自定义 |
+| 长时间学习 · pomodoro 50/10、50 minute study timer | 同一 /focus | P0 设置有 50/10。P1 英文说明下方增加预设按钮，保存后生效 |
+| 环境陪伴 · aesthetic pomodoro timer、study timer with nature sounds | 同一 /focus | P0 月夜庭院、鸟鸣和流水。P1 可切换竹园清晨，英文指南增加阅读和写作示例 |
+| 专注记录 · pomodoro timer with stats | 同一 /focus | P1 近七天完成计时数及分钟数，保存在本浏览器。未测量实际注意力 |
+| 休息时散步 · virtual garden break | /focus → /quiet?focus=break | P1 主动入园才加载 3D，返回时延续计时。休息状态链接不单独加入站点地图 |
+| 结伴学习 · online study room、study together timer | 规划候选 /study-room，尚未创建 | P2 先验证同一时段结伴与共享时钟的需求，再决定是否独立发布 |
+
+**首发检查**　首页和指南链接到工具。英文 /focus 为规范地址，?lang=en 指向同一地址。其他五语地址各自声明规范链接与语言互链。首屏工具在前，英文用法在下，可从 HTML 直接读取。2026-12-18 实测正式站 sitemap 49 条均直接返回 200，robots 允许 Google 和 Bing。尚未验证收录或排名。
+
+**发布后复查**　按 /focus 与各语言 URL 在 Search Console 分开查看。第 7 天检查索引状态、Google 选择的规范页和初始查询词。第 28 天按国家、设备和词组比较展示、点击、点击率与平均排名。若某个词有展示却少点击，先核对实际搜索结果和标题。若已有点击但很少开始，优先检查首屏速度和操作。只有当新的查询对应不同任务且有可用功能时才另建页面。
+
+**数据边界**　页面访问、开始计时、自然到时、主动进园分别评估。七天记录只供个人查看。站级开始和到时转化尚待单独验证采集口径，不据此声称用户留存。树语坪功能未进入当前发布基线，P1 先接现有竹园。

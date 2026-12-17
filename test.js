@@ -571,7 +571,8 @@ async function main() {
       check(lang + ' Focus has a canonical page and English alternate',
         focusBody.includes('rel="canonical" href="' + focusURL + '"') && locs.includes(focusURL) &&
         focusBody.includes('hreflang="en" href="http://localhost:' + port2 + '/focus"') &&
-        (lang !== 'en' || (focusBody.includes('<h1>Free Online Pomodoro Timer</h1>') && focusBody.includes('50/10 timer for studying'))));
+        (lang !== 'en' || (focusBody.includes('<h1>Free Online Pomodoro Timer</h1>') && focusBody.includes('50/10 timer for studying') &&
+          focusBody.includes('id="longPreset"') && focusBody.includes('study timer with nature sounds') && focusBody.includes('id="history"'))));
       check(lang + ' readable entry and guide before JS', entry.includes('href="/guide?lang=' + lang + '">' + GUIDE_LINK[lang] + '</a>') &&
         /id="intro-desc">[^<]+</.test(entry) && !entry.includes('__L_'));
       check(lang + ' has first-screen links for all three instruments',
@@ -660,6 +661,10 @@ async function main() {
         check(path + ' opens in English before language selection', r.status === 200 &&
           r.body.toString().includes('<html lang="en">') && r.body.toString().includes(path === '/focus' ? 'Start focus' : '/focus?lang=en'));
       }
+      const events = await httpGet(port2, '/site-events.mjs');
+      check('garden imports its analytics helper', events.status === 200 && events.body.toString().includes('export function trackEvent'));
+      const dawn = await httpGet(port2, '/assets/practice/bamboo-dawn.webp');
+      check('Focus alternative garden is a lightweight WebP', dawn.status===200 && dawn.body.length < 300000 && dawn.body.toString('ascii',8,12)==='WEBP');
       const garden = await httpGet(port2, '/assets/practice/moon-garden.webp');
       check('Focus illustration is served as WebP', garden.status===200 && garden.body.toString('ascii',8,12)==='WEBP');
       // 法器页：新语言也要拿到本语言的简介和导航标签，不能是中文，也不能留下占位符。
