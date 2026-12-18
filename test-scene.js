@@ -278,6 +278,7 @@ assert(!html.includes('courtyardRoute'), 'old courtyard-only route must be remov
     assert.equal(new Set(keys).size,keys.length,`${fromArea} to ${toArea} doubles back at a junction`);
     for (const point of route) { assert(nav.groundPath(here,point), `${fromArea} to ${toArea} has a blocked segment`); here=point; }
   }
+  assert(nav.GROVE_TREES.every(([x,z])=>nav.navBlocked(x,z)), 'grove trunks must block walking');
   assert(nav.BAMBOO_STEMS.every(s => nav.navBlocked(s[0], s[1])), 'visible bamboo must block walking');
   assert(nav.validMove([0, 15.5], [0, 15.2], 100), 'normal step must be accepted');
   assert(!nav.validMove([0, 15.5], [0, -8], 100), 'teleport into hall must be rejected');

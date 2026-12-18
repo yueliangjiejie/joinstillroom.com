@@ -27,7 +27,9 @@ const guide = `<section class="guide" aria-labelledby="how">
 <h3>How do I use the study timer with nature sounds?</h3>
 <p>Open Sounds and choose Birdsong or Stream. Adjust the volume, then select the garden name to switch between Moonlit Waters and Bamboo at Dawn. For silence, choose Silent and turn off End chime.</p>
 <h3>Can I visit the garden during a break?</h3>
-<p>Select Start break, then Visit the garden. Your break timer keeps running while you explore. Choose Bamboo walk or visit the Grove. Plant a tree there and watch it grow as you finish solo sessions in this browser. Choose Back to Focus to return at any time.</p>
+<p>Select Start break, then Visit the garden. Your break timer keeps running while you explore. Choose Bamboo walk or visit the Grove. Choose Back to Focus to return at any time.</p>
+<h3>How does the focus tree grow?</h3>
+<p>Open Last 7 days and choose Walk to the Grove to plant a tree. After planting, finish solo Pomodoro sessions in this browser. The first flowers appear at 25 minutes, more open at 75, and the tree reaches full bloom at 150. The tree keeps growing across weeks. Skipped timers, breaks and group sessions don’t count.</p>
 <h3>What counts toward the last 7 days?</h3>
 <p>Open the chart to see completed focus timers and their scheduled minutes, grouped by the day each timer ended. A 25-minute timer that ends just after midnight counts toward the new day. Skips and breaks are excluded. The record stays in this browser.</p>
 <h3>Can I study with other people?</h3>
@@ -39,6 +41,14 @@ export function focusPage(html, lang) {
   'dawn switchScene history today sessions totalMinutes privacy visit empty'.split(' ').forEach((key,i)=>copy[key]=extras[lang][i]);
   copy.study = {en:'Study together',zh:'自习室（英文）',ko:'함께 공부하기 (영어)',ja:'一緒に勉強（英語）',vi:'Học cùng nhau (EN)',th:'ห้องเรียนร่วมกัน (EN)'}[lang];
   copy.grove = {en:'Walk to the Grove',zh:'去树语坪',ko:'나무 마당으로 걷기',ja:'樹語坪まで歩く',vi:'Đi tới rặng cây',th:'เดินไปป่าไม้เล็ก'}[lang];
+  copy.growth = {
+    en:['Sapling','First flowers','In bloom','Full bloom','# min until the next stage'],
+    zh:['幼苗','初花','花开','盛放','距下一阶段还差 # 分钟'],
+    ko:['묘목','첫 꽃','개화','만개','다음 단계까지 #분'],
+    ja:['苗木','初花','開花','満開','次の段階まであと#分'],
+    vi:['Cây non','Hoa đầu mùa','Nở hoa','Nở rộ','Còn # phút đến giai đoạn tiếp theo'],
+    th:['ต้นกล้า','ดอกแรก','ผลิบาน','บานเต็มที่','อีก # นาทีถึงขั้นถัดไป']
+  }[lang];
   copy.lang = lang;
   const body = html.replace('__F_guide__', lang === 'en' ? guide : '');
   return body.replace(/__F_(\w+?)__/g, (_,key)=>key==='copy' ? JSON.stringify(copy) : copy[key]);

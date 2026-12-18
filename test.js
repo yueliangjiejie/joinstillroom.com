@@ -572,7 +572,8 @@ async function main() {
         focusBody.includes('rel="canonical" href="' + focusURL + '"') && locs.includes(focusURL) &&
         focusBody.includes('hreflang="en" href="http://localhost:' + port2 + '/focus"') &&
         (lang !== 'en' || (focusBody.includes('<h1>Free Online Pomodoro Timer</h1>') && focusBody.includes('50/10 timer for studying') &&
-          focusBody.includes('id="longPreset"') && focusBody.includes('study timer with nature sounds') && focusBody.includes('id="history"'))));
+          focusBody.includes('id="longPreset"') && focusBody.includes('study timer with nature sounds') && focusBody.includes('id="history"') &&
+          focusBody.includes('How does the focus tree grow?') && focusBody.includes('walk=grove'))));
       check(lang + ' readable entry and guide before JS', entry.includes('href="/guide?lang=' + lang + '">' + GUIDE_LINK[lang] + '</a>') &&
         /id="intro-desc">[^<]+</.test(entry) && !entry.includes('__L_'));
       check(lang + ' has first-screen links for all three instruments',

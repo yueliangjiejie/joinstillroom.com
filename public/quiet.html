@@ -121,6 +121,8 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 /* 与底栏拉开间距；自动退场时不再占中间栏杆视线 */
 #hint.hint-x{opacity:0!important}
 #btn-plant:not(.hidden)+#hint{visibility:hidden}
+#planted:not(:empty){position:fixed;bottom:calc(134px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:max-content;max-width:88vw;text-align:center;pointer-events:none;background:#142324e8;color:#ffefd8;border-radius:13px;padding:7px 13px;font-size:13px;z-index:11}
+#planted:has(+.hidden){display:none}
 #btn-plant{margin-bottom:18px;white-space:nowrap}
 #walk-stop,#btn-plant{position:fixed;left:50%;bottom:calc(63px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:11;min-height:44px;background:#263238;color:#f4dbad;border-color:#92774c}
 #season-tag{position:fixed;right:12px;top:52px;color:rgba(215,234,236,.55);font-size:12px;z-index:9;pointer-events:none;text-align:right;line-height:1.7}
@@ -305,6 +307,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 </div>
 <button class="btn" style="margin-top:12px" id="btn-more-close">关闭</button></div>
 <button type="button" class="btn hidden" id="walk-stop">停止行走</button>
+<div id="planted" role="status"></div>
 <button type="button" class="btn hidden" id="btn-plant"></button>
 <div id="hint">点地面走过去 · 拖动转视角 · 滚轮远近</div>
 <div id="season-tag"></div>
@@ -520,7 +523,7 @@ import {mergeGeometries} from './vendor/loaders/utils/BufferGeometryUtils.js';
 import {bindHorse,poseHorse} from './horse-pose.mjs';
 import {bindResident,saluteAt,saluteSeconds} from './resident-pose.mjs?v=relaxed-cuffs-3';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
-import { AREA_POS, AREA_ENTRY, ROAD_LINKS, pavedPoints, HALL_DECK_FRONT, AREA_BLOCK, STREAM_BRIDGE_Z, BAMBOO_STEMS, HALL_PAD_X, HALL_PAD_Z, ROUND_HALL_SCALE, ROUND_HALL_CENTER_Z, ROUND_HALL_MATS, resolveSpot, navBlocked, crowdClear, segmentClear, groundPath, routeBetween } from './nav.mjs';
+import { AREA_POS, AREA_ENTRY, ROAD_LINKS, pavedPoints, HALL_DECK_FRONT, AREA_BLOCK, STREAM_BRIDGE_Z, GROVE_TREES, BAMBOO_STEMS, HALL_PAD_X, HALL_PAD_Z, ROUND_HALL_SCALE, ROUND_HALL_CENTER_Z, ROUND_HALL_MATS, resolveSpot, navBlocked, crowdClear, segmentClear, groundPath, routeBetween } from './nav.mjs';
 /* GLB 加载统一走静态 import 的 GLTFLoader；importGLTF() 为兼容 shim——
    根因 2026-11-13：本页动态 import('./vendor/loaders/GLTFLoader.js') 在浏览器中静默不 resolve
    （柱/窗/桥四处全部卡死，程序 fallback 一直兜底），静态模块图加载无此问题 */
@@ -1298,8 +1301,8 @@ skyDome.renderOrder=-10;skyDome.castShadow=false;skyDome.receiveShadow=false;sce
 function drawSky(c3){
   var grd=skyCtx.createLinearGradient(0,0,0,256);
   grd.addColorStop(0,'#'+c3[0].getHexString());
-  grd.addColorStop(.55,'#'+c3[1].getHexString());
-  grd.addColorStop(1,'#'+c3[2].getHexString());
+  grd.addColorStop(.385,'#'+c3[1].getHexString());
+  grd.addColorStop(.505,'#'+c3[2].getHexString());
   skyCtx.fillStyle=grd;skyCtx.fillRect(0,0,4,256);
   skyTex.needsUpdate=true;
 }
@@ -1327,6 +1330,21 @@ var moonGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:moonTex,transparent:
 moonGlow.scale.set(46,46,1);moon.add(moonGlow);
 moon.position.set(-130,155,-170);scene.add(moon);
 /* 天空三色当前值与目标值，帧循环里插值，时段切换不跳变 */
+// Two continuous ridgelines beyond the walkable boundary. Tints follow the sky.
+const ridges=[0,1].map(layer=>{
+  const v=[],idx=[];
+  for(let i=0;i<=240;i++){
+    const a=i*Math.PI/120,r=218-36*layer;
+    const h=32-14*layer+9*Math.sin(9*a+layer*4)+6*Math.sin(17*a+layer)+3*Math.sin(39*a);
+    for(const y of [-18,h])v.push(r*Math.cos(a),y,r*Math.sin(a));
+    const j=2*i;
+    if(i)idx.push(j-2,j-1,j,j,j-1,j+1);
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(v,3));geo.setIndex(idx);
+  const ridge=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({side:THREE.DoubleSide,fog:false}));
+  scene.add(ridge);return ridge;
+});
 var skyCur=[new THREE.Color(SKY_COLORS.night[0]),new THREE.Color(SKY_COLORS.night[1]),new THREE.Color(SKY_COLORS.night[2])];
 var skyTgt=[skyCur[0].clone(),skyCur[1].clone(),skyCur[2].clone()];
 var skySettled=false;
@@ -1412,17 +1430,91 @@ function warmLamp(cx,cz,h){
   var g=ball(.28,0xffdca0,cx,h||1.5,cz,scene,{emissive:0xffb85c,emissiveIntensity:.9,roughness:.4});
   lampGlow(cx,h||1.5,cz); return g;
 }
-function tree(cx,cz,s,leafColor,parent=scene){
-  s=s||1;
-  cyl(.16*s,.24*s,2.4*s,0x584637,cx,1.2*s,cz,parent,8);
-  var c=leafColor||0x4b6b4a;
-  var g=new THREE.IcosahedronGeometry(1.15*s,0);
-  for(var i=0;i<3;i++){
-    var m=new THREE.Mesh(g,M(c,{flatShading:true}));
-    m.position.set(cx+[-.42,.45,0][i]*s,(2.7+i*.68)*s,cz+[.15,-.18,0][i]*s);
-    m.material.color.multiplyScalar(.86+i*.14);
-    m.scale.set(1,.8,1);parent.add(m);
+// Static planting uses one draw per geometry. All trunk positions come from nav.mjs.
+function plantedBatch(parent,geometry,items){
+  const batch=new THREE.InstancedMesh(geometry,M(0xffffff,{flatShading:true}),items.length);
+  const transform=new THREE.Object3D(),tint=new THREE.Color();
+  items.forEach(([x,y,z,w,h,d,color,angle=0,tilt=0],i)=>{
+    transform.position.set(x,y,z);transform.scale.set(w,h,d);
+    transform.rotation.set(0,angle,tilt,'YXZ');transform.updateMatrix();
+    batch.setMatrixAt(i,transform.matrix);batch.setColorAt(i,tint.setHex(color));
+  });
+  batch.receiveShadow=true;
+  parent.add(batch);
+  return batch;
+}
+function bambooGarden(){
+  const culms=[],sprays=[];
+  BAMBOO_STEMS.forEach(([x,z],i)=>{
+    const h=5.8+1.7*Math.sin(i*17);
+    culms.push([x,h/2,z,.088,h,.088,0x779252]);
+    const tiers=MOBILE?3:5;
+    for(let j=0;j<tiers;j++){
+      const y=h*(.37+j*.56/(tiers-1));
+      culms.push([x,y,z,.101,.05,.101,0x455e34]);
+      const dir=i*2.4+j*2.8;
+      sprays.push([x,y,z,1,1,1,j%2?0x769a4b:0x557a42,dir,.16*Math.sin(i+j)]);
+    }
+  });
+  plantedBatch(scene,new THREE.CylinderGeometry(.76,1,1,5,1,true),culms);
+  // One twig with pointed, alternating leaves, repeated along each culm.
+  const v=[0,0,0,1.55,.52,0,0,.04,0];
+  for(let i=0;i<8;i++){
+    const x=.2+i*.165,y=x*.335,s=i%2?1:-1;
+    const tip=[x+.41,y-.18+.17*Math.cos(i*4),s*.38];
+    v.push(x,y,0,x+.19,y+.08,s*.12,...tip,x,y,0,...tip,x+.14,y-.045,s*.16);
   }
+  const leaf=new THREE.BufferGeometry();
+  leaf.setAttribute('position',new THREE.Float32BufferAttribute(v,3));leaf.computeVertexNormals();
+  plantedBatch(scene,leaf,sprays).material.side=THREE.DoubleSide;
+}
+function grovePlanting(){
+  const crowns=[],trunks=[],petals=[];
+  for(const [i,[x,z]] of GROVE_TREES.entries()){
+    const s=1+.36*Math.sin(i*11);
+    trunks.push([x,1.6*s,z,.21*s,3.2*s,.21*s,0x694934]);
+    for(let j=0;j<(MOBILE?6:9);j++){
+      const a=j*2.4,r=(j%3)*.9*s;
+      const color=i%4===0?[0xb75732,0xe78239,0xeeb64b]:[0x30594a,0x507948,0x83a257];
+      crowns.push([x+Math.cos(a)*r,(4.7-j%3*.84+Math.sin(j)*.36)*s,z+Math.sin(a)*r,1.78*s,1.08*s,1.5*s,color[j%3],a]);
+    }
+    for(let j=0;j<5;j++){
+      const a=j*2.4;
+      crowns.push([x+.65*Math.cos(a),.15,z+.62*Math.sin(a),.56,.27+.16*Math.sin(j),.48,j%2?0x557b4a:0x769153,a]);
+    }
+  }
+  // A low border keeps the sightline from the Grove to the bamboo path open.
+  for(const side of [-1,1])for(let j=0;j<44;j++){
+    const x=64+side*(2.9+.42*Math.sin(.43*j)+.3*Math.cos(j*7)),z=54-j*.89;
+    const h=.36+.2*Math.sin(j*.6);
+    crowns.push([x,h*.4,z,.73,h,.72,j%3?0x618350:0x809453,j]);
+    if(j%5===0)for(let k=0;k<5;k++)petals.push([x+.38*Math.sin(k*4),h*1.27,z+.3*Math.cos(k),.085,.09,.085,k%2?0xffdba0:0xf0a271]);
+  }
+  plantedBatch(scene,new THREE.CylinderGeometry(.58,1,1,7),trunks);
+  plantedBatch(scene,new THREE.IcosahedronGeometry(1,0),crowns);
+  plantedBatch(scene,new THREE.OctahedronGeometry(1),petals);
+}
+function growFloweringTree(tree){
+  const branches=[],leaves=[],buds=[];
+  function branch(ax,ay,bx,by,r){
+    branches.push([(ax+bx)/2,(ay+by)/2,0,r,Math.hypot(by-ay,bx-ax)+r,r,0x704634,0,Math.atan2(ax-bx,by-ay)]);
+  }
+  branch(0,0,-.12,1.26,.135);branch(-.12,1.25,.21,2.15,.095);branch(.21,2.15,-.16,3.1,.067);
+  for(const [i,[x,y]] of [[-.85,1.9],[.84,2.48],[-.61,2.74],[.06,3.16]].entries()){
+    branch(i<1?-.12:.18,i<1?1.23:2.03,x,y,.059);
+    for(let j=0;j<8;j++){
+      const a=j*2.4,bx=x+.43*Math.cos(a),by=y+.21*Math.sin(j*7),bz=.35*Math.sin(a);
+      leaves.push([bx,by,bz,.53,.34,.43,[0x639549,0x8eb454,0xb1c964][j%3],a]);
+      for(let k=0;k<3;k++)buds.push([bx+.38*Math.sin(k*3+j),by+.24*Math.cos(k+j),bz+.35,.079,.077,.069,k?0xffb459:0xffeda1,k]);
+    }
+  }
+  plantedBatch(tree,new THREE.CylinderGeometry(.58,1,1,7),branches);
+  plantedBatch(tree,new THREE.IcosahedronGeometry(1,0),leaves);
+  // Spread early blossoms over all four branches, including the far side.
+  buds.forEach((bud,i)=>{if(i%2)bud[2]-=.7;});
+  const flowers=plantedBatch(tree,new THREE.OctahedronGeometry(1),buds.map((_,i)=>buds[(i%4)*24+Math.floor(i/4)]));
+  flowers.material.emissive.setHex(0x65320b);
+  return flowers;
 }
 /* ── 青秀山化植被与地标（全部程序几何） ── */
 /* 九层楼阁式塔（取意青秀山龙象塔） */
@@ -1993,7 +2085,8 @@ function applyMapleSeason(sea){
 }
 
 // One tree per browser. Only completed solo sessions increase its height.
-var focusTree;
+var focusTree,treeFlowers;
+let feedbackTimer;
 const plantButton=document.getElementById('btn-plant');
 function focusMinutes(){
   try{return JSON.parse(localStorage.getItem('stillroom-focus-v1'))?.groveMinutes||0;}catch{return 0;}
@@ -2004,7 +2097,21 @@ function refreshTree(){
   try{start=localStorage.getItem('stillroom-tree-v1');}catch{}
   focusTree.visible=start!=null;
   const minutes=Math.max(0,focusMinutes()-Number(start||0));
-  focusTree.scale.setScalar(.28+.85*Math.min(1,minutes/150));
+  const size=.31+.60*Math.min(1,minutes/150);
+  treeFlowers.count=minutes<25?0:minutes<75?16:minutes<150?48:96;
+  // Three.js can cache an empty bound when first rendered with no flowers.
+  treeFlowers.frustumCulled=false;
+  if(focusTree.visible&&area.id==='grove'&&focusTree.userData.lastSize!==size&&!REDUCED_MOTION){
+    const from=focusTree.userData.lastSize?focusTree.scale.x:.01,began=performance.now();
+    cancelAnimationFrame(focusTree.userData.raf);
+    function unfurl(now){
+      const t=Math.min(1,Math.max(0,(now-began)/950));
+      focusTree.scale.setScalar(size-(size-from)*(1-t)**3);
+      if(t<1)focusTree.userData.raf=requestAnimationFrame(unfurl);
+    }
+    unfurl(began);
+  }else if(focusTree.userData.lastSize!==size)focusTree.scale.setScalar(size);
+  focusTree.userData.lastSize=focusTree.visible?size:0;
   const labels={
     en:['Plant a tree','Your tree','Finish solo focus sessions to grow your tree in this browser.'],
     zh:['种下一棵树','我的树','在此浏览器完成个人专注，树会慢慢长大。'],
@@ -2018,7 +2125,11 @@ function refreshTree(){
     try{
       if(localStorage.getItem('stillroom-tree-v1')===null)localStorage.setItem('stillroom-tree-v1',String(focusMinutes()));
     }catch{showNotice({en:'Allow site storage to save your tree.',zh:'允许浏览器保存本站数据后才能种树。',ko:'사이트 저장소를 허용하세요.',ja:'サイトの保存を許可してください。',vi:'Cho phép lưu dữ liệu trang web.',th:'อนุญาตให้เก็บข้อมูลเว็บไซต์'}[lang],3000);return;}
-    refreshTree();showNotice(labels[2],4000);
+    refreshTree();
+    const feedback=document.getElementById('planted');
+    feedback.textContent=labels[2];
+    clearTimeout(feedbackTimer);
+    feedbackTimer=setTimeout(()=>feedback.textContent='',4500);
   };
 }
 window.addEventListener('storage',e=>{
@@ -2071,15 +2182,7 @@ function buildArea(a){
     warmLamp(x-7,z+8); warmLamp(x+7,z+8);
     orb.userData.spin=true; ambientPoints.push(orb);
   } else if(a.id==='bamboo'){
-    BAMBOO_STEMS.forEach(function(stem){
-      var bx=stem[0],bz=stem[1];
-      var h=4+Math.random()*4;
-      cyl(.10,.13,h,0x6d8a4f,bx,h/2,bz,scene,7);
-      for(var lf=0;lf<3;lf++){
-        var leaf=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.32),new THREE.MeshStandardMaterial({color:0x587a43,side:THREE.DoubleSide,roughness:1}));
-        leaf.position.set(bx+.7,h*(.55+lf*.13),bz);leaf.rotation.z=(Math.random()-.5)*1.2;leaf.rotation.y=Math.random()*3;scene.add(leaf);
-      }
-    });
+    bambooGarden();
     rockery(x-3.5,z-7);
     rockery(x+2.5,z+9.2);
     warmLamp(x-2,z-6); warmLamp(x+2,z+6);
@@ -2110,14 +2213,14 @@ function buildArea(a){
     cyl(.03,.04,.34,0x5f7d80,x-4.38,.27,z-6.18,scene,6);
     cyl(.09,.1,.06,0x546d70,x-4.24,.2,z-6.24,scene,8);
     rockery(x+9.2,z-5.4);rockery(x-9.3,z+4.6);
-    maple(x-4,z-12,1.15);tree(x+4,z-12,1.35);
+    grovePlanting();
     stoneLantern(x-3.05,z-9.5,.92);
     orchid(x+2.42,z-6.68,0xffdda0);
-    tree(x-8,z+2,1.25);tree(x+8,z+4,1.35);
+
     cyl(.79,.87,.12,0x745438,x+2,.06,z-7,scene,12);
     focusTree=new THREE.Group();
     focusTree.name='FocusTree';focusTree.position.set(x+2,.12,z-7);
-    tree(0,0,1,0x81a659,focusTree);
+    treeFlowers=growFloweringTree(focusTree);
     scene.add(focusTree);
     refreshTree();
   } else if(a.id==='tea'){
@@ -2194,7 +2297,10 @@ var terrainTex=tex(function(g,w,h){
   clearing(AREA_POS.courtyard,30,33);clearing(AREA_POS.hall,22,24);
   clearing(AREA_POS.tea,18,16);clearing(AREA_POS.terrace,21,16);
   clearing(AREA_POS.bamboo,15,23,'#948471');
-  clearing(AREA_POS.grove,17,14,'#9a8a72');
+  clearing(AREA_POS.grove,15,11,'#aa9270');
+  // Bake soft contact shadows into the ground. No mobile shadow maps.
+  for(const [x,z] of GROVE_TREES)clearing([x,z],3.8,3.4,'#364c39');
+  for(const [x,z] of BAMBOO_STEMS)clearing([x,z],1.6,1.3,'#475737');
   clearing([AREA_POS.stream[0]-5,AREA_POS.stream[1]],14,22,'#aaa398');
   g.restore();
   for(var i=0;i<16000;i++){
@@ -2308,7 +2414,7 @@ var gardenPaths=ROAD_LINKS.map(link=>({p:pavedPoints(link)})).concat([
     var r=(path.width||2.4)/2;
     path.p.forEach(function(p,i){
       var k=p.join(',');
-      if(i>0 && i<path.p.length-1 && !joints.has(k))joints.set(k,{p:p,r:r});
+      if(((i>0 && i<path.p.length-1)||p===AREA_ENTRY.grove) && !joints.has(k))joints.set(k,{p:p,r:r});
       if(!i)return;
       var q=path.p[i-1],key=[k,q.join(',')].sort().join('/');
       if(segments.has(key))return;
@@ -3527,6 +3633,7 @@ function updateCamera(){
   var targetFov=insideHall?65:55;
   if(Math.abs(camera.fov-targetFov)>.02){camera.fov+=(targetFov-camera.fov)*.08;camera.updateProjectionMatrix();}
   var wantedDist=insideHall?Math.min(camDist,4):camDist;
+  if(area.id==='grove'&&camera.aspect<.85)wantedDist+=Math.max(0,1-Math.hypot(selfPos.x-64,selfPos.z-59)/5)*2.05;
   viewDist+=(wantedDist-viewDist)*.08;
   var bx=Math.sin(camYaw)*Math.cos(camPitch)*viewDist;
   var bz=Math.cos(camYaw)*Math.cos(camPitch)*viewDist;
@@ -4676,6 +4783,7 @@ function frame(now){
       if(Math.abs(skyCur[sj].r-skyTgt[sj].r)+Math.abs(skyCur[sj].g-skyTgt[sj].g)+Math.abs(skyCur[sj].b-skyTgt[sj].b)>.004)skyMoving=true;
     }
     drawSky(skyCur);
+    ridges.forEach((ridge,i)=>ridge.material.color.copy(skyCur[2]).multiplyScalar(i ? .46 : .69));
     scene.fog.color.copy(skyCur[2]);
     scene.background.copy(skyCur[2]);
     if(!skyMoving)skySettled=true;
@@ -4930,7 +5038,7 @@ function frame(now){
     desired.set(selfPos.x,1.25,selfPos.z);
     // Keep both the visitor and the sapling in the portrait view at the plot.
     if(area.id==='grove'&&camera.aspect<.85){
-      desired.x+=Math.max(0,1-Math.hypot(selfPos.x-64,selfPos.z-59)/5)*.92;
+      desired.x+=Math.max(0,1-Math.hypot(selfPos.x-64,selfPos.z-59)/5)*1.27;
     }
   }
   camTarget.lerp(desired,Math.min(1,dt*((selfV&&avatars[selfV.id]&&avatars[selfV.id].userData.pace>.4)?4:2.2)));

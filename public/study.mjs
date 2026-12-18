@@ -9,9 +9,13 @@ if(invitation?.[1]==='host'){
   try {hostKey=sessionStorage.getItem('study-host:'+room)||undefined;} catch {}
 }
 
+function label(id,value){
+  const el=$(id);
+  if(el.textContent!==value)el.textContent=value;
+}
 function clock(seconds){
   const value=[Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
-  $('clock').textContent=value;
+  label('clock',value);
   document.title=state?.until ? value+' · Study together · Stillroom' : title;
 }
 function countdown(){
@@ -19,18 +23,23 @@ function countdown(){
   if(!state)return;
   const ms=state.until-Date.now()-offset;
   clock(state.until ? Math.max(0,Math.ceil(ms/1000)) : minutes*60);
-  const running=ms>0;
+  const running=ms>0, complete=!!state.until&&!running;
+  const matching=ms>(minutes-2)*60000;
+  const others=state.count-1;
+  const company=others ? 'You and '+(others===1?'one study partner':others+' study partners') :
+    publicRoom&&matching?'It’s just you for now.':'You’re studying solo.';
   $('start').hidden=!state.host||running;
-  $('start').textContent=state.until?'Start next round':'Start together';
-  $('status').textContent=running?'Focusing together':state.until?'Session complete. Take a moment to stretch.':
-    state.host?'Invite a friend, then start when you’re ready.':'Waiting for the host to start.';
-  $('grove').hidden=running||!state.until;
+  label('start',complete?'Start next round':'Start together');
+  label('status',complete?'Session complete. Take a moment to stretch.':running?company:
+    !state.hostOnline?'Waiting for the host to return.':state.host?'Invite a friend, then start when you’re ready.':'Waiting for the host to start.');
+  $('grove').hidden=!complete;
   if(publicRoom){
     $('match').hidden=running;
-    $('match').textContent='Join next round';
-    if(running&&state.count===1)$('status').textContent='Your focus timer is running.';
-    if(!running)$('hint').textContent='Join a new group or take a garden break.';
-  }else if(!running&&!state.hostOnline)$('status').textContent='Waiting for the host to return.';
+    label('match','Join next round');
+    label('hint',complete?'Join a new group or take a garden break.':
+      !matching?'Matching has closed for this round.':state.count===8?'All eight places are taken.':
+      'Others can join in the first two minutes.');
+  }
   if(running)tick=setTimeout(countdown,ms%1000||1000);
 }
 function render(msg){
@@ -49,12 +58,12 @@ function render(msg){
   else history.replaceState(null,'',roomUrl+(msg.host?'#host=':'#join=')+room);
   $('invite').hidden=publicRoom;
   $('people').hidden=false;
-  $('people').replaceChildren(...Array.from({length:msg.count},()=>document.createElement('i')));
-  const text=document.createElement('span');
-  text.textContent=msg.count+' / 8 connected'+(publicRoom?' · Public':msg.host?' · Host':'');
-  $('people').append(text);
+  const lamps=$('lamps');
+  while(lamps.childElementCount>msg.count)lamps.lastElementChild.remove();
+  while(lamps.childElementCount<msg.count)lamps.append(document.createElement('i'));
+  label('connection',msg.count+' / 8 · '+(publicRoom?'Public':msg.host?'Host':'Guest'));
   $('start').disabled=false;
-  $('hint').textContent=publicRoom?'Public room · Others can join in the first two minutes.':msg.host?'Keep this tab open to host.':msg.hostOnline?'Only the host can start a round.':'The host is away. A running timer will continue.';
+  if(!publicRoom)label('hint',msg.host?'Keep this tab open to host.':msg.hostOnline?'Only the host can start a round.':'The host is away. A running timer will continue.');
   countdown();
 }
 function disconnect(){

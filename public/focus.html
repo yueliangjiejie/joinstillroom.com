@@ -109,6 +109,28 @@ form .primary{width:100%;min-height:46px;font-size:15px;margin-top:23px}
 #days div{display:grid;grid-template-columns:6em 1fr 36px;gap:10px;font-variant-numeric:tabular-nums;align-items:center;min-height:29px;font-size:14px}
 #days div span:last-child{text-align:right}
 #days i{display:block;border-radius:4px;background:linear-gradient(to right,#e8cf9f var(--bar),#ffffff18 var(--bar));height:6px}
+#growth{color:#f2d39c;font-size:14px;margin:16px 0 6px;text-align:center;white-space:pre-line}
+#sprout{color:#ffe2a9;width:25px;height:25px}
+#reward{margin-top:18px;color:#ffe2a9;font-size:14px}
+main:has(#reward:not([hidden])) .round{display:none}
+@media(max-height:640px){
+ #status{top:auto;bottom:0;font-size:12px}
+ #reward{margin-top:6px;min-height:40px}
+}
+@media(max-height:540px){
+ main{padding:0}#clock,#clock.wide{font-size:min(21vh,19vw);margin:0 0 4px}
+ #reward{margin-top:4px;min-height:34px}
+ #status{top:0;bottom:auto;background:#10282f;border-radius:12px;padding-inline:12px}
+ #status:empty{display:none}
+ main:has(#status:not(:empty)) h1{visibility:hidden}
+}
+@media(max-height:350px){
+ #page{padding-block:2px}header .icon,header a,footer .icon,footer .pill,#theme{min-height:36px;height:36px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #reward:not([hidden]) svg{animation:sprout .7s ease-out;transform-origin:bottom}
+ @keyframes sprout{from{transform:scale(.4);opacity:0}}
+}
 #report .note{font-size:13px;color:#c1d2cd}
 @media(max-width:540px){footer .row{gap:5px}#theme{gap:5px;font-size:12px}#theme svg:first-child{width:22px}footer .pill{padding:0 10px;gap:6px}}
 @media(max-width:370px){#theme svg:first-child{display:none}#theme{max-width:44%}#sounds{font-size:12px}}
@@ -152,6 +174,7 @@ form .primary{width:100%;min-height:46px;font-size:15px;margin-top:23px}
 <button class="icon glass" id="skip" aria-label="__F_skip__" title="__F_skip__"><svg viewBox="0 0 24 24"><path d="M5 5v14l10-7zM19 5v14"/></svg></button>
 </div>
 <div class="round"><span id="marks" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="round"></span></div>
+<a id="reward" class="pill" hidden><svg id="sprout" aria-hidden="true" viewBox="0 0 28 28"><path d="M14 25Q14 16 10 12M13 20Q14 14 19 10M12 16Q3 16 3 7Q13 8 12 16ZM15 15Q13 5 25 3Q24 15 15 15Z"/></svg><span></span> →</a>
 <p role="status" id="status"></p>
 </main>
 <footer>
@@ -168,6 +191,7 @@ __F_guide__
 <div id="days"></div>
 <p id="empty">__F_empty__</p>
 <p class="note">__F_privacy__</p>
+<p id="growth" hidden></p>
 <a class="pill" href="/quiet?focus=break&amp;lang=__F_lang__&amp;walk=grove">__F_grove__ →</a>
 </dialog>
 <dialog id="prefs" aria-labelledby="prefTitle">

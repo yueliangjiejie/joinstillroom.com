@@ -68,6 +68,8 @@ export function routeBetween(from,to) {
 }
 const AV_R = .55;
 export const STREAM_BRIDGE_Z = 9.5;
+// Shared by the 3D tree trunks and pathfinding, in world coordinates.
+export const GROVE_TREES=[[60,52],[68,52],[56,66],[72,68],[59,46],[69,43],[58,36],[70,34],[59,29],[69,25],[58,21],[71,18]];
 export const AREA_BLOCK = {
   courtyard: { circles: [[-3.4,-3,.55],[3.4,-3,.55],[-4.3,13,.6],[4.3,13,.6],[-7,5,1.1],[0,-15.46,1.35],[-2.96,-15.38,1.2],[2.96,-15.38,1.2],[-4.96,-13.38,.5],[4.96,-13.38,.5]] },
   hall: { circles: [[-9,-9,.7],[-9,-3,.7],[-9,3,.7],[-9,9,.7],[9,-9,.7],[9,-3,.7],[9,3,.7],[9,9,.7]] },
@@ -75,7 +77,7 @@ export const AREA_BLOCK = {
   stream: { rects: [[-9.7,-13.2,-.3,STREAM_BRIDGE_Z-1.23],[-9.7,STREAM_BRIDGE_Z+1.23,-.3,13.2]], circles: [[7,-8,.9],[8,7,.9],[3,11,.9],[2,-3,.55],[.4,-4,.65]] },
   terrace: { rects: [[-7.2,-5.7,7.2,-4.3],[-7.2,4.3,7.2,5.7]], circles: [[-8,0,.55],[8,0,.55],[6,3,.55]] },
   tea: { rects: [[-5.2,-1.4,5.2,1.4],[-9,-12,9,-3.3]], circles: [[-6.5,-3.5,.7],[6.5,-3.5,.7],[-6.5,3.5,.7],[6.5,3.5,.7],[-6.8,3.2,.55],[6.8,3.2,.55],[4.2,2.2,.5],[5.5,4.2,.6],[-5.5,4.2,.6]] },
-  grove: { rects: [[-8.4,-6.4,-4.6,-4.9]], circles: [[-3.4,-5.7,.6],[9.2,-5.4,.55],[-9.3,4.6,.5],[2,-7,.85],[-8,2,.65],[8,4,.65],[-4,-12,.65],[4,-12,.65],[-3.05,-9.5,.32]] }
+  grove: { rects: [[-8.4,-6.4,-4.6,-4.9]], circles: [[-3.4,-5.7,.6],[9.2,-5.4,.55],[-9.3,4.6,.5],[2,-7,.85],[-3.05,-9.5,.32],...GROVE_TREES.map(([x,z])=>[x-64,z-64,.65])] }
 };
 for (let i = 0; i < 10; i++) {
   const a = i / 10 * Math.PI * 2;
@@ -135,7 +137,7 @@ export function navBlocked(x,z) {
   if (Math.abs(x)>120 || Math.abs(z)>120) return true;
   for (const [id,pos] of Object.entries(AREA_POS)) {
     const lx=x-pos[0],lz=z-pos[1],b=AREA_BLOCK[id];
-    if (Math.abs(lx)>18 || Math.abs(lz)>19) continue;
+    if (Math.abs(lx)>18 || Math.abs(lz)>(id==='grove'?48:19)) continue;
     if (b.rects) for (const r of b.rects)
       if (lx>r[0]-AV_R && lx<r[2]+AV_R && lz>r[1]-AV_R && lz<r[3]+AV_R) return true;
     if (b.circles) for (const c of b.circles)

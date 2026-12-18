@@ -28,6 +28,10 @@ async function check(desktop,phone){
   },n);
   await a.click('#match');await count(a,1);
   await b.tap('#match');await count(b,2);await count(a,2);
+  for(const p of [a,b]){
+    assert.equal(await p.locator('#lamps i').count(),2);
+    assert.match(await p.innerText('#status'),/one study partner/);
+  }
   assert.equal(b.url(),room);
   assert(!await b.isVisible('#invite')&&!await b.isVisible('#start'));
   await b.reload();await count(b,2);
@@ -35,7 +39,9 @@ async function check(desktop,phone){
   await b.context().setOffline(false);await count(b,2);
   const seconds=async p=>(await p.innerText('#clock')).split(':').reduce((s,v)=>s*60+Number(v),0);
   assert(Math.abs(await seconds(a)-await seconds(b))<=1);
-  await b.tap('#leave');await count(a,1);await a.click('#leave');
+  await b.tap('#leave');await count(a,1);
+  assert.equal(await a.locator('#lamps i').count(),1);
+  await a.click('#leave');
   await a.waitForSelector('#match');
   console.log('PASS: idle budget, public matching, mobile reload, offline, clock, exit');
 
@@ -48,10 +54,20 @@ async function check(desktop,phone){
   await a.goto(base+'/quiet?focus=break&preview=grove&lang=en');
   const size=()=>a.evaluate(()=>window.__stillroom.sceneRef.getObjectByName('FocusTree').scale.x);
   await a.click('#btn-plant');
+  await a.waitForFunction(()=>window.__stillroom.sceneRef.getObjectByName('FocusTree').scale.x>=.31);
   const initial=await size();
+  await timer.click('#skip');await timer.click('#skip');
+  assert(!await timer.isVisible('#reward'));
   await timer.click('#start');await timer.clock.fastForward(25*60000+1000);
   await a.waitForFunction(()=>document.querySelector('#btn-plant').textContent.includes('25 min'));
-  assert(await size()>initial);
+  await a.waitForFunction(x=>window.__stillroom.sceneRef.getObjectByName('FocusTree').scale.x>x,initial);
+  assert.match(await timer.innerText('#reward'),/First flowers.*25 min/);
+  await timer.click('#history');
+  assert.match(await timer.innerText('#growth'),/50 min until the next stage/);
+  await timer.click('#report button');
+  await timer.click('#start');await timer.clock.fastForward(5*60000+1000);
+  assert(!await timer.isVisible('#reward'));
+  assert.equal(await timer.evaluate(()=>JSON.parse(localStorage.getItem('stillroom-focus-v1')).groveMinutes),25);
   await a.reload();await a.waitForSelector('#btn-plant');
   assert.match(await a.innerText('#btn-plant'),/25 min/);
   assert(await size()>initial);

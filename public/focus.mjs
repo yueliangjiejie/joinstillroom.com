@@ -110,7 +110,25 @@ function logFocus(){
   item.minutes+=state.minutes[0];
   state.groveMinutes=(state.groveMinutes||0)+state.minutes[0];
 }
+const treeKey='stillroom-tree-v1';
+const reward=$('reward');
+reward.href=document.querySelector('#report a').href;
+function growth(){
+  let start;
+  try{ start=localStorage.getItem(treeKey); }catch{}
+  const minutes=Math.max(0,(state.groveMinutes||0)-Number(start));
+  const limits=[25,75,150];
+  const stage=limits.filter(limit=>minutes>=limit).length;
+  const next=limits[stage]?'\n'+copy.growth[4].replace('#',limits[stage]-minutes):'';
+  const name=copy.growth[stage];
+  $('growth').hidden=start==null;
+  $('growth').textContent=name+' · '+minutes+' min'+next;
+  reward.querySelector('span').textContent=start==null?copy.grove:name+' · +'+state.minutes[0]+' min';
+  reward.title=copy.grove;
+  reward.setAttribute('aria-label',start==null?copy.grove:reward.textContent.trim()+' '+copy.grove);
+}
 function report(){
+  growth();
   const rows=recentDays().map(date=>({date,...(state.history?.[dayKey(date)] || {sessions:0,minutes:0})}));
   const total=field=>rows.reduce((n,row)=>n+row[field],0);
   const max=Math.max(1,...rows.map(row=>row.minutes));
@@ -135,6 +153,7 @@ const confirmReset = () => !active() || window.confirm(copy.confirm);
 const nextMode = () => state.mode ? 0 : state.done===4 ? 2 : 1;
 let tick;
 function render(){
+  reward.hidden=true;
   select(modes,state.mode);
   $('visit').href=(state.mode?'/quiet?focus=break&':'/?')+'lang='+lang;
   $('visit').querySelector('span').textContent=state.mode?copy.visit:copy.garden;
@@ -157,6 +176,7 @@ function updateClock(){
     if (focus) { logFocus(); state.done++; }
     changeMode(nextMode());
     $('status').textContent = focus ? copy.focused : copy.rested;
+    if(focus){growth();reward.hidden=false;}
     chime();
     return;
   }
@@ -198,7 +218,9 @@ window.addEventListener('pageshow',()=>{
   state=read() || state; syncSound(); render();
 });
 window.addEventListener('storage',e=>{
-  if(e.key!==storageKey)return;
+  if(e.key===treeKey){growth();return;}
+  if(e.key&&e.key!==storageKey)return;
+  $('status').textContent='';
   state=read() || {...defaults}; player.pause(); syncSound(); render();
 });
 document.onkeydown=e=>{
