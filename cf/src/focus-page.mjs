@@ -9,7 +9,7 @@ const words = {
 };
 const keys = 'title focus short long start rest pause resume reset skip sounds settings full exit scene garden round silent birds water volume bell duration save close confirm focused rested retry language custom desc'.split(' ');
 const extras = {
-  en: ["Bamboo at Dawn", "Change garden", "Last 7 days", "Today", "Timers completed", "Minutes", "Saved in this browser by the day each focus timer ends. Breaks and skipped timers don’t count.", "Visit the garden", "No sessions yet. Finish a focus timer to see it here."],
+  en: ["Bamboo at Dawn", "Change garden", "Last 7 days", "Today", "Timers completed", "Scheduled minutes", "Each finished timer counts on the day it ends. This browser records the time you set, even if you stepped away. Breaks and skips are excluded.", "Visit the garden", "No sessions yet. Finish a focus timer to see it here."],
   zh: ["竹院晨曦", "切换庭院", "最近七天", "今天", "轮次", "分钟", "只统计自然结束的专注计时，休息和跳过不计入。记录保存在此浏览器。", "休息时进园", "还没有记录。完成一次专注后会显示在这里。"],
   ko: ["새벽 대숲", "정원 변경", "최근 7일", "오늘", "횟수", "분", "완료한 집중 타이머만 이 브라우저에 저장됩니다. 휴식과 건너뛴 시간은 제외됩니다.", "정원에서 쉬기", "집중을 마치면 여기에 기록됩니다."],
   ja: ["朝の竹庭", "庭を切り替える", "過去7日間", "今日", "回数", "分", "完了した集中タイマーのみをこのブラウザに保存します。休憩とスキップは含みません。", "庭で休む", "集中を完了するとここに表示されます。"],
@@ -30,11 +30,14 @@ const guide = `<section class="guide" aria-labelledby="how">
 <p>Select Start break, then Visit the garden. Your break timer keeps running while you explore. Choose Bamboo walk to follow the path to the bamboo garden, or Back to Focus to return at any time.</p>
 <h3>What counts toward the last 7 days?</h3>
 <p>Open the chart to see completed focus timers and their scheduled minutes, grouped by the day each timer ended. A 25-minute timer that ends just after midnight counts toward the new day. Skips and breaks are excluded. The record stays in this browser.</p>
+<h3>Can I study with a friend?</h3>
+<p>Open an <a href="/study-room">online study room</a> and copy the invite link. The host starts one shared timer for everyone. Your personal timer runs separately, so pause it first if you need to.</p>
 <a href="/guide?lang=en">Explore the Stillroom garden</a>
 </section>`;
 export function focusPage(html, lang) {
   const copy = Object.fromEntries(keys.map((key,i)=>[key,words[lang][i]]));
   'dawn switchScene history today sessions totalMinutes privacy visit empty'.split(' ').forEach((key,i)=>copy[key]=extras[lang][i]);
+  copy.study = {en:'Study together',zh:'好友自习室（英文）',ko:'함께 공부하기 (영어)',ja:'一緒に勉強（英語）',vi:'Học cùng nhau (EN)',th:'ห้องเรียนร่วมกัน (EN)'}[lang];
   const body = html.replace('__F_guide__', lang === 'en' ? guide : '');
   return body.replace(/__F_(\w+?)__/g, (_,key)=>key==='copy' ? JSON.stringify(copy) : copy[key]);
 }

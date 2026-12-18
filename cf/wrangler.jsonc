@@ -5,7 +5,7 @@
   "assets": {
     "directory": "../public",
     "binding": "ASSETS",
-    "run_worker_first": ["/", "/focus", "/muyu", "/classic", "/classic/2d", "/quiet", "/gallery", "/guide", "/stats", "/robots.txt", "/sitemap.xml", "/api/*", "/ws"],
+    "run_worker_first": ["/", "/focus", "/study-room", "/ws/study", "/muyu", "/classic", "/classic/2d", "/quiet", "/gallery", "/guide", "/stats", "/robots.txt", "/sitemap.xml", "/api/*", "/ws"],
     // /breath、/terms、/terms/<节气> 在线上曾被 307 跳到带斜杠的地址，而 sitemap、这些页面里的 canonical
     // 和本地 Node 服务器用的都是不带斜杠的形式（2026-11-26 实测：sitemap 33 条里 26 条是跳转）。
     // 改成不带斜杠直接出页，三处一致。默认值是 "auto-trailing-slash"。
@@ -13,7 +13,7 @@
     "html_handling": "drop-trailing-slash"
   },
   "durable_objects": {
-    "bindings": [{ "name": "ENGINE", "class_name": "Engine" }]
+    "bindings": [{ "name": "ENGINE", "class_name": "Engine" }, { "name": "STUDY", "class_name": "StudyRoom" }]
   },
   "ai": { "binding": "AI" },
   // Existing production events binding. No database creation or migration on deploy.
@@ -25,7 +25,8 @@
       "migrations_dir": "migrations"
     }
   ],
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Engine"] }],
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Engine"] },
+    { "tag": "v2", "new_sqlite_classes": ["StudyRoom"] }],
   "keep_vars": true,
   "vars": {
     "CONTACT": "yueliangjiejie520@gmail.com",

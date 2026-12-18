@@ -565,7 +565,7 @@ async function main() {
       const focusBody = focusPage.body.toString();
       check(lang + ' focus opens directly with a lightweight timer', focusPage.status === 200 &&
         entry.includes('href="/focus?lang=' + lang + '"') && focusBody.includes('<html lang="' + GUIDE[lang].html + '">') &&
-        focusBody.includes('id="min">25<') && focusBody.includes('id="start"') &&
+        focusBody.includes('href="/study-room"') && focusBody.includes('id="min">25<') && focusBody.includes('id="start"') &&
         focusBody.includes('src="/focus.mjs"') && !/__(?:L|F)_|three\.module|\.glb|\.mp3|clarity\.ms|googletagmanager/.test(focusBody));
       const focusURL = 'http://localhost:' + port2 + '/focus' + (lang === 'en' ? '' : '?lang=' + lang);
       check(lang + ' Focus has a canonical page and English alternate',
@@ -661,6 +661,15 @@ async function main() {
         check(path + ' opens in English before language selection', r.status === 200 &&
           r.body.toString().includes('<html lang="en">') && r.body.toString().includes(path === '/focus' ? 'Start focus' : '/focus?lang=en'));
       }
+      const study = await httpGet(port2, '/study-room');
+      const roomHtml = study.body.toString();
+      const roomUrl = 'http://localhost:' + port2 + '/study-room';
+      check('one public study room URL with English tools and no invite data', study.status === 200 &&
+        roomHtml.includes('<html lang="en">') && roomHtml.includes('rel="canonical" href="'+roomUrl+'"') &&
+        roomHtml.includes('Create room') && locs.includes(roomUrl) && !locs.some(l=>l.includes('#')));
+      check('study room is light and does not start third party trackers', roomHtml.length < 16000 &&
+        !/three\.module|\.glb|\.mp3|clarity\.ms|googletagmanager|plausible|__CANON__/.test(roomHtml));
+      check('study room script is available', (await httpGet(port2, '/study.mjs')).status === 200);
       const events = await httpGet(port2, '/site-events.mjs');
       check('garden imports its analytics helper', events.status === 200 && events.body.toString().includes('export function trackEvent'));
       const dawn = await httpGet(port2, '/assets/practice/bamboo-dawn.webp');

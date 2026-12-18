@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Online Study Room with a Shared Pomodoro Timer · Stillroom</title>
+<meta name="description" content="Study together in a quiet garden. Invite friends to one shared 25- or 50-minute focus timer. Free, with no account, camera or chat.">
+<link rel="canonical" href="__CANON__/study-room">
+<link rel="icon" href="/icon-192.png">
+<meta name="referrer" content="no-referrer">
+<meta property="og:title" content="Study together in Stillroom">
+<meta property="og:description" content="Open the link to follow our shared focus timer in a quiet garden.">
+<meta property="og:url" content="__CANON__/study-room">
+<meta property="og:image" content="__CANON__/assets/practice/bamboo-dawn.webp">
+<meta name="theme-color" content="#122c2c">
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;color:#fff9ea;background:#102827;font:16px/1.55 system-ui,sans-serif}
+#garden{min-height:100vh;min-height:100dvh;display:grid;grid-template-rows:auto 1fr auto;gap:18px;padding:clamp(18px,3vw,50px);background:linear-gradient(#041a23aa,#0b212739 25%,#071d2266 65%,#071c24bf),radial-gradient(ellipse 48% 62%,#0c2426a8,transparent),url(/assets/practice/bamboo-dawn.webp) center/cover}
+nav,footer,.choices,.actions,nav a,#people{display:flex;align-items:center;gap:10px;justify-content:center}
+nav,footer{justify-content:space-between}
+nav a,button,.pill{min-height:44px;border-radius:40px;padding:0 19px;background:#0c282884;border:1px solid #fff7df48;backdrop-filter:blur(12px);text-decoration:none}
+a,button,input{color:inherit;font:inherit}
+button,a{cursor:pointer}
+.brand{font:26px Georgia,serif;border:0;padding:0;background:none;backdrop-filter:none}
+svg{width:36px;fill:none;stroke:#f2dca3;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.6}
+main{text-align:center;align-self:center;min-width:0;display:grid;justify-items:center}
+h1,h2,h3,p{margin:0}
+h1{font:400 clamp(32px,4vw,56px)/1.2 Georgia,serif;letter-spacing:-.02em}
+#status,#hint{font-size:15px;margin:10px auto 0;max-width:42ch;text-wrap:balance;text-shadow:0 1px 5px #071922}
+.choices{margin-top:26px;gap:0;padding:4px}
+.choices button{border:0;background:none;backdrop-filter:none}
+.primary,[aria-pressed=true]{background:#fff8e7!important;color:#113537;font-weight:600}
+.primary{min-height:50px;padding:0 29px}
+button:hover,nav a:not(.brand):hover{box-shadow:0 0 0 2px #fff7e58c}
+:focus-visible{outline:3px solid #ffdc9a;outline-offset:3px}
+button:disabled{opacity:.6;cursor:wait}
+#clock{font:400 min(14vw,20vh,188px)/1.05 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.05em;font-variant-numeric:tabular-nums;margin:18px 0 26px;color:#fffdf7;text-shadow:0 2px 14px #08162044}
+#people{padding:0 18px;margin-top:24px;font-size:14px;gap:6px}
+#people i{width:8px;height:8px;border-radius:50%;background:#ffe1a2;box-shadow:0 0 9px #ffdf86}
+#people span{margin-left:6px}
+footer,nav a,#hint{font-size:14px}
+#help{text-underline-offset:4px;text-decoration:underline;background:none;padding:0;border:0;backdrop-filter:none}
+article{max-width:720px;margin:auto;padding:56px 24px 80px;color:#daebe7;line-height:1.75}
+h2{font:32px Georgia,serif;margin-bottom:16px}
+h2,h3,article a{color:#f6daa1}
+h3{margin-top:20px;font-size:17px}
+#link{width:min(440px,90vw);font-size:14px;background:#0c2929;border:1px solid #c9d7c9;padding:10px;margin-top:12px;border-radius:8px}
+@media(max-width:640px){
+ #garden{background-position:76% center;padding:16px;gap:10px}
+ .brand{font-size:20px;gap:5px}.brand svg{width:28px}nav a{padding:0 13px}
+ #clock{font-size:29vw}.choices button{font-size:14px}
+ .actions{flex-wrap:wrap;gap:8px}.actions button{font-size:14px;padding:0 14px}
+ #status{font-size:14px}footer{font-size:12px}
+}
+@media(max-height:540px){
+ #garden{gap:3px;padding:6px 14px}#clock{font-size:18vh;margin:6px 0}h1{font-size:26px}
+ #people,.choices,#hint,#status{margin-top:3px}button,.primary,.pill{min-height:36px}
+}
+@media(max-height:345px){
+ #garden{gap:0;padding-block:2px}#clock{margin:3px 0}#status,#hint{font-size:13px}
+}
+</style>
+</head>
+<body>
+<div id="garden">
+<nav><a class="brand" href="/"><svg viewBox="0 0 44 40" aria-hidden="true"><path d="M22 32C13 25 13 16 22 6c9 10 9 19 0 26ZM22 32C12 31 6 24 5 13q6 1 11 6m6 13c10-1 16-8 17-19q-6 1-11 6M2 23q3 11 20 11t20-11M14 37h16"/></svg>Stillroom</a><a href="/focus">Solo timer ↗</a></nav>
+<main>
+<h1>Online Study Room</h1>
+<p id="status" role="status">Invite friends to share a quiet focus timer.</p>
+<div id="choices" class="choices pill" role="group" aria-label="Focus duration">
+<button aria-pressed="true" value="25">25 minutes</button><button aria-pressed="false" value="50">50 minutes</button>
+</div>
+<div id="people" class="pill" hidden></div>
+<div id="clock" role="timer">25:00</div>
+<div class="actions">
+<button class="primary" id="create">Create room</button>
+<button class="primary" id="start" hidden>Start together</button>
+<button id="invite" hidden>Copy invite link</button>
+<button id="retry" hidden>Try again</button>
+<button id="leave" hidden>Leave</button>
+</div>
+<input id="link" aria-label="Invite link" readonly hidden>
+<p id="hint" role="status">No sign-up, camera or chat.</p>
+<noscript>Turn on JavaScript to connect to a room.</noscript>
+</main>
+<footer><span>Bamboo at Dawn</span><button id="help">How it works ↓</button></footer>
+</div>
+<article id="how">
+<h2>Study together, wherever you are</h2>
+<p>Choose 25 minutes for a short reading session or 50 for a longer writing session. Create a room and send the invite link to a friend. When everyone is ready, the host selects <strong>Start together</strong>. Each screen counts down to the same finish time.</p>
+<h3>What if I join a session late?</h3>
+<p>You’ll see the time left in the current session. Refreshing or reconnecting won’t restart it. Anyone can step away without pausing the group. The host can start another round when the timer ends.</p>
+<h3>Who can join the study room?</h3>
+<p>Anyone with the link can join, up to eight connected tabs. Share it only with people you invite. The lights count open connections, so someone with two tabs can appear twice.</p>
+<h3>Can I use a Pomodoro timer on my own?</h3>
+<p>Use the <a href="/focus">solo Pomodoro timer</a> for timed breaks, nature sounds and a personal seven-day record. Pause it before joining a group if you want it to stop. Shared sessions stay separate from your personal record.</p>
+</article>
+<script type="module" src="/study.mjs"></script>
+</body>
+</html>

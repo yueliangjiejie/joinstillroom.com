@@ -946,6 +946,8 @@ const server = http.createServer(async (req, res) => {
   if (u.pathname === '/' && req.method === 'GET') {
     const html = HOME_CLASSIC ? indexHtml : readHtml('quiet.html', quietHtml);
     serveHtml(req, res, reqLang(req) === 'en' ? homeEnhance(html) : html);
+  } else if (u.pathname === '/study-room' && req.method === 'GET') {
+    serveHtml(req,res,fs.readFileSync(path.join(__dirname,'public','study-room.html'),'utf8'));
   } else if (u.pathname === '/focus' && req.method === 'GET') {
     const {focusPage}=await import('./cf/src/focus-page.mjs');
     const timer = fs.readFileSync(path.join(__dirname, 'public', 'focus.html'), 'utf8');
@@ -1040,11 +1042,11 @@ const server = http.createServer(async (req, res) => {
     // 分语言地址按 LANG_CODES 生成，顺序与语言菜单一致；不带参数的 / 与 /guide 另列在前面。
     const langUrls = page => LANG_CODES.filter(c => page !== '/focus' || c !== 'en').map(c => '<url><loc>' + cb + page + '?lang=' + c + '</loc></url>').join('\n');
     res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8' });
-    res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>' + cb + '/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n' + langUrls('/') + '\n<url><loc>' + cb + '/gallery</loc><changefreq>hourly</changefreq><priority>0.8</priority></url>\n<url><loc>' + cb + '/guide</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>\n' + langUrls('/guide') + '\n<url><loc>' + cb + '/focus</loc></url>\n' + langUrls('/focus') + '\n<url><loc>' + cb + '/still-room</loc></url>' + '\n<url><loc>' + cb + '/breath</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>\n<url><loc>' + cb + '/terms</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>\n' + TERM_SLUGS.map(function(s){return '<url><loc>' + cb + '/terms/' + s + '</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>';}).join('') + '\n<url><loc>' + cb + '/muyu</loc></url>\n</urlset>\n');
+    res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>' + cb + '/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n' + langUrls('/') + '\n<url><loc>' + cb + '/gallery</loc><changefreq>hourly</changefreq><priority>0.8</priority></url>\n<url><loc>' + cb + '/guide</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>\n' + langUrls('/guide') + '\n<url><loc>' + cb + '/focus</loc></url>\n' + langUrls('/focus') + '\n<url><loc>' + cb + '/study-room</loc></url>\n<url><loc>' + cb + '/still-room</loc></url>' + '\n<url><loc>' + cb + '/breath</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>\n<url><loc>' + cb + '/terms</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>\n' + TERM_SLUGS.map(function(s){return '<url><loc>' + cb + '/terms/' + s + '</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>';}).join('') + '\n<url><loc>' + cb + '/muyu</loc></url>\n</urlset>\n');
   } else if (u.pathname === '/favicon.ico' && req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' });
     res.end(icon192);
-  } else if (['/site-events.mjs','/focus.mjs','/practice-tools.mjs','/practice-copy.mjs','/practice.mjs','/nav.mjs','/resident-pose.mjs','/horse-pose.mjs'].includes(u.pathname) && req.method === 'GET') {
+  } else if (['/site-events.mjs','/focus.mjs','/study.mjs','/practice-tools.mjs','/practice-copy.mjs','/practice.mjs','/nav.mjs','/resident-pose.mjs','/horse-pose.mjs'].includes(u.pathname) && req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
     res.end(fs.readFileSync(path.join(__dirname, 'public', u.pathname.slice(1))));
   } else if (u.pathname === '/vendor/three.module.js' && req.method === 'GET') {
@@ -1167,8 +1169,15 @@ const server = http.createServer(async (req, res) => {
 // ── WebSocket server (path /ws, maxPayload 512) ────────────────
 const wss = new WebSocket.Server({ noServer: true, maxPayload: 512 });
 
-server.on('upgrade', (req, socket, head) => {
+const studySockets = new WebSocket.Server({ noServer:true, maxPayload:512, clientTracking:false });
+server.on('upgrade', async (req, socket, head) => {
   const u = new URL(req.url, 'http://localhost');
+  if (u.pathname === '/ws/study') {
+    if (req.headers.origin !== 'http://' + req.headers.host) return socket.destroy();
+    const {connectStudy}=await import('./cf/src/study-room.mjs');
+    studySockets.handleUpgrade(req,socket,head,connectStudy);
+    return;
+  }
   if (u.pathname !== '/ws') {
     socket.destroy();
     return;

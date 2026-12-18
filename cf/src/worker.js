@@ -10,10 +10,12 @@ import { apiSign } from './sign.js';
 import { entitlementProxy } from './entitlement.js';
 
 export { Engine };
+export { StudyRoom } from './study-room.mjs';
 
 const HTML_PAGES = {
   '/': 'quiet.html',
   '/focus': 'focus.html',
+  '/study-room': 'study-room.html',
   '/muyu': 'muyu.html',
   '/quiet': 'quiet.html',
   '/classic/2d': 'index.html',
@@ -377,7 +379,9 @@ function inject(html, req, env, canon) {
   // 统计标签全部来自 lib/site-config.json 的 analyticsTags（id 换新只改配置），仅生产域名注入；
   // workers.dev 预览与 wrangler dev 本地一个第三方脚本都不发。
   // Keep the standalone timer light. Only load the site's aggregate Plausible counter here.
-  const focus = new URL(req.url).pathname === '/focus';
+  const path = new URL(req.url).pathname;
+  if (path === '/study-room') return out; // Keep invitation fragments out of analytics.
+  const focus = path === '/focus';
   const head = analyticsHeadTags(isProdOrigin(req, env), out).filter(tag => !focus || tag.includes('data-domain='));
   if (head.length) out = out.replace('</head>', head.join('\n') + '\n</head>');
   return out;
@@ -447,6 +451,11 @@ export default {
     if(p==='/classic' && (req.method==='GET'||req.method==='HEAD')){
       return new Response(null,{status:302,headers:{location:'/quiet'+u.search,'cache-control':'no-store'}});
     }
+    if (p === '/ws/study') {
+      if (req.headers.get('upgrade') !== 'websocket') return new Response(null, { status: 426 });
+      if (req.headers.get('origin') !== u.origin) return new Response(null, { status: 403 });
+      return env.STUDY.get(env.STUDY.idFromName('invites-v1')).fetch(req);
+    }
     // WebSocket → DO
     if (p === '/ws' && req.headers.get('upgrade') === 'websocket') {
       const id = env.ENGINE.idFromName('global');
@@ -481,7 +490,7 @@ export default {
       const langUrls = page => LANG_CODES.filter(c => page !== '/focus' || c !== 'en').map(c => '<url><loc>' + canon + page + '?lang=' + c + '</loc></url>').join('\n');
       const termUrls = ['start-of-spring','rain-water','awakening-of-insects','spring-equinox','pure-and-bright','grain-rain','start-of-summer','grain-buds','grain-in-ear','summer-solstice','minor-heat','major-heat','start-of-autumn','end-of-heat','white-dew','autumn-equinox','cold-dew','frosts-descent','start-of-winter','minor-snow','major-snow','winter-solstice','minor-cold','major-cold']
         .map(s => '<url><loc>' + canon + '/terms/' + s + '</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>').join('');
-      return new Response('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>' + canon + '/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n' + langUrls('/') + '\n<url><loc>' + canon + '/gallery</loc><changefreq>hourly</changefreq><priority>0.8</priority></url>\n<url><loc>' + canon + '/guide</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>\n' + langUrls('/guide') + '\n<url><loc>' + canon + '/focus</loc></url>\n' + langUrls('/focus') + '\n<url><loc>' + canon + '/still-room</loc></url>' + '\n<url><loc>' + canon + '/breath</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>\n<url><loc>' + canon + '/terms</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>\n' + termUrls + '\n<url><loc>' + canon + '/muyu</loc></url>\n</urlset>\n', { headers: { 'content-type': 'application/xml; charset=utf-8' } });
+      return new Response('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>' + canon + '/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n' + langUrls('/') + '\n<url><loc>' + canon + '/gallery</loc><changefreq>hourly</changefreq><priority>0.8</priority></url>\n<url><loc>' + canon + '/guide</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>\n' + langUrls('/guide') + '\n<url><loc>' + canon + '/focus</loc></url>\n' + langUrls('/focus') + '\n<url><loc>' + canon + '/study-room</loc></url>\n<url><loc>' + canon + '/still-room</loc></url>' + '\n<url><loc>' + canon + '/breath</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>\n<url><loc>' + canon + '/terms</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>\n' + termUrls + '\n<url><loc>' + canon + '/muyu</loc></url>\n</urlset>\n', { headers: { 'content-type': 'application/xml; charset=utf-8' } });
     }
     // HTML 页：走注入
     if (HTML_PAGES[p] && req.method === 'GET') {
