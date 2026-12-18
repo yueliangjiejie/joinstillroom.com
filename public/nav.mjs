@@ -1,11 +1,11 @@
 // The map, visible paths, click-to-walk and both multiplayer engines use this world layout.
 export const AREA_POS = {
   courtyard: [0, 0], hall: [0, -64], bamboo: [64, 0],
-  stream: [-64, 0], terrace: [0, 64], tea: [-64, -64]
+  stream: [-64, 0], terrace: [0, 64], tea: [-64, -64], grove: [64, 64]
 };
 export const AREA_ENTRY = {
   courtyard: [0, 15.5], hall: [0, -59.5], bamboo: [64, 4.5],
-  stream: [-59, 4.5], terrace: [10, 62.5], tea: [-64, -59.5]
+  stream: [-59, 4.5], terrace: [10, 62.5], tea: [-64, -59.5], grove: [64, 59]
 };
 // Shared junctions keep the map route and the visible forks on the same centreline.
 const courtApproach = [[0,15.5],[0,18]];
@@ -18,7 +18,9 @@ export const ROAD_LINKS = [
   { a: 'courtyard', b: 'stream', p: [...courtApproach,[-12,18],[-32,19.5],[-56,18],[-58,17.2],[-59,15],[-59,4.5]] },
   { a: 'courtyard', b: 'terrace', p: [...courtApproach,[10,18],[11.5,31],[12,46],[12,62.5],AREA_ENTRY.terrace] },
   { a: 'stream', b: 'tea', p: [[-59,4.5],[-59,-19],[-57.8,-34],[-59,-51],...teaApproach.slice(0,-1).reverse()] },
-  { a: 'hall', b: 'tea', p: [...hallApproach,[-2.5,-48],[-27,-50.8],[-43,-51],...teaApproach.slice().reverse()] }
+  { a: 'hall', b: 'tea', p: [...hallApproach,[-2.5,-48],[-27,-50.8],[-43,-51],...teaApproach.slice().reverse()] },
+  { a: 'bamboo', b: 'grove', p: [AREA_ENTRY.bamboo,[64,36],[63.15,57.5],AREA_ENTRY.grove] },
+  { a: 'terrace', b: 'grove', p: [AREA_ENTRY.terrace,[12,62.5],[30,62.5],[48,62.5],[59,62.2],[61.5,61.5],AREA_ENTRY.grove] }
 ];
 // Navigation continues onto the two decks. The outdoor paving stops at their thresholds.
 export function pavedPoints(link) {
@@ -54,7 +56,13 @@ export function routeBetween(from,to) {
   if(at!==from)return null;
   const route=[];edges.forEach(edge => {
     const points=edge.link.a===edge.from?edge.link.p:edge.link.p.slice().reverse();
-    route.push(...points.slice(1));
+    // Two roads often share the last metres into an area. Turn at the
+    // junction instead of walking the shared approach twice in reverse.
+    for (const point of points.slice(1)) {
+      const previous=route.at(-2);
+      if (previous && previous[0]===point[0] && previous[1]===point[1]) route.pop();
+      else route.push(point);
+    }
   });
   return route;
 }
@@ -66,7 +74,8 @@ export const AREA_BLOCK = {
   bamboo: { circles: [[-2,-6,.55],[3,-5.2,.65]] },
   stream: { rects: [[-9.7,-13.2,-.3,STREAM_BRIDGE_Z-1.23],[-9.7,STREAM_BRIDGE_Z+1.23,-.3,13.2]], circles: [[7,-8,.9],[8,7,.9],[3,11,.9],[2,-3,.55],[.4,-4,.65]] },
   terrace: { rects: [[-7.2,-5.7,7.2,-4.3],[-7.2,4.3,7.2,5.7]], circles: [[-8,0,.55],[8,0,.55],[6,3,.55]] },
-  tea: { rects: [[-5.2,-1.4,5.2,1.4],[-9,-12,9,-3.3]], circles: [[-6.5,-3.5,.7],[6.5,-3.5,.7],[-6.5,3.5,.7],[6.5,3.5,.7],[-6.8,3.2,.55],[6.8,3.2,.55],[4.2,2.2,.5],[5.5,4.2,.6],[-5.5,4.2,.6]] }
+  tea: { rects: [[-5.2,-1.4,5.2,1.4],[-9,-12,9,-3.3]], circles: [[-6.5,-3.5,.7],[6.5,-3.5,.7],[-6.5,3.5,.7],[6.5,3.5,.7],[-6.8,3.2,.55],[6.8,3.2,.55],[4.2,2.2,.5],[5.5,4.2,.6],[-5.5,4.2,.6]] },
+  grove: { rects: [[-8.4,-6.4,-4.6,-4.9]], circles: [[-3.4,-5.7,.6],[9.2,-5.4,.55],[-9.3,4.6,.5],[2,-7,.85],[-8,2,.65],[8,4,.65],[-4,-12,.65],[4,-12,.65],[-3.05,-9.5,.32]] }
 };
 for (let i = 0; i < 10; i++) {
   const a = i / 10 * Math.PI * 2;

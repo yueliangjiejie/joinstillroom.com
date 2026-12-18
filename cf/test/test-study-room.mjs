@@ -64,6 +64,58 @@ for(let i=0;i<21;i++)request(bad,{type:'join',room:'bad'});
 assert.equal(bad.readyState,3);
 console.log('PASS: Node study rooms enforce host ownership, capacity, privacy and message limits');
 
+
+// Exercise the same matchmaking scenarios on Node and the hibernating DO.
+function checkMatch(open, message, close, wake) {
+  const match=(ws,minutes=25)=>message(ws,{type:'match',minutes});
+  const a=open(),b=open(),privateHost=open();
+  assert.deepEqual(match(a,30),invalid);
+  const invitation=message(privateHost,{type:'create',minutes:25});
+  message(privateHost,{type:'start'});
+  const first=match(a);
+  assert.notEqual(first.room,invitation.room);
+  assert.equal(first.public,true);
+  assert.equal(first.host,false);
+  assert.equal(first.hostOnline,false);
+  assert.equal(first.count,1);
+  assert(!('hostKey' in first));
+  assert.equal(first.until,now+25*60000);
+  assert.deepEqual(message(a,{type:'start'}),invalid);
+  assert.deepEqual(message(a,{type:'match',minutes:25}),invalid);
+  assert.deepEqual(message(b,{type:'join',room:first.room,hostKey:invitation.hostKey}),invalid);
+  const other=open(),long=match(other,50);
+  assert.equal(long.until,now+50*60000);
+  assert.notEqual(long.room,first.room);
+  close(other);
+  assert.notEqual(match(open(),50).room,long.room); // no empty room masquerading as a partner
+  wake();
+  now+=120000;
+  const second=match(b);
+  assert.equal(second.room,first.room);
+  assert.equal(second.until,first.until);
+  assert.equal(a.last.count,2);
+  for(let i=3;i<=8;i++)assert.equal(match(open()).count,i);
+  const overflow=match(open());
+  assert.notEqual(overflow.room,first.room);
+  assert.equal(overflow.count,1);
+  assert.equal(a.last.count,8);
+  assert.equal(privateHost.last.count,1);
+  assert.deepEqual(message(open(),{type:'join',room:first.room}),{type:'error',code:'full'});
+  close(b);
+  assert.equal(a.last.count,7);
+  now++;
+  assert.equal(match(open()).room,overflow.room); // strictly past two minutes
+  const recovered=message(open(),{type:'join',room:first.room});
+  assert.equal(recovered.until,first.until);
+  assert.equal(recovered.count,8);
+  assert.equal(recovered.host,false);
+  assert(!('hostKey' in recovered));
+  now=first.until;
+  assert.deepEqual(message(open(),{type:'join',room:first.room}),{type:'error',code:'expired'});
+  assert.deepEqual(message(a,{type:'start'}),invalid);
+  assert.equal(match(open()).until,now+25*60000);
+}
+
 // Simulate hibernation by throwing away the object and retaining only KV and socket attachments.
 const kv=new Map(), sockets=new Set(), jobs=[];
 let now=Date.now(),alarmAt=null;
@@ -118,6 +170,14 @@ try {
   obj.alarm();
   assert.equal(kv.size,0);
   console.log('PASS: hibernation, restart, active round recovery, empty-room TTL and alarm cleanup');
+  checkMatch(newClient,request,ws=>ws.close(),()=>{});
+  checkMatch(open,message,ws=>obj.webSocketClose(ws,1000),()=>{obj=new StudyRoom(ctx);});
+  for (const ws of ctx.getWebSockets()) obj.webSocketClose(ws,1000);
+  now+=51*60000;
+  obj=new StudyRoom(ctx);
+  obj.alarm();
+  assert.equal(kv.size,0);
+  console.log('PASS: Node and DO public matches respect duration, cutoff, capacity, recovery and private invitations');
 } finally {
   Date.now=original;
   delete globalThis.WebSocketRequestResponsePair;

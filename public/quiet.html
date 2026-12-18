@@ -42,8 +42,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0d1519;font-family:
 #topbar{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:6px;padding:6px 10px;white-space:nowrap;overflow:hidden;z-index:10;font-size:14px;color:#d7eaec;border-bottom:1px solid rgba(127,216,220,.14)}
 #topbar .spacer{flex:1}
 #focus-break{position:fixed;z-index:11;top:var(--break-top,72px);left:max(8px,env(safe-area-inset-left));display:flex;align-items:center;flex-wrap:wrap;max-width:calc(100vw - 16px);border-radius:18px;font-size:13px;color:#f0dfbd}
-#focus-back,#break-walk{display:flex;align-items:center;gap:7px;min-height:44px;padding:5px 10px;color:inherit;text-decoration:none}
-#break-walk{border:0;border-left:1px solid #dec08c55;background:none;color:#d7eaec;cursor:pointer;font:inherit}
+#focus-back,#break-walk,#break-grove{display:flex;align-items:center;gap:7px;min-height:44px;padding:5px 10px;color:inherit;text-decoration:none}
+#break-walk,#break-grove{border:0;border-left:1px solid #dec08c55;background:none;color:#d7eaec;cursor:pointer;font:inherit}
 #break-clock{font-variant-numeric:tabular-nums}
 #break-clock:empty,#break-status:empty{display:none}
 #break-status:not(:empty){color:#ffdf91;font-weight:600}
@@ -120,7 +120,9 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 #hint{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);color:rgba(215,234,236,.62);font-size:12px;z-index:9;pointer-events:none;text-align:center;white-space:nowrap;opacity:.8;transition:opacity .6s ease;text-shadow:0 1px 5px rgba(3,12,16,.7)}
 /* 与底栏拉开间距；自动退场时不再占中间栏杆视线 */
 #hint.hint-x{opacity:0!important}
-#walk-stop{position:fixed;left:50%;bottom:calc(63px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:11;min-height:44px;background:#263238;color:#f4dbad;border-color:#92774c}
+#btn-plant:not(.hidden)+#hint{visibility:hidden}
+#btn-plant{margin-bottom:18px;white-space:nowrap}
+#walk-stop,#btn-plant{position:fixed;left:50%;bottom:calc(63px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:11;min-height:44px;background:#263238;color:#f4dbad;border-color:#92774c}
 #season-tag{position:fixed;right:12px;top:52px;color:rgba(215,234,236,.55);font-size:12px;z-index:9;pointer-events:none;text-align:right;line-height:1.7}
 @media(min-width:601px){#bottombar .btn{padding:8px 15px;background:rgba(127,216,220,.10)}}
 @media(max-width:600px){#topbar{font-size:13px;padding:4px 8px}.btn{font-size:13px;padding:6px 8px}#merit-count{font-size:13px}#topbar{flex-wrap:wrap}#release-text{width:260px}#hint{bottom:110px;font-size:11px}#season-tag{display:none}}
@@ -275,6 +277,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <div id="focus-break" class="glass hidden">
 <a id="focus-back" href="/focus?lang=__L_CODE__"><span id="break-label"></span><span id="break-clock" role="timer"></span><span id="break-status" role="status"></span></a>
 <button type="button" class="hidden" id="break-walk"></button>
+<button type="button" class="hidden" id="break-grove"></button>
 </div>
 <button type="button" id="tool-dock" aria-expanded="false">__L_DOCK__</button>
 <div id="scene-tools" class="hidden">
@@ -302,6 +305,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 </div>
 <button class="btn" style="margin-top:12px" id="btn-more-close">关闭</button></div>
 <button type="button" class="btn hidden" id="walk-stop">停止行走</button>
+<button type="button" class="btn hidden" id="btn-plant"></button>
 <div id="hint">点地面走过去 · 拖动转视角 · 滚轮远近</div>
 <div id="season-tag"></div>
 <div id="panel-map" class="panel glass hidden"><h3 id="map-title">去哪里坐坐</h3><div id="map-list"></div><button class="btn" style="margin-top:12px" id="btn-map-close">关闭</button></div>
@@ -456,7 +460,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
     };
   })();
   // Keep the return path usable before WebGL loads and on failure. Only Focus writes timer state.
-  if(location.pathname==='/quiet'&&q.get('focus')==='break'){
+  if(location.pathname==='/quiet'&&['break','study'].includes(q.get('focus'))){
     const bar=document.getElementById('focus-break'),top=document.getElementById('topbar');
     const back=document.getElementById('focus-back'),clock=document.getElementById('break-clock'),status=document.getElementById('break-status');
     const labels={
@@ -474,6 +478,12 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
     function refresh(){
       const lang=document.documentElement.lang.slice(0,2);
       back.lang=labels[lang]?lang:'en';
+      document.getElementById('break-grove').textContent={en:'The Grove',zh:'树语坪',ko:'나무 마당',vi:'Rặng cây',th:'ป่าไม้เล็ก',ja:'樹語坪'}[back.lang];
+      if(q.get('focus')==='study'){
+        back.href='/study-room';
+        document.getElementById('break-label').textContent='← Study room';
+        return;
+      }
       back.href='/focus?lang='+back.lang;
       document.getElementById('break-label').textContent='← '+labels[back.lang][0];
       document.getElementById('break-walk').textContent=labels[back.lang][2];
@@ -519,7 +529,10 @@ function importGLTF(){ return Promise.resolve({ GLTFLoader: GLTFLoader }); }
 /* ─────────────── CONFIG ─────────────── */
 var IDLE_MIN = 5, RESIDENTS = 4;
 const focusBreak=!document.getElementById('focus-break').classList.contains('hidden');
-if(focusBreak)document.getElementById('break-walk').onclick=()=>travelToArea(AREAS.find(a=>a.id==='bamboo'));
+if(focusBreak){
+  document.getElementById('break-walk').onclick=()=>travelToArea(AREAS.find(a=>a.id==='bamboo'));
+  document.getElementById('break-grove').onclick=()=>travelToArea(AREAS.find(a=>a.id==='grove'));
+}
 var DONATE_URL = "__DONATE_URL__", AFDIAN_URL = "__AFDIAN_URL__", CONTACT = "__CONTACT_EMAIL__";
 var LAMP_COLORS = ['#ffd9a0','#e27d60','#f6c85f','#85dcb0','#7fb3d5','#c38d9e','#f4a4b8','#8ad8c8','#d8a4e8','#a4c8f4','#e8d4a0','#9ab8a0'];
 
@@ -662,6 +675,7 @@ var AREAS = [
   { id:'bamboo',    x:AREA_POS.bamboo[0], z:AREA_POS.bamboo[1],   zh:'竹园',   en:'Bamboo Garden',ko:'대나무 정원', vi:'Vườn tre', th:'สวนไผ่', ja:'竹園', desc:{zh:'风穿过叶子',en:'Wind through the leaves',ko:'잎 사이로 스치는 바람',vi:'Gió luồn qua lá',th:'ลมพัดผ่านใบไม้',ja:'葉を渡る風'} },
   { id:'stream',    x:AREA_POS.stream[0], z:AREA_POS.stream[1],   zh:'天池',   en:'Sky Pond',  ko:'하늘 연못', vi:'Hồ trời', th:'สระฟ้า', ja:'天池', desc:{zh:'慢慢流的水声',en:'Slowly moving water',ko:'천천히 흐르는 물소리',vi:'Tiếng nước chảy chậm',th:'เสียงน้ำไหลเบา ๆ',ja:'ゆっくり流れる水音'} },
   { id:'terrace',   x:AREA_POS.terrace[0], z:AREA_POS.terrace[1],  zh:'望江台', en:'River Lookout',ko:'강 전망대', vi:'Đài ngắm sông', th:'จุดชมแม่น้ำ', ja:'望江台', desc:{zh:'看得见远处的江',en:'A view of the distant river',ko:'멀리 보이는 강',vi:'Nhìn thấy dòng sông xa',th:'มองเห็นแม่น้ำในระยะไกล',ja:'遠くの川が見える'} },
+  { id:'grove',     x:AREA_POS.grove[0], z:AREA_POS.grove[1], zh:'树语坪',  en:'The Grove', ko:'나무 마당', vi:'Rặng cây', th:'ป่าไม้เล็ก', ja:'樹語坪', desc:{zh:'专注时种下一棵树',en:'Plant a tree while you focus',ko:'집중하며 나무를 심는 곳',vi:'Trồng một cây khi bạn tĩnh tâm',th:'ปลูกต้นไม้ขณะสมาธิ',ja:'集中しながら、一本の木を植える場所'} },
   { id:'tea',       x:AREA_POS.tea[0], z:AREA_POS.tea[1], zh:'茶棚',   en:'Tea Hut',  ko:'찻집', vi:'Chòi trà', th:'ศาลาน้ำชา', ja:'茶棚', desc:{zh:'苏铁旁的一壶热茶',en:'A pot of tea among the cycads',ko:'소철 곁의 따뜻한 차',vi:'Một ấm trà nóng bên cây tuế',th:'กาน้ำชาร้อนข้างต้นปาล์มข่อย',ja:'ソテツのそばの温かいお茶'} }
 ];
 /* 场景入口与可走道路；每段避开圆殿、天池水面和望江台栏板。 */
@@ -746,7 +760,7 @@ var LANGS = {
     medLines:['听，风穿过竹叶','吸气，空气慢慢进来','呼气，肩膀轻轻放下','此刻，只是坐着'],
     wallMile:function(n){return '画墙的第 '+n+' 笔落下了'},
     signBy:'今日签', greetTo:function(n){return '向 '+n+' 致意'}, greetBack:'师父合十回礼了',
-    sealLabel:'到此印', sealGot:function(a,n,t){return '「'+a+'」到此一印 · '+n+' / '+t}, sealFull:'六处都到过了，这座小院都认得你了',
+    sealLabel:'到此印', sealGot:function(a,n,t){return '「'+a+'」到此一印 · '+n+' / '+t}, sealFull:'七处都到过了，这座小院都认得你了',
     roomNames:{lotus:'晨光间',pine:'林间',cloud:'水畔'},
     empty:'还没有别人，先坐一会儿', noRoom:'暂时没有房间'
   },
@@ -805,7 +819,7 @@ var LANGS = {
     medLines:['Listen, wind through the leaves','Breathe in, slowly','Breathe out, let your shoulders rest','This moment, just sitting'],
     wallMile:function(n){return 'Stroke '+n+' just landed on the wall'},
     signBy:'Today’s slip', greetTo:function(n){return 'You bow to '+n}, greetBack:'The monk joins his palms and bows back',
-    sealLabel:'Seals visited', sealGot:function(a,n,t){return 'A seal for '+a+' · '+n+' / '+t}, sealFull:'You have been to all six places. This little courtyard knows you now',
+    sealLabel:'Seals visited', sealGot:function(a,n,t){return 'A seal for '+a+' · '+n+' / '+t}, sealFull:'You have been to all seven places. This little courtyard knows you now',
     roomNames:{lotus:'Daylight',pine:'Grove',cloud:'Waterside'},
     empty:'Nobody else yet. Sit for a while.', noRoom:'No rooms right now'
   },
@@ -864,7 +878,7 @@ var LANGS = {
     medLines:['들어보세요, 대나무 사이의 바람','숨을 들이쉬어요, 천천히','내쉬어요, 어깨에 힘을 빼고','지금 이 순간, 그저 앉아 있어요'],
     wallMile:function(n){return '벽에 '+n+'번째 획이 그려졌어요'},
     signBy:'오늘의 한마디', greetTo:function(n){return n+'님께 예를 표했어요'}, greetBack:'스님이 합장으로 예를 갚았어요',
-    sealLabel:'다녀온 인', sealGot:function(a,n,t){return '「'+a+'」에 다녀온 인 · '+n+' / '+t}, sealFull:'여섯 곳을 모두 다녀오셨어요. 이 작은 마당이 당신을 알아요',
+    sealLabel:'다녀온 인', sealGot:function(a,n,t){return '「'+a+'」에 다녀온 인 · '+n+' / '+t}, sealFull:'일곱 곳을 모두 다녀오셨어요. 이 작은 마당이 당신을 알아요',
     roomNames:{lotus:'햇살 방',pine:'숲',cloud:'물가'},
     empty:'아직 아무도 없어요. 잠시 앉아 계세요', noRoom:'지금은 방이 없어요'
   },
@@ -925,7 +939,7 @@ var LANGS = {
     medLines:['Nghe này, gió luồn qua lá','Hít vào, từ từ','Thở ra, thả lỏng vai','Khoảnh khắc này, chỉ ngồi'],
     wallMile:function(n){return 'Nét thứ '+n+' vừa rơi xuống bức tường'},
     signBy:'Quẻ hôm nay', greetTo:function(n){return 'Bạn chào '+n}, greetBack:'Chú tiểu chắp tay đáp lễ',
-    sealLabel:'Ấn đã ghé', sealGot:function(a,n,t){return 'Một ấn ở '+a+' · '+n+' / '+t}, sealFull:'Bạn đã đến đủ sáu nơi. Sân nhỏ này đã nhớ ra bạn',
+    sealLabel:'Ấn đã ghé', sealGot:function(a,n,t){return 'Một ấn ở '+a+' · '+n+' / '+t}, sealFull:'Bạn đã đến đủ bảy nơi. Sân nhỏ này đã nhớ ra bạn',
     roomNames:{lotus:'Nắng sớm',pine:'Giữa rừng',cloud:'Bên nước'},
     empty:'Chưa có ai khác. Ngồi một lát nhé.', noRoom:'Hiện chưa có phòng'
   },
@@ -984,7 +998,7 @@ var LANGS = {
     medLines:['ฟังเสียงลมผ่านใบไม้','หายใจเข้า ช้า ๆ','หายใจออก ปล่อยไหล่ให้สบาย','ขณะนี้ เพียงนั่งอยู่'],
     wallMile:function(n){return 'เส้นที่ '+n+' เพิ่งลงบนผนัง'},
     signBy:'คำทำนายวันนี้', greetTo:function(n){return 'คุณไหว้ '+n}, greetBack:'สามเณรน้อมมือไหว้ตอบ',
-    sealLabel:'ตราที่เยี่ยม', sealGot:function(a,n,t){return 'ตราที่ '+a+' · '+n+' / '+t}, sealFull:'คุณมาครบทั้งหกที่แล้ว ลานเล็กนี้จำคุณได้',
+    sealLabel:'ตราที่เยี่ยม', sealGot:function(a,n,t){return 'ตราที่ '+a+' · '+n+' / '+t}, sealFull:'คุณมาครบทั้งเจ็ดที่แล้ว ลานเล็กนี้จำคุณได้',
     roomNames:{lotus:'แสงเช้า',pine:'กลางป่า',cloud:'ริมน้ำ'},
     empty:'ยังไม่มีใครอยู่ นั่งสักครู่ก่อนนะ', noRoom:'ขณะนี้ไม่มีห้อง'
   },
@@ -1043,7 +1057,7 @@ var LANGS = {
     medLines:['聞いて、葉を渡る風','吸って、ゆっくり','吐いて、肩の力を抜いて','この瞬間、ただ座っている'],
     wallMile:function(n){return '壁に '+n+' 筆目が加わりました'},
     signBy:'今日のおみくじ', greetTo:function(n){return n+' さんに合掌しました'}, greetBack:'お坊さんが合掌して返してくれました',
-    sealLabel:'巡った印', sealGot:function(a,n,t){return a+' の印 · '+n+' / '+t}, sealFull:'六か所すべてを巡りました。この小さな庭はもうあなたを知っています',
+    sealLabel:'巡った印', sealGot:function(a,n,t){return a+' の印 · '+n+' / '+t}, sealFull:'七か所すべてを巡りました。この小さな庭はもうあなたを知っています',
     roomNames:{lotus:'朝の光',pine:'林の中',cloud:'水辺'},
     empty:'まだ誰もいません。しばらく座っていましょう', noRoom:'今は部屋がありません'
   }
@@ -1185,7 +1199,7 @@ function applyLang(){
   document.getElementById('sound-note').textContent=d.soundNote;
   document.getElementById('source-note').textContent=d.sourceNote;
   document.getElementById('lang-select').value=lang;
-  refreshTop(); renderMap(); renderPeople(); renderWishChips(); renderSeason();
+  refreshTree(); refreshTop(); renderMap(); renderPeople(); renderWishChips(); renderSeason();
   document.getElementById('lbl-bi').textContent=d.brIn;
   document.getElementById('lbl-bh1').textContent=d.brHold;
   document.getElementById('lbl-bo').textContent=d.brOut;
@@ -1398,15 +1412,16 @@ function warmLamp(cx,cz,h){
   var g=ball(.28,0xffdca0,cx,h||1.5,cz,scene,{emissive:0xffb85c,emissiveIntensity:.9,roughness:.4});
   lampGlow(cx,h||1.5,cz); return g;
 }
-function tree(cx,cz,s,leafColor){
+function tree(cx,cz,s,leafColor,parent=scene){
   s=s||1;
-  cyl(.16*s,.24*s,2.4*s,0x584637,cx,1.2*s,cz,scene,8);
+  cyl(.16*s,.24*s,2.4*s,0x584637,cx,1.2*s,cz,parent,8);
   var c=leafColor||0x4b6b4a;
   var g=new THREE.IcosahedronGeometry(1.15*s,0);
   for(var i=0;i<3;i++){
     var m=new THREE.Mesh(g,M(c,{flatShading:true}));
-    m.position.set(cx+(Math.random()-.5)*.8*s,(2.7+i*.68)*s,cz+(Math.random()-.5)*.8*s);
-    m.scale.set(1,.8,1);scene.add(m);
+    m.position.set(cx+[-.42,.45,0][i]*s,(2.7+i*.68)*s,cz+[.15,-.18,0][i]*s);
+    m.material.color.multiplyScalar(.86+i*.14);
+    m.scale.set(1,.8,1);parent.add(m);
   }
 }
 /* ── 青秀山化植被与地标（全部程序几何） ── */
@@ -1977,6 +1992,39 @@ function applyMapleSeason(sea){
   });
 }
 
+// One tree per browser. Only completed solo sessions increase its height.
+var focusTree;
+const plantButton=document.getElementById('btn-plant');
+function focusMinutes(){
+  try{return JSON.parse(localStorage.getItem('stillroom-focus-v1'))?.groveMinutes||0;}catch{return 0;}
+}
+function refreshTree(){
+  if(!focusTree)return;
+  let start;
+  try{start=localStorage.getItem('stillroom-tree-v1');}catch{}
+  focusTree.visible=start!=null;
+  const minutes=Math.max(0,focusMinutes()-Number(start||0));
+  focusTree.scale.setScalar(.28+.85*Math.min(1,minutes/150));
+  const labels={
+    en:['Plant a tree','Your tree','Finish solo focus sessions to grow your tree in this browser.'],
+    zh:['种下一棵树','我的树','在此浏览器完成个人专注，树会慢慢长大。'],
+    ko:['나무 심기','내 나무','이 브라우저에서 개인 집중 시간을 마치면 나무가 자랍니다.'],
+    vi:['Trồng cây','Cây của bạn','Hoàn thành phiên tập trung cá nhân trong trình duyệt này để cây lớn lên.'],
+    th:['ปลูกต้นไม้','ต้นไม้ของคุณ','จบรอบสมาธิเดี่ยวในเบราว์เซอร์นี้เพื่อให้ต้นไม้เติบโต'],
+    ja:['木を植える','私の木','このブラウザで個人の集中時間を終えるたびに木が育ちます。']
+  }[lang];
+  plantButton.textContent=focusTree.visible?labels[1]+' · '+minutes+' min':labels[0];
+  plantButton.onclick=function(){
+    try{
+      if(localStorage.getItem('stillroom-tree-v1')===null)localStorage.setItem('stillroom-tree-v1',String(focusMinutes()));
+    }catch{showNotice({en:'Allow site storage to save your tree.',zh:'允许浏览器保存本站数据后才能种树。',ko:'사이트 저장소를 허용하세요.',ja:'サイトの保存を許可してください。',vi:'Cho phép lưu dữ liệu trang web.',th:'อนุญาตให้เก็บข้อมูลเว็บไซต์'}[lang],3000);return;}
+    refreshTree();showNotice(labels[2],4000);
+  };
+}
+window.addEventListener('storage',e=>{
+  if(!e.key||e.key==='stillroom-focus-v1'||e.key==='stillroom-tree-v1')refreshTree();
+});
+window.addEventListener('pageshow',refreshTree);
 function buildArea(a){
   var x=a.x,z=a.z;
   if(a.id==='courtyard'){
@@ -2045,6 +2093,33 @@ function buildArea(a){
     }
     palm(x+7,z-8,1.25,1.2);palm(x+8,z+7,1.05,3.9);palm(x+3,z+11,1.15,5.1);
     warmLamp(x+2,z-3);warmLamp(x+3,z+6);
+  } else if(a.id==='grove'){
+    box(2.7,.1,1.1,0x9a7a55,x-6.5,.62,z-5.65,scene);
+    box(2.7,.5,1,0x7a5f43,x-6.5,.34,z-5.65,scene);
+    box(2.9,.08,1.2,0x6b5843,x-6.5,.06,z-5.65,scene);
+    /* 四只陶盆，盆里是等着下地的小苗：茎 + 一团圆冠 */
+    for(var tr9=0;tr9<4;tr9++){
+      cyl(.11,.14,.16,[0xb0714f,0xa2663f,0xb87a58,0xa2663f][tr9],x-7.4+tr9*.6,.75,z-5.7,scene,8);
+      cyl(.02,.03,[.22,.3,.26,.34][tr9],0x6d5138,x-7.4+tr9*.6,.9,z-5.7,scene,5);
+      ball(.13,[0x7fae62,0x8fb872,0x6d9a55,0x5f8a4e][tr9],x-7.4+tr9*.6,1.04,z-5.7,scene,{roughness:1});
+    }
+    /* 铁锹插在苗床旁的土里，洒水壶放在另一侧 */
+    cyl(.03,.035,.9,0x8a6b4e,x-5.1,.45,z-5.2,scene,6);
+    box(.16,.24,.05,0x9aa3a8,x-5.1,.1,z-5.2,scene);
+    cyl(.16,.19,.3,0x5f7d80,x-4.6,.15,z-6.05,scene,10);
+    cyl(.03,.04,.34,0x5f7d80,x-4.38,.27,z-6.18,scene,6);
+    cyl(.09,.1,.06,0x546d70,x-4.24,.2,z-6.24,scene,8);
+    rockery(x+9.2,z-5.4);rockery(x-9.3,z+4.6);
+    maple(x-4,z-12,1.15);tree(x+4,z-12,1.35);
+    stoneLantern(x-3.05,z-9.5,.92);
+    orchid(x+2.42,z-6.68,0xffdda0);
+    tree(x-8,z+2,1.25);tree(x+8,z+4,1.35);
+    cyl(.79,.87,.12,0x745438,x+2,.06,z-7,scene,12);
+    focusTree=new THREE.Group();
+    focusTree.name='FocusTree';focusTree.position.set(x+2,.12,z-7);
+    tree(0,0,1,0x81a659,focusTree);
+    scene.add(focusTree);
+    refreshTree();
   } else if(a.id==='tea'){
     /* 茶棚：木平台 + 四柱 + 攒尖顶 + 长案 + 陶壶茶杯 + 蒸汽 + 两枚坐垫 */
     var deck=box(16,.35,10,0x5a4a38,x,.18,z,scene);
@@ -2119,6 +2194,7 @@ var terrainTex=tex(function(g,w,h){
   clearing(AREA_POS.courtyard,30,33);clearing(AREA_POS.hall,22,24);
   clearing(AREA_POS.tea,18,16);clearing(AREA_POS.terrace,21,16);
   clearing(AREA_POS.bamboo,15,23,'#948471');
+  clearing(AREA_POS.grove,17,14,'#9a8a72');
   clearing([AREA_POS.stream[0]-5,AREA_POS.stream[1]],14,22,'#aaa398');
   g.restore();
   for(var i=0;i<16000;i++){
@@ -2263,6 +2339,7 @@ areaSign(65.2,-7.6,'竹园');
 areaSign(-62.2,-7.5,'天池');
 areaSign(0,56.5,'望江台');
 areaSign(-71.8,-57.2,'茶棚');
+areaSign(60.6,58.3,'树语坪');
 /* 修心典故旗（西游记文学意象，竖排两句，风中轻摆） */
 storyFlag(5.6,-7.4,'灵台方寸山','斜月三星洞');
 storyFlag(3.8,-71.5,'八戒之戒','戒在自心');
@@ -2739,6 +2816,8 @@ function renderRiverLanterns(count,recent){
   }
 }
 function updateAreaButtons(){
+  plantButton.classList.toggle('hidden',area.id!=='grove'||!!walkWaypoint);
+  if(area.id==='grove')refreshTree();
   document.getElementById('btn-lantern').classList.toggle('hidden',area.id!=='stream');
   document.getElementById('btn-meditate').classList.toggle('hidden',area.id!=='bamboo');
   var hallButton=document.getElementById('btn-enter-hall');
@@ -2809,7 +2888,7 @@ function pickPaint(ci){
 buildWall();
 
 /* ── 白龙马：静立陪伴，随区域换位，轻点有回应（甩尾+轻嘶） ── */
-var HORSE_SPOT={courtyard:[-7,5],hall:[0,2.4],bamboo:[0,2.4],stream:[1.6,2.4],terrace:[0,2.4],tea:[8.5,4.8]};
+var HORSE_SPOT={grove:[6,1.8],courtyard:[-7,5],hall:[0,2.4],bamboo:[0,2.4],stream:[1.6,2.4],terrace:[0,2.4],tea:[8.5,4.8]};
 var horse=null,horseSwishT=-Infinity;
 function makeHorse(){
   var g=new THREE.Group();
@@ -3396,7 +3475,10 @@ function syncAvatars(){
 }
 function roomPopulation(){return presenceReady?1+Object.keys(peers).length:null;}
 function refreshTop(){
-  if(focusBreak)document.getElementById('break-walk').classList.toggle('hidden',!presenceReady||area.id==='bamboo');
+  if(focusBreak){
+    document.getElementById('break-walk').classList.toggle('hidden',!presenceReady||area.id==='bamboo'||!document.getElementById('break-walk').textContent);
+    document.getElementById('break-grove').classList.toggle('hidden',!presenceReady||area.id==='grove');
+  }
   var d=L(),n=roomPopulation();
   document.getElementById('area-name').textContent=areaName(area);
   document.getElementById('room-no').textContent=presenceReady?d.roomNames[currentRoom]+' · '+d.roomNo(inst):'—';
@@ -3515,6 +3597,7 @@ walkMarker.rotation.x=-Math.PI/2;walkMarker.visible=false;scene.add(walkMarker);
 function updateWalkControls(){
   var active=!!walkWaypoint||hallSeatPending;
   document.getElementById('walk-stop').classList.toggle('hidden',!active);
+  plantButton.classList.toggle('hidden',area.id!=='grove'||active);
   document.getElementById('hint').classList.toggle('hidden',active);
   walkMarker.visible=!!walkWaypoint;
   if(walkWaypoint){
@@ -3600,6 +3683,17 @@ function travelToArea(a){
   var approach=groundPath([g.position.x,g.position.z],entry),route=routeBetween(area.id,a.id);
   if(!approach||!route){showNotice(L().pathBlocked,2200);return;}
   var points=approach.slice(),from=entry;
+  // When changing destinations on a path, continue from the nearest point
+  // on that path instead of returning to its entrance.
+  var here=[g.position.x,g.position.z],previous=entry;
+  for(var j=0;j<route.length;j++){
+    var end=route[j],dx=end[0]-previous[0],dz=end[1]-previous[1];
+    var t=((here[0]-previous[0])*dx+(here[1]-previous[1])*dz)/(dx*dx+dz*dz);
+    if(t>=0&&t<=1&&Math.hypot(previous[0]+t*dx-here[0],previous[1]+t*dz-here[1])<1.2){
+      points=[];from=here;route=route.slice(j);break;
+    }
+    previous=end;
+  }
   for(var i=0;i<route.length;i++){
     var leg=groundPath(from,route[i]);
     if(!leg){showNotice(L().pathBlocked,2200);return;}
@@ -3658,6 +3752,7 @@ var lastAudioZone=null;
 /* 低频风声相对各区给定增益的比例。鸟鸣是主角，风声只做若有若无的底。 */
 var WIND_LEVEL=.3;
 var FIELD_MIX={
+  grove:[.35,.03],
   courtyard:[.26,.05], hall:[.04,0], bamboo:[.42,.02],
   stream:[.09,.50], terrace:[.19,0], tea:[.15,.07]
 };
@@ -3852,6 +3947,10 @@ function connect(){
       history.replaceState(null,'',location.pathname+'?'+q.toString());
       setVisitorArea(areaAt(selfV.wx,selfV.wz)||AREAS[0]);
       syncAvatars();updateAreaButtons();
+      if(focusBreak&&q.get('walk')==='grove'){
+        q.delete('walk');history.replaceState(null,'',location.pathname+'?'+q);
+        travelToArea(AREAS.find(a=>a.id==='grove'));
+      }
       if(!focusBreak&&q.get('practice')==='hall'){
         q.delete('practice');history.replaceState(null,'',location.pathname+'?'+q);
         practiceArrival=true;moveToHallInterior();
@@ -4683,6 +4782,16 @@ function frame(now){
       var from=walking?[wasX,wasZ]:null,others=walking?walkingObstacles():null;
       if(walking && !crowdClear(from,[wasX+dx*step,wasZ+dz*step],others)){
         var detour=groundPath(from,walkWaypoint,others);
+        if(!detour&&walkDestArea){
+          // Another visitor can be standing on a junction or at the plot.
+          // Rejoin the route beside them, keeping all seating targets exact.
+          for(var offset of [[-1,0],[1,0],[0,1],[0,-1],[-1,1],[1,1],[-1,-1],[1,-1]]){
+            var alternate=[walkWaypoint[0]+offset[0],walkWaypoint[1]+offset[1]];
+            if(walkRoute.length&&!segmentClear(alternate,walkRoute[0]))continue;
+            detour=groundPath(from,alternate,others);
+            if(detour)break;
+          }
+        }
         if(detour){
           walkRoute=detour.concat(walkRoute);advanceWalkRoute();
         }else{stopWalking();showNotice(L().pathBlocked,2200);}
@@ -4819,6 +4928,10 @@ function frame(now){
     var camK=sg.userData.pace>.4?5:2.6;
     selfPos.lerp(new THREE.Vector3(sg.position.x,0,sg.position.z),Math.min(1,dt*camK));
     desired.set(selfPos.x,1.25,selfPos.z);
+    // Keep both the visitor and the sapling in the portrait view at the plot.
+    if(area.id==='grove'&&camera.aspect<.85){
+      desired.x+=Math.max(0,1-Math.hypot(selfPos.x-64,selfPos.z-59)/5)*.92;
+    }
   }
   camTarget.lerp(desired,Math.min(1,dt*((selfV&&avatars[selfV.id]&&avatars[selfV.id].userData.pace>.4)?4:2.2)));
   updateCamera();
@@ -4897,7 +5010,7 @@ function localScenePreview(){
   area=target;var p=AREA_ENTRY[id],px=p[0],pz=p[1];
   if(q.get('spot')==='center'){px=0;pz=0;} /* 本地复核：把镜头移到庭院中心 */
   presenceReady=true;selfV={id:'preview',name:'Quiet Wind 01',color:'#41b3a3',x:(px-area.x)/21+.5,y:id==='courtyard'?(pz-area.z-1)/32+.5:(pz-area.z+1)/12+.5,wx:px,wz:pz,pose:'stand'};
-  syncAvatars();
+  syncAvatars();updateAreaButtons();
   var spot=HORSE_SPOT[id];if(horse&&spot)horse.position.set(area.x+spot[0],0,area.z+spot[1]);
   selfPos.set(px,0,pz);camTarget.set(px,1.25,pz);
   var angle=Number(q.get('angle')),distance=Number(q.get('distance')),pitch=Number(q.get('pitch'));
@@ -4914,7 +5027,7 @@ scene.updateMatrixWorld(true);
   /* ─────────────── 故事层：今日签 / 到此印 / 景点台词 ─────────────── */
   /* 每日一签：一天一次，进园时的一行节气话，落款节气名；点一下或 6.5 秒后收起 */
   var seals=[];try{seals=JSON.parse(localStorage.getItem('stillroom-seals')||'[]');}catch(e){}
-  var sealsDone=false;try{sealsDone=localStorage.getItem('stillroom-seals-done')==='1';}catch(e){}
+  var sealsDone=false;try{sealsDone=localStorage.getItem('stillroom-seals-done')===String(AREAS.length);}catch(e){}
   function updateSealsUI(){
     var line=document.getElementById('seals-line');if(line)line.textContent=seals.length+' / '+AREAS.length;
   }
@@ -4947,7 +5060,7 @@ scene.updateMatrixWorld(true);
       setTimeout(function(){
         if(seals.length>=AREAS.length&&!sealsDone){
           sealsDone=true;
-          try{localStorage.setItem('stillroom-seals-done','1');}catch(e){}
+          try{localStorage.setItem('stillroom-seals-done',String(AREAS.length));}catch(e){}
           showNotice(d.sealFull,4200);
           tone(784,.6,'sine',.12);setTimeout(function(){tone(1046,.8,'sine',.1);},300);
         }else{

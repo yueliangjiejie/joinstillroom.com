@@ -27,17 +27,19 @@ const guide = `<section class="guide" aria-labelledby="how">
 <h3>How do I use the study timer with nature sounds?</h3>
 <p>Open Sounds and choose Birdsong or Stream. Adjust the volume, then select the garden name to switch between Moonlit Waters and Bamboo at Dawn. For silence, choose Silent and turn off End chime.</p>
 <h3>Can I visit the garden during a break?</h3>
-<p>Select Start break, then Visit the garden. Your break timer keeps running while you explore. Choose Bamboo walk to follow the path to the bamboo garden, or Back to Focus to return at any time.</p>
+<p>Select Start break, then Visit the garden. Your break timer keeps running while you explore. Choose Bamboo walk or visit the Grove. Plant a tree there and watch it grow as you finish solo sessions in this browser. Choose Back to Focus to return at any time.</p>
 <h3>What counts toward the last 7 days?</h3>
 <p>Open the chart to see completed focus timers and their scheduled minutes, grouped by the day each timer ended. A 25-minute timer that ends just after midnight counts toward the new day. Skips and breaks are excluded. The record stays in this browser.</p>
-<h3>Can I study with a friend?</h3>
-<p>Open an <a href="/study-room">online study room</a> and copy the invite link. The host starts one shared timer for everyone. Your personal timer runs separately, so pause it first if you need to.</p>
+<h3>Can I study with other people?</h3>
+<p>Open an <a href="/study-room">online study room</a> to join a public timer or create a room and share the link with friends. Your personal timer runs separately, so pause it first if you need to.</p>
 <a href="/guide?lang=en">Explore the Stillroom garden</a>
 </section>`;
 export function focusPage(html, lang) {
   const copy = Object.fromEntries(keys.map((key,i)=>[key,words[lang][i]]));
   'dawn switchScene history today sessions totalMinutes privacy visit empty'.split(' ').forEach((key,i)=>copy[key]=extras[lang][i]);
-  copy.study = {en:'Study together',zh:'好友自习室（英文）',ko:'함께 공부하기 (영어)',ja:'一緒に勉強（英語）',vi:'Học cùng nhau (EN)',th:'ห้องเรียนร่วมกัน (EN)'}[lang];
+  copy.study = {en:'Study together',zh:'自习室（英文）',ko:'함께 공부하기 (영어)',ja:'一緒に勉強（英語）',vi:'Học cùng nhau (EN)',th:'ห้องเรียนร่วมกัน (EN)'}[lang];
+  copy.grove = {en:'Walk to the Grove',zh:'去树语坪',ko:'나무 마당으로 걷기',ja:'樹語坪まで歩く',vi:'Đi tới rặng cây',th:'เดินไปป่าไม้เล็ก'}[lang];
+  copy.lang = lang;
   const body = html.replace('__F_guide__', lang === 'en' ? guide : '');
   return body.replace(/__F_(\w+?)__/g, (_,key)=>key==='copy' ? JSON.stringify(copy) : copy[key]);
 }

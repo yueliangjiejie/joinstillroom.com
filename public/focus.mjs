@@ -108,6 +108,7 @@ function logFocus(){
   const item=history[key] ||= {sessions:0,minutes:0};
   item.sessions++;
   item.minutes+=state.minutes[0];
+  state.groveMinutes=(state.groveMinutes||0)+state.minutes[0];
 }
 function report(){
   const rows=recentDays().map(date=>({date,...(state.history?.[dayKey(date)] || {sessions:0,minutes:0})}));

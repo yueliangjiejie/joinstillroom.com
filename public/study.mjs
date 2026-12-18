@@ -2,7 +2,8 @@ const $ = id => document.getElementById(id);
 const title=document.title;
 const roomUrl=location.origin+'/study-room';
 const invitation=/^#(join|host)=([a-f0-9]{32})$/.exec(location.hash);
-let room=invitation?.[2], hostKey, minutes=25, socket, state;
+let publicRoom=!location.hash&&history.state?.public===true;
+let room=publicRoom?history.state.room:invitation?.[2], hostKey, minutes=25, socket, state;
 let offset=0, retry, watchdog, tick, heartbeat, attempts=0;
 if(invitation?.[1]==='host'){
   try {hostKey=sessionStorage.getItem('study-host:'+room)||undefined;} catch {}
@@ -23,7 +24,13 @@ function countdown(){
   $('start').textContent=state.until?'Start next round':'Start together';
   $('status').textContent=running?'Focusing together':state.until?'Session complete. Take a moment to stretch.':
     state.host?'Invite a friend, then start when you’re ready.':'Waiting for the host to start.';
-  if(!running&&!state.hostOnline)$('status').textContent='Waiting for the host to return.';
+  $('grove').hidden=running||!state.until;
+  if(publicRoom){
+    $('match').hidden=running;
+    $('match').textContent='Join next round';
+    if(running&&state.count===1)$('status').textContent='Your focus timer is running.';
+    if(!running)$('hint').textContent='Join a new group or take a garden break.';
+  }else if(!running&&!state.hostOnline)$('status').textContent='Waiting for the host to return.';
   if(running)tick=setTimeout(countdown,ms%1000||1000);
 }
 function render(msg){
@@ -37,28 +44,31 @@ function render(msg){
     hostKey=msg.hostKey;
     try{sessionStorage.setItem('study-host:'+room,hostKey);}catch{}
   }else hostKey=undefined;
-  history.replaceState(null,'',roomUrl+(msg.host?'#host=':'#join=')+room);
-  $('invite').hidden=$('people').hidden=false;
+  publicRoom=!!msg.public;
+  if(publicRoom)history.replaceState({public:true,room},'',roomUrl);
+  else history.replaceState(null,'',roomUrl+(msg.host?'#host=':'#join=')+room);
+  $('invite').hidden=publicRoom;
+  $('people').hidden=false;
   $('people').replaceChildren(...Array.from({length:msg.count},()=>document.createElement('i')));
   const text=document.createElement('span');
-  text.textContent=msg.count+' / 8 connected'+(msg.host?' · Host':'');
+  text.textContent=msg.count+' / 8 connected'+(publicRoom?' · Public':msg.host?' · Host':'');
   $('people').append(text);
   $('start').disabled=false;
-  $('hint').textContent=msg.host?'Keep this tab open to host.':msg.hostOnline?'Only the host can start a round.':'The host is away. A running timer will continue.';
+  $('hint').textContent=publicRoom?'Public room · Others can join in the first two minutes.':msg.host?'Keep this tab open to host.':msg.hostOnline?'Only the host can start a round.':'The host is away. A running timer will continue.';
   countdown();
 }
 function disconnect(){
   clearTimeout(retry);retry=null;clearTimeout(watchdog);clearTimeout(tick);clearInterval(heartbeat);
   if(socket){socket.onclose=socket.onmessage=socket.onopen=null;socket.close();socket=null;}
   state=null;
-  $('start').hidden=$('people').hidden=$('invite').hidden=$('link').hidden=true;
+  $('grove').hidden=$('match').hidden=$('start').hidden=$('people').hidden=$('invite').hidden=$('link').hidden=true;
 }
 function unavailable(code){
   disconnect();
   $('choices').hidden=$('create').hidden=true;
   clock(0);
-  $('status').textContent=code==='full'?'This room is full.':code==='expired'?'This invite is no longer active.':'Unable to connect.';
-  $('hint').textContent=code==='expired'?'Return to create a new room.':'Try again in a moment.';
+  $('status').textContent=code==='full'?'This room is full.':code==='expired'?(publicRoom?'This public session has ended.':'This invite is no longer active.'):'Unable to connect.';
+  $('hint').textContent=code==='expired'?'Return to choose another room.':'Try again in a moment.';
   $('leave').textContent='Return';
   $('leave').hidden=false;
   $('retry').hidden=code==='expired';
@@ -78,7 +88,7 @@ function connect(){
   socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws/study');
   watchdog=setTimeout(()=>socket?.close(),12000);
   socket.onopen=()=>{
-    send(room?{type:'join',room,hostKey}:{type:'create',minutes});
+    send(room?{type:'join',room,hostKey}:{type:publicRoom?'match':'create',minutes});
     heartbeat=setInterval(()=>{if(socket.readyState===1)send({type:'ping'});},25000);
   };
   socket.onmessage=e=>{
@@ -99,6 +109,13 @@ for(const option of $('choices').children)option.onclick=()=>{
   minutes=Number(option.value);
   for(const button of $('choices').children)button.setAttribute('aria-pressed',String(option===button));
   clock(minutes*60);
+};
+$('match').onclick=()=>{
+  room=hostKey=undefined;
+  publicRoom=true;
+  attempts=0;
+  history.replaceState(null,'',roomUrl);
+  connect();
 };
 $('create').onclick=$('retry').onclick=connect;
 $('start').onclick=()=>{

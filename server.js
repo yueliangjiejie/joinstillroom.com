@@ -551,21 +551,21 @@ const LANG_CODES = ['zh', 'ko', 'vi', 'th', 'en', 'ja'];
 const ABOUT = {
   zh: {
     tagline: '一处不说话的安静房间',
-    about1: '这里有六个可以走走的地方：塔影坪、兰园、竹园、天池、望江台和茶棚。光线随一天的时间变化，不同的季节里飘着不同的粒子。',
+    about1: '这里有七个可以走走的地方：塔影坪、兰园、竹园、天池、望江台、茶棚和树语坪。光线随一天的时间变化，不同的季节里飘着不同的粒子。',
     about2: '你可以点地面走动、坐下休息、做一组呼吸练习、给别人留一盏灯、把一句心事写下让它慢慢散去，也可以往茶棚的画墙上添一笔颜色，和此刻在这里的人一起慢慢画成一幅画。',
     nojs: '开启 JavaScript 后即可进入庭院。',
     features: ['圆殿静坐','多人安静共处','呼吸练习','留灯与心事牌','共创作画墙','六语界面'], currency: 'CNY'
   },
   en: {
     tagline: 'A quiet room where no one has to speak',
-    about1: 'There are six places to wander: the Pagoda Lawn, Orchid Garden, Bamboo Garden, Sky Pond, River Lookout and Tea Hut. The light changes with the time of day, and each season drifts its own particles through the air.',
+    about1: 'There are seven places to wander: the Pagoda Lawn, Orchid Garden, Bamboo Garden, Sky Pond, River Lookout, Tea Hut and the Grove. The light changes with the time of day, and each season drifts its own particles through the air.',
     about2: 'Click the ground to walk, sit down for a while, follow a breathing exercise, leave a lamp for someone, write down a worry and watch it slowly fade, or add one stroke to the shared painting wall in the Tea Hut.',
     nojs: 'Turn on JavaScript to enter the garden.',
     features: ['Sitting in the round hall','Quiet company of others','Breathing exercises','Leaving a lamp or a note','A painting wall everyone adds to','Interface in six languages'], currency: 'USD'
   },
   ko: {
     tagline: '말없이 머무는 조용한 방',
-    about1: '여섯 곳을 둘러볼 수 있어요. 탑 그늘 마당, 난원, 대나무 정원, 하늘 연못, 강 전망대, 찻집. 빛은 하루의 시간에 따라 바뀌고, 계절마다 다른 입자가 공중에 떠다녀요.',
+    about1: '일곱 곳을 둘러볼 수 있어요. 탑 그늘 마당, 난원, 대나무 정원, 하늘 연못, 강 전망대, 찻집, 나무 마당. 빛은 하루의 시간에 따라 바뀌고, 계절마다 다른 입자가 공중에 떠다녀요.',
     about2: '땅을 눌러 걷고, 앉아서 쉬고, 호흡 연습을 따라 하고, 누군가에게 등불을 남기고, 마음에 걸리는 일을 적어서 천천히 흩어지게 할 수 있어요. 찻집의 공동 그림 벽에 한 획을 더해도 좋아요.',
     nojs: 'JavaScript를 켜면 정원에 들어갈 수 있어요.',
     features: ['원형 법당 명상','조용히 함께 머물기','호흡 연습','등불과 마음 쪽지','공동 그림 벽','6개 언어 인터페이스'], currency: 'KRW'
@@ -573,21 +573,21 @@ const ABOUT = {
   // 越南语、泰语、日语三份由 AI 依据中英文原文翻译（2026-11-26），尚未经母语审校。
   vi: {
     tagline: 'Một căn phòng yên tĩnh, không ai cần phải nói',
-    about1: 'Có sáu nơi để dạo bước: Sân tháp, Vườn lan, Vườn tre, Hồ trời, Đài ngắm sông và Chòi trà. Ánh sáng đổi theo giờ trong ngày, mỗi mùa lại có những hạt nhỏ riêng bay trong không khí.',
+    about1: 'Có bảy nơi để dạo bước: Sân tháp, Vườn lan, Vườn tre, Hồ trời, Đài ngắm sông, Chòi trà và Rặng cây. Ánh sáng đổi theo giờ trong ngày, mỗi mùa lại có những hạt nhỏ riêng bay trong không khí.',
     about2: 'Chạm vào mặt đất để đi, ngồi nghỉ một lát, theo một bài tập hô hấp, để lại một ngọn đèn cho ai đó, viết một nỗi niềm xuống rồi xem nó từ từ tan đi, hoặc thêm một nét vào bức tranh tường chung ở Chòi trà.',
     nojs: 'Bật JavaScript để bước vào vườn.',
     features: ['Ngồi thiền trong điện tròn','Im lặng bên người khác','Bài tập hô hấp','Để lại đèn và tấm bảng','Bức tranh tường chung','Giao diện sáu ngôn ngữ'], currency: 'VND'
   },
   th: {
     tagline: 'ห้องเงียบที่ไม่มีใครต้องพูด',
-    about1: 'มีหกที่ให้เดินเล่น: ลานเจดีย์ สวนกล้วยไม้ สวนไผ่ สระฟ้า จุดชมแม่น้ำ และศาลาน้ำชา แสงเปลี่ยนตามเวลาในแต่ละวัน และแต่ละฤดูมีละอองต่างกันลอยอยู่ในอากาศ',
+    about1: 'มีเจ็ดที่ให้เดินเล่น: ลานเจดีย์ สวนกล้วยไม้ สวนไผ่ สระฟ้า จุดชมแม่น้ำ ศาลาน้ำชา และป่าไม้เล็ก แสงเปลี่ยนตามเวลาในแต่ละวัน และแต่ละฤดูมีละอองต่างกันลอยอยู่ในอากาศ',
     about2: 'แตะพื้นเพื่อเดิน นั่งพักสักครู่ ฝึกหายใจ ฝากไฟไว้ให้ใครสักคน เขียนเรื่องในใจแล้วดูมันค่อย ๆ จางหาย หรือลงเส้นหนึ่งเส้นบนภาพวาดร่วมที่ศาลาน้ำชา',
     nojs: 'เปิด JavaScript เพื่อเข้าสู่สวน',
     features: ['นั่งสมาธิในอุโบสถทรงกลม','เงียบ ๆ ด้วยกัน','ฝึกหายใจ','ฝากไฟและป้ายข้อความ','ภาพวาดที่ทุกคนร่วมวาด','อินเทอร์เฟซ 6 ภาษา'], currency: 'THB'
   },
   ja: {
     tagline: '誰も話さなくていい、静かな部屋',
-    about1: '歩ける場所が六つあります。塔影坪、蘭園、竹園、天池、望江台、茶棚。光は時間帯で変わり、季節ごとに違う粒が空中を漂います。',
+    about1: '歩ける場所が七つあります。塔影坪、蘭園、竹園、天池、望江台、茶棚、樹語坪。光は時間帯で変わり、季節ごとに違う粒が空中を漂います。',
     about2: '地面をクリックして歩く、少し座って休む、呼吸エクササイズに沿う、誰かに灯りを残す、心配事を書いてゆっくり消えていくのを見る、茶棚のみんなの絵に一筆加える。',
     nojs: 'JavaScript を有効にすると庭園に入れます。',
     features: ['円殿で座る','他の人と静かに過ごす','呼吸エクササイズ','灯りと札を残す','みんなで描く絵','六言語のインターフェース'], currency: 'JPY'

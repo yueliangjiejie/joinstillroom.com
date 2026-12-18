@@ -553,9 +553,9 @@ async function main() {
     const GUIDE = { zh: { section: 'zh', html: 'zh-CN', title: '方寸之间 · 使用指南', cta: '/?lang=zh', probe: '塔影坪的牌坊' },
                     en: { section: 'en', html: 'en', title: 'Stillroom · Guide to an online temple', cta: '/?lang=en', probe: 'A quiet room in your browser' },
                     ko: { section: 'ko', html: 'ko', title: '고요한 방 · 온라인 사찰 이용 안내', cta: '/?lang=ko', probe: '브라우저에서 열리는 조용한 공간' },
-                    vi: { section: 'vi', html: 'vi', title: 'Stillroom · Hướng dẫn sử dụng ngôi chùa trực tuyến', cta: '/?lang=vi', probe: 'Sáu nơi có thể dạo bước' },
-                    th: { section: 'th', html: 'th', title: 'Stillroom · คู่มือการใช้วัดออนไลน์', cta: '/?lang=th', probe: 'หกที่ให้เดินเล่น' },
-                    ja: { section: 'ja', html: 'ja', title: 'Stillroom · オンライン寺院の使い方', cta: '/?lang=ja', probe: '歩ける六つの場所' } };
+                    vi: { section: 'vi', html: 'vi', title: 'Stillroom · Hướng dẫn sử dụng ngôi chùa trực tuyến', cta: '/?lang=vi', probe: 'Bảy nơi có thể dạo bước' },
+                    th: { section: 'th', html: 'th', title: 'Stillroom · คู่มือการใช้วัดออนไลน์', cta: '/?lang=th', probe: 'เจ็ดที่ให้เดินเล่น' },
+                    ja: { section: 'ja', html: 'ja', title: 'Stillroom · オンライン寺院の使い方', cta: '/?lang=ja', probe: '歩ける七つの場所' } };
     const GUIDE_LINK = { zh: '静坐指南', en: 'Sitting guide', ko: '명상 안내', vi: 'Hướng dẫn ngồi thiền', th: 'คู่มือนั่งสมาธิ', ja: '座り方ガイド' };
     for (const lang of CODES) {
       const path = '/?lang=' + lang;
@@ -602,8 +602,8 @@ async function main() {
       const kana = count(noscript, /[\u3040-\u30ff]/g), thai = count(noscript, /[\u0e00-\u0e7f]/g);
       // 品牌名「方寸之间」在每个语言版本的简介里都保留，所以越南语、泰语正文允许出现这几个汉字。
       const bodyIsLang = { zh: cjkZh > 150 && hangul < 10, ko: hangul > 150 && cjkZh < 10,
-        en: cjkZh < 10 && hangul < 10 && /There are six places to wander/.test(noscript),
-        vi: cjkZh <= 8 && thai < 10 && hangul < 10 && /Có sáu nơi để dạo bước/.test(noscript),
+        en: cjkZh < 10 && hangul < 10 && /There are seven places to wander/.test(noscript),
+        vi: cjkZh <= 8 && thai < 10 && hangul < 10 && /Có bảy nơi để dạo bước/.test(noscript),
         th: thai > 150 && cjkZh <= 8 && hangul < 10,
         ja: kana > 60 && cjkZh > 60 && hangul < 10 }[lang];
       check(lang + ' noscript body is written in that language',
@@ -666,7 +666,7 @@ async function main() {
       const roomUrl = 'http://localhost:' + port2 + '/study-room';
       check('one public study room URL with English tools and no invite data', study.status === 200 &&
         roomHtml.includes('<html lang="en">') && roomHtml.includes('rel="canonical" href="'+roomUrl+'"') &&
-        roomHtml.includes('Create room') && locs.includes(roomUrl) && !locs.some(l=>l.includes('#')));
+        roomHtml.includes('Create room') && roomHtml.includes('Join public') && roomHtml.includes('Walk to the Grove') && locs.includes(roomUrl) && !locs.some(l=>l.includes('#')));
       check('study room is light and does not start third party trackers', roomHtml.length < 16000 &&
         !/three\.module|\.glb|\.mp3|clarity\.ms|googletagmanager|plausible|__CANON__/.test(roomHtml));
       check('study room script is available', (await httpGet(port2, '/study.mjs')).status === 200);
@@ -755,7 +755,7 @@ async function main() {
           terms.length === 24 && terms.every(l => new Set(l.match(/\b(zh|en|ko|vi|th|ja):/g)).size === 6) &&
           groupLines.length === 36 && groupLines.every((m, i) => m[1] === SRC[i % 6] && arrLen(m[2], 0) === 4) &&
           medLines.length === 24 && medLines.every((m, i) => m[1] === SRC[i % 6] && arrLen(m[2], 0) === 5) &&
-          areaLines.length === 6 && areaLines.every(l => ['vi', 'th', 'ja'].every(c => (l.match(new RegExp('\\b' + c + ':', 'g')) || []).length === 2)));
+          areaLines.length === 7 && areaLines.every(l => ['vi', 'th', 'ja'].every(c => (l.match(new RegExp('\\b' + c + ':', 'g')) || []).length === 2)));
       }
       // 页面标记里写死的中文属性（无障碍标签、提示文字、占位文字）都必须在切换语言时被替换，否则非中文用户读到中文。
       {
@@ -772,7 +772,7 @@ async function main() {
         const nojs = markup.slice(markup.indexOf('<noscript>'), markup.indexOf('</noscript>'));
         const nojsOrder = CODES.map(c => nojs.indexOf('/guide?lang=' + c));
         check('no-script guide links cover six languages in menu order', nojsOrder.every((v, i) => v >= 0 && (i === 0 || v > nojsOrder[i - 1])));
-        // 散落在页面各处的小语言表（进场失败提示、站名、法器名、六个区域的欢迎语等）也必须写全六种语言，
+        // 散落在页面各处的小语言表（进场失败提示、站名、法器名、七个区域的欢迎语等）也必须写全六种语言，
         // 否则取不到时会回落成中文。以前驻守角色的欢迎语只有中、英、韩三列。
         const lines = src.split('\n');
         const inline = lines.map((l, i) => ({ l, i })).filter(o => /\bzh:\s*['[{]/.test(o.l) && /\bko:/.test(o.l) && /\ben:/.test(o.l));

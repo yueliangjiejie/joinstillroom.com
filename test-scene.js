@@ -234,6 +234,13 @@ assert(!html.includes('courtyardRoute'), 'old courtyard-only route must be remov
   for (let i=0;i<24;i++) { const seat=nav.firstFreeHallSeat(occupied); assert(!occupied.has(seat) && seat>=0);occupied.add(seat); }
   assert.strictEqual(nav.firstFreeHallSeat(occupied), -1, 'full hall must reject a 25th seat');
   assert.strictEqual(nav.groundPath([-59, 4.5], [-69, 4.5]), null, 'water must be blocked');
+  assert.deepStrictEqual(nav.AREA_POS.grove,[64,64]);
+  assert.deepStrictEqual(nav.AREA_ENTRY.grove,[64,59]);
+  assert.deepStrictEqual(nav.ROAD_LINKS.filter(l=>l.b==='grove').map(l=>l.a).sort(),['bamboo','terrace']);
+  for (const [x,z] of [[-6.5,-5.65],[-3.4,-5.7],[9.2,-5.4],[-9.3,4.6],[2,-7],[-8,2],[8,4],[-4,-12],[4,-12]]) {
+    assert(nav.navBlocked(64+x,64+z),'grove furniture, rocks and trunks must block walking');
+  }
+  assert(nav.segmentClear(nav.AREA_ENTRY.grove,nav.AREA_POS.grove),'grove centre must be open from the entrance');
   for (const link of nav.ROAD_LINKS) {
     const paving=nav.pavedPoints(link);
     // Both the direct approach and the side branch must meet the same platform edge.
@@ -247,6 +254,13 @@ assert(!html.includes('courtyardRoute'), 'old courtyard-only route must be remov
     let last = link.p[0];
     for (const point of link.p.slice(1)) {
       assert(nav.segmentClear(last,point), `paving crosses an obstacle on ${link.a}–${link.b}`);
+      if (link.b==='grove') {
+        const dx=point[0]-last[0],dz=point[1]-last[1],length=Math.hypot(dx,dz);
+        for (const edge of [-1.2,1.2]) {
+          const offset=([x,z])=>[x+edge*dz/length,z-edge*dx/length];
+          assert(nav.segmentClear(offset(last),offset(point)), 'grove path must clear obstacles at both edges');
+        }
+      }
       const leg = nav.groundPath(last, point);
       assert(leg, `road ${link.a}-${link.b} must remain walkable`);
       let here = last;
@@ -259,6 +273,9 @@ assert(!html.includes('courtyardRoute'), 'old courtyard-only route must be remov
     let here=nav.AREA_ENTRY[fromArea];
     const route=nav.routeBetween(fromArea,toArea);
     assert(route, `${fromArea} cannot reach ${toArea}`);
+    assert.deepStrictEqual(route.at(-1),nav.AREA_ENTRY[toArea]);
+    const keys=[here,...route].map(p=>p.join(','));
+    assert.equal(new Set(keys).size,keys.length,`${fromArea} to ${toArea} doubles back at a junction`);
     for (const point of route) { assert(nav.groundPath(here,point), `${fromArea} to ${toArea} has a blocked segment`); here=point; }
   }
   assert(nav.BAMBOO_STEMS.every(s => nav.navBlocked(s[0], s[1])), 'visible bamboo must block walking');

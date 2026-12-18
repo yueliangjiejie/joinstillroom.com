@@ -1,6 +1,6 @@
 // Invitations and the separate host credential travel only in WebSocket messages.
 // The same synchronous state transitions serve Node and the hibernating Worker.
-const CAP = 8, MAX_ROOMS = 1024, GRACE = 10 * 60_000, HELLO = 60_000;
+const MATCH_WINDOW = 2 * 60_000, CAP = 8, MAX_ROOMS = 1024, GRACE = 10 * 60_000, HELLO = 60_000;
 const token = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2,'0')).join('');
 const valid = s => typeof s === 'string' && /^[0-9a-f]{32}$/.test(s);
 function send(ws, data) {
@@ -36,10 +36,27 @@ class Rooms {
   members(id) {
     return [...this.clients].filter(([ws,m]) => ws.readyState === 1 && m.room === id);
   }
+  // One pass over live sockets. No per-room scan and no public directory.
+  match(minutes, now) {
+    const counts=new Map();
+    const earliest=now+minutes*60_000-MATCH_WINDOW;
+    for (const [ws,m] of this.clients) {
+      if (ws.readyState!==1 || !m.room) continue;
+      const room=this.rooms.get(m.room);
+      if (!room.public || room.minutes!==minutes || room.until<earliest) continue;
+      counts.set(room,(counts.get(room)||0)+1);
+    }
+    let best, size=0;
+    for (const [room,n] of counts) {
+      if (n<CAP && n>size) { best=room; size=n; }
+    }
+    return best;
+  }
   broadcast(room) {
     const peers = this.members(room.room);
     const {minutes,until,hostKey} = room;
     const state = {type:'state',room:room.room,minutes,until,now:Date.now(),count:peers.length,hostOnline:peers.some(([,m])=>m.host)};
+    if (room.public) state.public=true;
     for (const [ws,m] of peers) send(ws,{...state,host:m.host,hostKey:m.host ? hostKey : undefined});
   }
   message(ws, data) {
@@ -64,16 +81,24 @@ class Rooms {
       return this.broadcast(room);
     }
     let room, host;
-    if (msg?.type==='create' && [25,50].includes(msg.minutes)) {
+    if (msg?.type==='match' && [25,50].includes(msg.minutes)) {
+      host=false;
+      room=this.match(msg.minutes,now);
+      if (!room) {
+        if (this.rooms.size>=MAX_ROOMS) return reject(ws,'full');
+        room={room:token(),public:true,minutes:msg.minutes,until:now+msg.minutes*60_000,expires:0};
+        this.save(room);
+      }
+    } else if (msg?.type==='create' && [25,50].includes(msg.minutes)) {
       if (this.rooms.size>=MAX_ROOMS) return reject(ws,'full');
       room={room:token(),hostKey:token(),minutes:msg.minutes,until:0,expires:0};
       host=true;
       this.save(room);
     } else if (msg?.type==='join' && valid(msg.room)) {
       room=this.rooms.get(msg.room);
-      if (!room || (room.expires && room.expires<=now)) return reject(ws,'expired');
+      if (!room || (room.public && room.until<=now) || (room.expires && room.expires<=now)) return reject(ws,'expired');
       host=msg.hostKey!==undefined;
-      if (host && msg.hostKey!==room.hostKey) return reject(ws);
+      if (host && (room.public || msg.hostKey!==room.hostKey)) return reject(ws);
       const peers=this.members(room.room);
       const old=host && peers.find(([,m])=>m.host);
       if (peers.length>=CAP) {
@@ -98,7 +123,7 @@ class Rooms {
     else this.empty(room);
   }
   empty(room) {
-    room.expires=Math.max(Date.now()+GRACE,room.until);
+    room.expires=room.public ? room.until : Math.max(Date.now()+GRACE,room.until);
     this.save(room);
     this.schedule();
   }
