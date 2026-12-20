@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stillroom Pricing · Free Focus Timer & Optional Teacup Badge</title>
+<meta name="description" content="Use Stillroom’s Pomodoro timer, online study rooms and garden for free. See what the optional one-time teacup badge includes.">
+<link rel="canonical" href="https://joinstillroom.com/pricing">
+<meta name="referrer" content="no-referrer">
+<style>
+*{box-sizing:border-box}
+body{margin:auto;padding:24px 5vw;max-width:1120px;background:#102622;color:#f9f6e8;font:16px/1.55 system-ui,sans-serif}
+nav,footer{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+nav a:first-child{margin-right:auto;font:26px Georgia;color:inherit;text-decoration:none}
+a{color:#f4d394;text-underline-offset:4px}
+header{text-align:center;padding:clamp(32px,6vw,76px) 6px 36px}
+h1,h2{font:normal clamp(36px,5vw,60px)/1.1 Georgia,serif;margin:14px 0}
+h2{font-size:29px}
+p{color:#c5d6ce;margin:12px 0}
+small{color:#f4d394;letter-spacing:.14em;text-transform:uppercase}
+main{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+section{padding:clamp(22px,3vw,38px);border-radius:22px;border:1px solid #496053;background:#1a332e;display:flex;flex-direction:column}
+.free{background:linear-gradient(#0c2424be,#092323bf),url(/assets/practice/night-court.webp) center/cover}
+.free p{color:#fff}
+.price{font:34px Georgia;margin:8px 0}
+.price span{font:14px system-ui}
+svg{width:66px;float:right;margin-left:auto}
+button,.action{border:1px solid #97b6a6;border-radius:40px;background:transparent;color:inherit;font:600 15px system-ui;padding:12px 18px;text-align:center;cursor:pointer;text-decoration:none}
+button:disabled{opacity:.65;cursor:default}
+.primary{background:#f6d79e;border-color:#f6d79e;color:#14322e}
+button:hover:enabled,.action:hover{border-color:white}
+.controls{margin-top:auto;padding-top:18px;display:grid;gap:10px}
+#note{font-size:14px;color:#ffe5af;margin:0}#note:empty{display:none}
+img{max-width:100%;background:white;padding:10px;margin:auto}
+aside,footer{font-size:14px;margin:28px 0}
+footer{padding-top:20px;border-top:1px solid #496053}
+@media(max-width:720px){main{grid-template-columns:1fr}header{padding:24px 0}nav,footer{gap:12px;font-size:14px}}
+</style>
+<nav><a href="/">Stillroom</a><a href="/focus">Focus</a><a href="/study-room">Study room</a></nav>
+<header><small>Stillroom &nbsp; / &nbsp; Pricing</small><h1>Stay as long as you like.</h1><p>The timer, shared study rooms and garden are free. No account or subscription.</p></header>
+<main>
+<section class="free">
+<small>For everyone</small>
+<h2>Focus &amp; garden</h2>
+<div class="price">$0 <span>· free</span></div>
+<p>Set a Pomodoro timer, listen to nature sounds or study quietly with others. Walk through the garden and grow your focus tree.</p>
+<div class="controls"><a class="action primary" href="/focus">Start a free timer</a><a class="action" href="/study-room">Study together</a></div>
+</section>
+<section>
+<div><svg viewBox="0 0 86 72" fill="none" stroke="#f6d79e" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 32Q13 61 43 61T77 32M32 61v4h22v-4M9 66q34 6 68 0M35 20C44 12 29 12 39 3M49 22C58 14 44 13 52 7"/><ellipse cx="43" cy="32" rx="34" ry="6"/><path d="M16 34q27-6 54 0" stroke="#b4cb8d"/></svg>
+<small>Optional · one time</small><h2>Teacup badge</h2></div>
+<div class="price">US$3.99 <span>· card payments pending approval</span></div>
+<p>A small 🍵 beside your name in your own garden view. No extra features or automatic renewal. Any applicable tax is shown at checkout.</p>
+<p>Use the same browser and device. Clearing site data or using a private window can lose the badge.</p>
+<p lang="zh">支付宝单独定价 ¥6，一次买断。茶杯仅自己可见，绑定当前浏览器。清除网站数据可能丢失。请勿重复购买。</p>
+<div class="controls">
+<button id="buy" class="primary">Pay with Alipay · ¥6 支付宝</button>
+<img id="qr" hidden width="192" alt="Scan in Alipay · 请用支付宝扫码">
+<button id="check">Check payment · 查询付款</button>
+<p id="note" role="status"></p>
+<a href="/quiet" id="garden" class="action" hidden>Open garden · 进入庭院</a>
+</div>
+</section>
+</main>
+<aside>Paid already? Check payment in the original browser before paying again. For a duplicate charge, missing badge or refund request, email <a href="mailto:yueliangjiejie520@gmail.com">yueliangjiejie520@gmail.com</a> with your order reference. Never send card details.</aside>
+<footer><a href="/terms-of-use">Terms of Use &amp; refunds</a><a href="/privacy">Privacy</a><a href="/">Visit the garden</a></footer>
+<script type="module">
+const $=id=>document.getElementById(id);
+const buy=$('buy'),check=$('check'),note=$('note'),qr=$('qr');
+const test=new URLSearchParams(location.search).get('test')==='1';
+if(test) buy.textContent='Sandbox only · Test card · No real charge';
+async function query(purchase){
+  buy.disabled=check.disabled=true;
+  note.textContent='Checking… 查询中';
+  try {
+    let dev=localStorage.getItem('stillroom-dev');
+    if(!dev){dev='dev-'+crypto.randomUUID();localStorage.setItem('stillroom-dev',dev)}
+    const path=test?'/api/tea/'+(purchase?'checkout':'status'):'/api/entitlement';
+    const res=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dev}),cache:'no-store'});
+    if(!res.ok)throw Error();
+    const result=await res.json();
+    if(test){
+      if(!result.sandbox)throw Error();
+      if(result.url)location.assign(result.url);
+      note.textContent=result.verified?'Sandbox payment verified. No real badge.':'Sandbox only · No verified payment yet.';
+      buy.hidden=!!result.verified;
+    }else if(result.status==='granted'){
+      localStorage.setItem('stillroom-tea','1');
+      note.textContent='Badge active · 名牌已点亮';
+      buy.hidden=qr.hidden=true;
+      qr.removeAttribute('src');
+      $('garden').hidden=false;
+    }else if(result.status==='purchase_required'){
+      $('garden').hidden=false;
+      buy.hidden=false;
+      if(!purchase)note.textContent='Not confirmed yet. If you paid, check again shortly. 未确认，请稍后再查。';
+      else if(/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)&&result.url?.startsWith('alipays://platformapi/')){
+        note.textContent='Return here to check payment. 付款后回此页查询。';
+        location.href=result.url;
+      }else if(result.qr?.startsWith('https://mobilecodec.alipay.com/')){
+        qr.src=result.qr;qr.hidden=false;
+        note.textContent='Scan with Alipay, then check payment. 扫码付款后请点查询。';
+      }else throw Error();
+    }else throw Error();
+  }catch{note.textContent='Unable to verify. Try again later before paying. 暂无法核验，请勿重复付款。'}
+  finally{buy.disabled=check.disabled=false}
+}
+buy.onclick=()=>query(true);
+check.onclick=()=>query(false);
+try{if(test||localStorage.getItem('stillroom-tea'))query(false)}catch{}
+</script>
+</html>

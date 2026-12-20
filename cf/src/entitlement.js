@@ -49,9 +49,9 @@ export async function entitlementProxy(req, env) {
       const out = { status: 'purchase_required' };
       const u = String(d.purchase && d.purchase.url || '');
       const qr = String(d.purchase && d.purchase.qr_code_url || '');
-      if (/^(https?:|alipays:)/.test(u)) out.url = u;
-      if (/^https?:/.test(qr)) out.qr = qr;
-      if (!out.url) return new Response(JSON.stringify({ status: 'error' }), { headers: cors });
+      if (/^alipays:\/\/platformapi\//.test(u)) out.url = u;
+      if (/^https:\/\/mobilecodec\.alipay\.com\//.test(qr)) out.qr = qr;
+      if (!out.url && !out.qr) return new Response(JSON.stringify({ status: 'error' }), { headers: cors });
       return new Response(JSON.stringify(out), { headers: cors });
     }
     return new Response(JSON.stringify({ status: 'error', reason: 'shape_' + String(d.access || 'none') }), { headers: cors });

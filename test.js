@@ -544,6 +544,11 @@ async function main() {
     // public/sitemap.xml 是资产层的兜底副本，里面列的地址必须都还在真正下发的那一份里。
     const staticLocs = [...fs.readFileSync(path.join(__dirname, 'public/sitemap.xml'), 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1].replace('https://joinstillroom.com', 'http://localhost:' + port2));
     check('static sitemap only lists addresses the served sitemap also lists', staticLocs.length >= 10 && staticLocs.every(l => locs.includes(l)));
+    for (const page of ['/pricing','/terms-of-use','/privacy']) {
+      const resp = await httpGet(port2,page);
+      const html = resp.body.toString();
+      check(page+' public page with contact', resp.status===200 && html.includes('mailto:') && html.includes('https://joinstillroom.com'+page));
+    }
     const galleryResp = await httpGet(port2, '/gallery');
     const galleryBody = galleryResp.body.toString();
     check('/gallery 200 wall & canonical', galleryResp.status === 200 && galleryBody.indexOf('id="wall"') >= 0 && galleryBody.indexOf('href="http://localhost:' + port2 + '/gallery"') >= 0);

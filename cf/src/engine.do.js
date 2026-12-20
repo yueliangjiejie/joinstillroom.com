@@ -1,4 +1,5 @@
 'use strict';
+import { tea } from './tea.mjs';
 import { courtyardSpawn, resolveSpot, validMove, crowdClear, firstFreeHallSeat } from '../../public/nav.mjs';
 // 方寸之间 · Durable Object 房间引擎（自 server.js 移植，wire 协议逐条一致）
 //
@@ -232,6 +233,7 @@ export class Engine {
     const u = new URL(req.url);
     if (u.pathname === '/ws') return this.handleWs(req, u);
     const p = u.pathname;
+    if (p.startsWith('/api/tea/')) return tea(req,this.ctx.storage);
     if (p==='/api/practice') {
       const run=(sql,...args)=>this.ctx.storage.sql.exec(sql,...args).toArray();
       const result=practiceApi(run,req.method,req.headers.get('X-Practice-Device'),req.headers.get('X-Practice-Event'),new Date(),u.searchParams.get('date'));

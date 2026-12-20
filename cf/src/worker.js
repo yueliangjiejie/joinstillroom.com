@@ -472,7 +472,7 @@ export default {
       return stub.fetch(req);
     }
     // API → DO：原始请求直接透传（DO 侧识别 /api/* 与 /rpc/* 双别名），无 URL 构造
-    if (DO_API[p]) {
+    if (DO_API[p] || ['/api/tea/webhook','/api/tea/status','/api/tea/checkout'].includes(p)) {
       const id = env.ENGINE.idFromName('global');
       const stub = env.ENGINE.get(id);
       return stub.fetch(req);
@@ -503,7 +503,7 @@ export default {
       const langUrls = page => LANG_CODES.filter(c => page !== '/focus' || c !== 'en').map(c => '<url><loc>' + canon + page + '?lang=' + c + '</loc></url>').join('\n');
       const termUrls = TERM_SLUGS
         .map(s => '<url><loc>' + canon + '/terms/' + s + '</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>').join('');
-      return new Response('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>' + canon + '/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n' + langUrls('/') + '\n<url><loc>' + canon + '/gallery</loc><changefreq>hourly</changefreq><priority>0.8</priority></url>\n<url><loc>' + canon + '/guide</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>\n' + langUrls('/guide') + '\n<url><loc>' + canon + '/focus</loc></url>\n' + langUrls('/focus') + '\n<url><loc>' + canon + '/study-room</loc></url>\n<url><loc>' + canon + '/still-room</loc></url>' + '\n<url><loc>' + canon + '/breath</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>\n<url><loc>' + canon + '/terms</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>\n' + termUrls + '\n<url><loc>' + canon + '/muyu</loc></url>\n</urlset>\n', { headers: { 'content-type': 'application/xml; charset=utf-8' } });
+      return new Response('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>' + canon + '/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n' + langUrls('/') + '\n<url><loc>' + canon + '/gallery</loc><changefreq>hourly</changefreq><priority>0.8</priority></url>\n<url><loc>' + canon + '/guide</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>\n' + langUrls('/guide') + '\n<url><loc>' + canon + '/focus</loc></url>\n' + langUrls('/focus') + '\n<url><loc>' + canon + '/study-room</loc></url>\n<url><loc>' + canon + '/pricing</loc></url>\n<url><loc>' + canon + '/still-room</loc></url>' + '\n<url><loc>' + canon + '/breath</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>\n<url><loc>' + canon + '/terms</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>\n' + termUrls + '\n<url><loc>' + canon + '/muyu</loc></url>\n</urlset>\n', { headers: { 'content-type': 'application/xml; charset=utf-8' } });
     }
     // HTML 页：走注入
     if (HTML_PAGES[p] && req.method === 'GET') {

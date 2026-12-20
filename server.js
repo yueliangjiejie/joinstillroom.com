@@ -934,10 +934,10 @@ const server = http.createServer(async (req, res) => {
     else { res.writeHead(404); res.end('Not found'); }
   } else if (u.pathname === '/still-room' && req.method === 'GET') {
     serveHtml(req, res, readHtml('still-room/index.html',''));
-  } else if (u.pathname === '/breath' && req.method === 'GET') {
+  } else if (['/breath','/pricing','/privacy','/terms-of-use'].includes(u.pathname) && req.method === 'GET') {
     /* 呼吸练习指南落地页（静态目录型，SEO 词重点页） */
     try {
-      const buf = fs.readFileSync(path.join(__dirname, 'public', 'breath', 'index.html'));
+      const buf = fs.readFileSync(path.join(__dirname, 'public', u.pathname.slice(1), 'index.html'));
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
       res.end(buf);
     } catch (e) { res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('not found'); }
@@ -1001,7 +1001,7 @@ const server = http.createServer(async (req, res) => {
     // 分语言地址按 LANG_CODES 生成，顺序与语言菜单一致；不带参数的 / 与 /guide 另列在前面。
     const langUrls = page => LANG_CODES.filter(c => page !== '/focus' || c !== 'en').map(c => '<url><loc>' + cb + page + '?lang=' + c + '</loc></url>').join('\n');
     res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8' });
-    res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>' + cb + '/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n' + langUrls('/') + '\n<url><loc>' + cb + '/gallery</loc><changefreq>hourly</changefreq><priority>0.8</priority></url>\n<url><loc>' + cb + '/guide</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>\n' + langUrls('/guide') + '\n<url><loc>' + cb + '/focus</loc></url>\n' + langUrls('/focus') + '\n<url><loc>' + cb + '/study-room</loc></url>\n<url><loc>' + cb + '/still-room</loc></url>' + '\n<url><loc>' + cb + '/breath</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>\n<url><loc>' + cb + '/terms</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>\n' + TERM_SLUGS.map(function(s){return '<url><loc>' + cb + '/terms/' + s + '</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>';}).join('') + '\n<url><loc>' + cb + '/muyu</loc></url>\n</urlset>\n');
+    res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>' + cb + '/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n' + langUrls('/') + '\n<url><loc>' + cb + '/gallery</loc><changefreq>hourly</changefreq><priority>0.8</priority></url>\n<url><loc>' + cb + '/guide</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>\n' + langUrls('/guide') + '\n<url><loc>' + cb + '/focus</loc></url>\n' + langUrls('/focus') + '\n<url><loc>' + cb + '/study-room</loc></url>\n<url><loc>' + cb + '/pricing</loc></url>\n<url><loc>' + cb + '/still-room</loc></url>' + '\n<url><loc>' + cb + '/breath</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>\n<url><loc>' + cb + '/terms</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>\n' + TERM_SLUGS.map(function(s){return '<url><loc>' + cb + '/terms/' + s + '</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>';}).join('') + '\n<url><loc>' + cb + '/muyu</loc></url>\n</urlset>\n');
   } else if (u.pathname === '/favicon.ico' && req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' });
     res.end(icon192);

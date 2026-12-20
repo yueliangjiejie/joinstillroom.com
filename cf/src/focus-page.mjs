@@ -35,6 +35,7 @@ const guide = `<section class="guide" aria-labelledby="how">
 <h3>Can I study with other people?</h3>
 <p>Open an <a href="/study-room">online study room</a> to join a public timer or create a room and share the link with friends. Your personal timer runs separately, so pause it first if you need to.</p>
 <a href="/guide?lang=en">Explore the Stillroom garden</a>
+<p><a href="/pricing">Pricing</a> · <a href="/terms-of-use">Terms of Use</a> · <a href="/privacy">Privacy</a></p>
 </section>`;
 export function focusPage(html, lang) {
   const copy = Object.fromEntries(keys.map((key,i)=>[key,words[lang][i]]));
