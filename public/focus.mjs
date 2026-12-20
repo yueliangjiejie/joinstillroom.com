@@ -258,7 +258,7 @@ document.querySelector('form').onsubmit=e=>{
   $('prefs').close();
   window.scrollTo(0,0);
   const choice=$('language').value;
-  if(choice!==lang)location.assign('/focus?lang='+choice);
+  if(choice!==lang)location.assign(choice==='en'?'/focus':'/focus?lang='+choice);
 };
 const full=$('full');
 function syncFull(){

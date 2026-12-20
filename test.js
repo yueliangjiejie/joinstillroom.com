@@ -523,9 +523,9 @@ async function main() {
     // 否则爬虫看到的分享卡片永远退回中文，韩语主战场失效）。
     const koHome = await httpGet(port2, '/?lang=ko');
     const koBody = koHome.body.toString();
-    check('ko share card injected server-side', koBody.indexOf('<title>고요한 방 · 온라인 사찰 명상 공간</title>') >= 0 && koBody.indexOf('__L_') < 0);
+    check('ko share card injected server-side', koBody.indexOf('<title>고요한 방 · 정원에서 집중하는 온라인 스터디룸</title>') >= 0 && koBody.indexOf('__L_') < 0);
     const zhHome = await httpGet(port2, '/?lang=zh');
-    check('zh share card injected server-side', zhHome.body.toString().indexOf('<title>方寸之间 · 线上寺院静坐空间</title>') >= 0);
+    check('zh share card injected server-side', zhHome.body.toString().indexOf('<title>方寸之间 · 东方庭院专注与线上自习室</title>') >= 0);
     const sitemapResp = await httpGet(port2, '/sitemap.xml');
     check('sitemap.xml 200 urlset', sitemapResp.status === 200 && sitemapResp.body.toString().indexOf('<urlset') >= 0 && sitemapResp.body.toString().indexOf('<loc>http://localhost:' + port2 + '/</loc>') >= 0);
     check('sitemap includes gallery', sitemapResp.body.toString().indexOf('<loc>http://localhost:' + port2 + '/gallery</loc>') >= 0);
@@ -551,7 +551,7 @@ async function main() {
     const guideSource = fs.readFileSync(path.join(__dirname, 'public/guide.html'), 'utf8');
     check('guide source keeps six marked language blocks', CODES.every(code => guideSource.includes('<!--GUIDE:' + code + '-->') && guideSource.includes('<!--/GUIDE:' + code + '-->') && guideSource.includes('<!--FAQ:' + code + '-->')));
     const GUIDE = { zh: { section: 'zh', html: 'zh-CN', title: '方寸之间 · 使用指南', cta: '/?lang=zh', probe: '塔影坪的牌坊' },
-                    en: { section: 'en', html: 'en', title: 'Stillroom · Guide to an online temple', cta: '/?lang=en', probe: 'A quiet room in your browser' },
+                    en: { section: 'en', html: 'en', title: 'Stillroom · Garden and study guide', cta: '/?lang=en', probe: 'A quiet room in your browser' },
                     ko: { section: 'ko', html: 'ko', title: '고요한 방 · 온라인 사찰 이용 안내', cta: '/?lang=ko', probe: '브라우저에서 열리는 조용한 공간' },
                     vi: { section: 'vi', html: 'vi', title: 'Stillroom · Hướng dẫn sử dụng ngôi chùa trực tuyến', cta: '/?lang=vi', probe: 'Bảy nơi có thể dạo bước' },
                     th: { section: 'th', html: 'th', title: 'Stillroom · คู่มือการใช้วัดออนไลน์', cta: '/?lang=th', probe: 'เจ็ดที่ให้เดินเล่น' },
@@ -564,7 +564,7 @@ async function main() {
       const focusPage = await httpGet(port2, '/focus?lang=' + lang);
       const focusBody = focusPage.body.toString();
       check(lang + ' focus opens directly with a lightweight timer', focusPage.status === 200 &&
-        entry.includes('href="/focus?lang=' + lang + '"') && focusBody.includes('<html lang="' + GUIDE[lang].html + '">') &&
+        entry.includes('id="intro-focus" href="/focus' + (lang === 'en' ? '' : '?lang=' + lang) + '"') && focusBody.includes('<html lang="' + GUIDE[lang].html + '">') &&
         focusBody.includes('href="/study-room"') && focusBody.includes('id="min">25<') && focusBody.includes('id="start"') &&
         focusBody.includes('src="/focus.mjs"') && !/__(?:L|F)_|three\.module|\.glb|\.mp3|clarity\.ms|googletagmanager/.test(focusBody));
       const focusURL = 'http://localhost:' + port2 + '/focus' + (lang === 'en' ? '' : '?lang=' + lang);
@@ -574,6 +574,10 @@ async function main() {
         (lang !== 'en' || (focusBody.includes('<h1>Free Online Pomodoro Timer</h1>') && focusBody.includes('50/10 timer for studying') &&
           focusBody.includes('id="longPreset"') && focusBody.includes('study timer with nature sounds') && focusBody.includes('id="history"') &&
           focusBody.includes('How does the focus tree grow?') && focusBody.includes('walk=grove'))));
+      check(lang + ' home has a single search snippet and both tools before JS',
+        (entry.match(/<title>/g) || []).length === 1 && (entry.match(/<meta name="description"/g) || []).length === 1 &&
+        entry.includes('id="intro-study" href="/study-room"') &&
+        (lang !== 'en' || (entry.includes('Pomodoro timer') && entry.includes('Online study room'))));
       check(lang + ' readable entry and guide before JS', entry.includes('href="/guide?lang=' + lang + '">' + GUIDE_LINK[lang] + '</a>') &&
         /id="intro-desc">[^<]+</.test(entry) && !entry.includes('__L_'));
       check(lang + ' has first-screen links for all three instruments',
@@ -660,7 +664,15 @@ async function main() {
       for (const path of ['/', '/quiet', '/focus']) {
         const r = await httpGet(port2, path, { 'cf-ipcountry':'JP', 'Accept-Language':'zh-CN' });
         check(path + ' opens in English before language selection', r.status === 200 &&
-          r.body.toString().includes('<html lang="en">') && r.body.toString().includes(path === '/focus' ? 'Start focus' : '/focus?lang=en'));
+          r.body.toString().includes('<html lang="en">') && r.body.toString().includes(path === '/focus' ? 'Start focus' : 'id="intro-focus" href="/focus"'));
+      }
+      for (const path of ['/still-room', '/terms/winter-solstice']) {
+        const page = (await httpGet(port2, path)).body.toString();
+        check(path + ' links to both tools', page.includes('href="/focus"') && page.includes('href="/study-room"') && !page.includes('/en/terms/'));
+      }
+      for (const path of ['/ko/terms/major-snow', '/en/terms/minor-snow']) {
+        const r = await httpGet(port2, path);
+        check(path + ' points to the same trilingual article', r.status === 301 && r.headers.location === path.slice(3));
       }
       const study = await httpGet(port2, '/study-room');
       const roomHtml = study.body.toString();
@@ -705,7 +717,7 @@ async function main() {
       };
       const dict = seg('server.js', 'const LANG_CODES', ['function reqLang']);
       // 两边函数上方的说明注释不同，只比对代码本身。
-      const funcs = file => seg(file, 'function dropBlocks(', ['const HOME_TITLE', 'function serveHtml', 'function inject(']).replace(/^\s*\/\/.*$/gm, '').replace(/\n{2,}/g, '\n').trim();
+      const funcs = file => seg(file, 'function dropBlocks(', ['function serveHtml', 'function inject(']).replace(/^\s*\/\/.*$/gm, '').replace(/\n{2,}/g, '\n').trim();
       check('worker and local server carry the same page text', dict.length > 5000 && dict === seg('cf/src/worker.js', 'const LANG_CODES', ['function reqLang']));
       check('worker and local server trim language blocks and build the guide page the same way', funcs('server.js').length > 500 && funcs('server.js') === funcs('cf/src/worker.js'));
       // 场景页的六张语言表必须和中文原文逐项对齐（键名、嵌套键、函数、数组长度），否则界面上会出现空白或中文。

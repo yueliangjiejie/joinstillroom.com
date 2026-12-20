@@ -68,9 +68,11 @@ body:has(#intro:not(.off)) #focus-break{z-index:51;top:max(6px,env(safe-area-ins
 #btn-bowl:active{background:rgba(232,200,138,.22)}
 /* 首屏三乐器直链：弱网/低性能设备不必先加载 3D 庭院即可使用木鱼/念珠/颂钵 */
 #intro-tools{display:flex;gap:8px;margin:18px 0 0;flex-wrap:wrap;justify-content:center}
-#intro-focus{border-color:#dec08c}
+#intro-study-tools{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px;width:min(100%,408px)}
+#intro-study-tools .tool-pick{border-color:#dec08c99;padding:6px}
+#intro-study-tools svg{flex:none}
 #intro-tools .tool-pick{padding:6px 12px;font-size:13px;min-height:40px}
-@media(max-width:540px){#intro-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,310px)}#intro-tools .tool-pick{padding-inline:5px}}
+@media(max-width:540px){#intro-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,365px)}#intro-tools .tool-pick{padding-inline:5px}}
 @media(max-height:500px){#intro-tools{margin:8px 0 0}#intro-tools .tool-pick{min-height:36px;padding:4px 10px}}
 /* 入场一句话引导卡 */
 #tour-tip{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;border-radius:999px;padding:6px 8px 6px 16px;display:flex;align-items:center;gap:8px;max-width:min(86vw,440px);font-size:13px;color:#cfe3e5;animation:tour-in .5s ease}
@@ -138,7 +140,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 #release-or{font-size:12px;color:#8ba9ac;margin-top:12px;line-height:1.7}
 #fade-veil{position:fixed;inset:0;background:#0d1519;opacity:0;pointer-events:none;transition:opacity .38s ease;z-index:35}
 #fade-veil.on{opacity:1}
-#intro{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 42%,rgba(35,52,60,.97),rgba(10,18,22,.99));transition:opacity .6s ease;text-align:center;padding:0 24px}
+#intro{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 42%,rgba(35,52,60,.97),rgba(10,18,22,.99));transition:opacity .6s ease;text-align:center;padding:14px 20px;overflow-y:auto;justify-content:safe center}
 #intro.off{opacity:0;pointer-events:none;visibility:hidden}
 #intro h1{font-size:42px;font-weight:500;color:#e8c88a;letter-spacing:.35em;text-indent:.35em;margin-bottom:14px}
 #intro p{color:#b9d4d6;font-size:15px;line-height:2;max-width:430px;margin-bottom:26px}
@@ -150,6 +152,12 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 #boot-stage{color:#e8c88a;font-size:14px;letter-spacing:.25em;text-indent:.25em;min-height:1.7em}
 .boot-bar{width:100%;height:2px;background:rgba(232,200,138,.15);border-radius:999px;overflow:hidden}
 #boot-fill{width:0%;height:100%;background:rgba(232,200,138,.8);border-radius:inherit}
+@media(max-width:540px){
+  #intro h1{font-size:min(8vw,36px);letter-spacing:.24em}
+  #intro-study-tools .tool-pick{font-size:13px;gap:5px;overflow-wrap:anywhere}
+  #intro-tools .tool-pick{font-size:12px;gap:3px}
+}
+@media(max-width:370px){#intro-study-tools svg{display:none}}
 #intro-guide{margin-top:16px;color:#c6d6d5;font-size:14px}
 #intro .btn{font-size:16px;padding:10px 34px}
 #map-canvas{display:block;margin:0 auto 6px;border-radius:10px;max-width:100%}
@@ -186,8 +194,6 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 }
 @media(max-height:500px){#intro{overflow-y:auto;justify-content:safe center;padding-block:10px}#intro p{margin-bottom:6px}#scene-tools{flex-direction:row}}
 </style>
-<title>Still Room — Sit in Silence in an Online Temple</title>
-<meta name="description" content="Enter a quiet online temple, pick a cushion and sit in silence with strangers. No chat, no sign-up. Free to walk in and stay as long as you like.">
 <script>
 (function () {
   var seen = { use: false, result: false, start: 0 };
@@ -277,7 +283,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <button class="btn" id="btn-bowl" aria-label="__L_TEA__" title="__L_TEA__">🍚</button>
 </div>
 <div id="focus-break" class="glass hidden">
-<a id="focus-back" href="/focus?lang=__L_CODE__"><span id="break-label"></span><span id="break-clock" role="timer"></span><span id="break-status" role="status"></span></a>
+<a id="focus-back" href="__L_FOCUS_URL__"><span id="break-label"></span><span id="break-clock" role="timer"></span><span id="break-status" role="status"></span></a>
 <button type="button" class="hidden" id="break-walk"></button>
 <button type="button" class="hidden" id="break-grove"></button>
 </div>
@@ -359,6 +365,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <div style="max-width:640px;margin:14vh auto;padding:0 24px;color:#d7eaec;font-size:15px;line-height:2">
 <h1 style="font-size:24px;color:#e8c88a;font-weight:500">__L_SITE__ · __L_TAGLINE__</h1>
 <p>__L_DESC__</p>
+<p><a style="color:#e8c88a" href="__L_FOCUS_URL__">__L_FOCUS__</a> · <a style="color:#e8c88a" href="/study-room">__L_STUDY__</a></p>
 <p>__L_ABOUT1__</p>
 <p>__L_ABOUT2__</p>
 <p>__L_NOJS__ <a href="/guide?lang=zh" lang="zh-CN">简体中文指南</a> · <a href="/guide?lang=ko" lang="ko">한국어 안내</a> · <a href="/guide?lang=vi" lang="vi">Hướng dẫn Tiếng Việt</a> · <a href="/guide?lang=th" lang="th">คู่มือภาษาไทย</a> · <a href="/guide?lang=en" lang="en">English guide</a> · <a href="/guide?lang=ja" lang="ja">日本語のガイド</a></p>
@@ -373,7 +380,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 <div id="tour-tip" class="glass hidden" role="status"><span id="tour-tip-tx" class="tx"></span><button class="btn" id="tour-tip-x" aria-label="关闭">×</button></div>
 <div id="fade-veil"></div>
 <dialog id="practice-dialog"><form method="dialog"><button id="practice-close" type="submit">关闭</button></form><iframe title="木鱼、手串与颂钵"></iframe></dialog>
-<div id="intro"><h1 id="intro-title">__L_SITE__</h1><p id="intro-desc">__L_DESC__</p><div id="boot-loader" class="hidden" aria-live="polite"><div id="boot-stage"></div><div class="boot-bar"><div id="boot-fill"></div></div></div><p id="intro-sub" style="margin-bottom:22px;font-size:13px;color:#8ba9ac"></p><button class="btn" id="btn-enter">__L_ENTER__</button><a id="intro-guide" href="/guide?lang=__L_CODE__">__L_GUIDE__</a><div id="intro-tools"><a class="tool-pick" id="intro-focus" href="/focus?lang=__L_CODE__"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13.5" r="8.5"/><path d="M10 2h4m-2 0v3m0 4v5l3 2"/></svg>__L_FOCUS__</a><a class="tool-pick" data-tool="wood" href="/muyu?lang=__L_CODE__">__L_FISH__</a><a class="tool-pick" data-tool="beads" href="/muyu?mode=beads&amp;lang=__L_CODE__">__L_BEADS__</a><a class="tool-pick" data-tool="bowl" href="/muyu?mode=bowl&amp;lang=__L_CODE__">__L_BOWL__</a></div><a id="load-fallback" class="hidden" href="/classic/2d"></a></div>
+<div id="intro"><h1 id="intro-title">__L_SITE__</h1><p id="intro-desc">__L_DESC__</p><div id="boot-loader" class="hidden" aria-live="polite"><div id="boot-stage"></div><div class="boot-bar"><div id="boot-fill"></div></div></div><p id="intro-sub" style="margin-bottom:22px;font-size:13px;color:#8ba9ac"></p><button class="btn" id="btn-enter">__L_ENTER__</button><div id="intro-study-tools"><a class="tool-pick" id="intro-focus" href="__L_FOCUS_URL__"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13.5" r="8.5"/><path d="M10 2h4m-2 0v3m0 4v5l3 2"/></svg>__L_FOCUS__</a><a class="tool-pick" id="intro-study" href="/study-room"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2 19a6 6 0 0 1 12 0m1-5a5 5 0 0 1 7 5"/></svg>__L_STUDY__</a></div><a id="intro-guide" href="/guide?lang=__L_CODE__">__L_GUIDE__</a><div id="intro-tools"><a class="tool-pick" data-tool="wood" href="/muyu?lang=__L_CODE__">__L_FISH__</a><a class="tool-pick" data-tool="beads" href="/muyu?mode=beads&amp;lang=__L_CODE__">__L_BEADS__</a><a class="tool-pick" data-tool="bowl" href="/muyu?mode=bowl&amp;lang=__L_CODE__">__L_BOWL__</a></div><a id="load-fallback" class="hidden" href="/classic/2d"></a></div>
 <script>
 (function(){
   /* 支持通道占位（服务端会把引号内的 URL 占位符换成真实地址；空串则该通道不显示） */
@@ -487,7 +494,7 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
         document.getElementById('break-label').textContent='← Study room';
         return;
       }
-      back.href='/focus?lang='+back.lang;
+      back.href=back.lang==='en'?'/focus':'/focus?lang='+back.lang;
       document.getElementById('break-label').textContent='← '+labels[back.lang][0];
       document.getElementById('break-walk').textContent=labels[back.lang][2];
       let state;
@@ -709,7 +716,7 @@ ICONS.beads=(function(){
 })();
 var LANGS = {
   zh:{
-    title:'方寸之间 · 线上寺院静坐空间', desc:'方寸之间（Stillroom）是一个可以和不认识的人一起安静待着的线上空间：走进线上寺院的庭院与圆殿，选一方蒲团静坐。没有聊天框，不用注册。',
+    title:'方寸之间 · 东方庭院专注与线上自习室', desc:'方寸之间（Stillroom）是一座可以专注和自习的东方庭院。用番茄钟读一章书，和他人安静自习，或走进圆殿静坐。无需注册、摄像头或聊天。',
     roomNo:function(n){return '第 '+(n+1)+' 间'}, online:function(n,c){return n+' / '+c}, meritLabel:'共修次数',meritHint:'本房型各分间累计：点灯、敲钟或完成一轮呼吸各计一次。每个连接每分钟最多计 30 次。',current:'当前',connecting:'正在连接…',
     map:'地图', people:'在场', rooms:'房间', settings:'设置', support:'支持', back:'返回', close:'关闭',
     greet:'致意', sit:'静坐', standUp:'起身', stopWalk:'停止行走', enterHall:'入殿', leaveHall:'回前院', allMatsUsed:'殿内坐垫已满，先在前院坐坐', breath:'呼吸', lamp:'留灯', chime:'轻音', release:'放下', photo:'留影',
@@ -768,7 +775,7 @@ var LANGS = {
     empty:'还没有别人，先坐一会儿', noRoom:'暂时没有房间'
   },
   en:{
-    title:'Stillroom · A quiet online temple', desc:'Stillroom (方寸之间) is a quiet online space where strangers keep each other company in silence: walk into its temple courtyard and round hall, choose a mat, and sit. No chat, no sign-up.',
+    title:'Stillroom · A Quiet Garden for Focus and Silent Study', desc:'Set a Pomodoro timer, study together without cameras or chat, or walk through a Chinese temple garden. Free in your browser, no sign-up.',
     roomNo:function(n){return 'Room '+(n+1)}, online:function(n,c){return n+' / '+c}, meritLabel:'Practices',meritHint:'Lamps, bell strikes and completed breathing cycles across instances of this room. Up to 30 per connection per minute.',current:'Current',connecting:'Connecting…',
     map:'Map', people:'Here', rooms:'Rooms', settings:'Settings', support:'Support', back:'Back', close:'Close',
     greet:'Greet', sit:'Settle', standUp:'Stand up', stopWalk:'Stop walking', enterHall:'Enter hall', leaveHall:'Courtyard', allMatsUsed:'The hall mats are occupied. Rest in the courtyard for now.', breath:'Breathe', lamp:'Leave a light', chime:'Soft chime', release:'Let go', photo:'Photo',
@@ -827,7 +834,7 @@ var LANGS = {
     empty:'Nobody else yet. Sit for a while.', noRoom:'No rooms right now'
   },
   ko:{
-    title:'고요한 방 · 온라인 사찰 명상 공간', desc:'고요한 방(方寸之间)은 모르는 사람들과 함께 조용히 머무는 온라인 공간입니다. 사찰 마당과 원형 법당으로 들어가 방석을 골라 앉아 보세요. 채팅도, 가입도 없습니다.',
+    title:'고요한 방 · 정원에서 집중하는 온라인 스터디룸', desc:'뽀모도로 타이머로 혼자 집중하거나 온라인 스터디룸에서 함께 공부해 보세요. 쉬는 시간에는 사찰 정원을 거닐 수 있어요. 가입과 카메라, 채팅 없이 무료로 이용하세요.',
     roomNo:function(n){return (n+1)+'번 방'}, online:function(n,c){return n+' / '+c}, meritLabel:'수행 횟수',meritHint:'이 방 전체의 등불, 타종, 완료한 호흡 주기를 합산합니다. 연결당 분당 최대 30회입니다.',current:'현재',connecting:'연결 중…',
     map:'지도', people:'함께', rooms:'방', settings:'설정', support:'후원', back:'돌아가기', close:'닫기',
     greet:'인사', sit:'앉기', standUp:'일어나기', stopWalk:'걷기 멈추기', enterHall:'법당으로', leaveHall:'앞마당', allMatsUsed:'법당의 방석이 모두 찼어요. 앞마당에서 쉬어가세요.', breath:'호흡', lamp:'등불 남기기', chime:'작은 소리', release:'놓아보내기', photo:'사진',
@@ -888,7 +895,7 @@ var LANGS = {
   /* 2026-11-26 新增三种语言（越南语、泰语、日语），键与中英韩逐一对应。
      文案由 AI 依据中英文原文翻译，尚未经母语审校；审校时按三种语言各自的块整块替换即可。 */
   vi:{
-    title:'Stillroom · Ngôi chùa trực tuyến yên tĩnh', desc:'Stillroom (方寸之间) là một không gian trực tuyến yên tĩnh, nơi những người xa lạ ngồi bên nhau trong im lặng: bước vào sân chùa và điện tròn của ngôi chùa trực tuyến, chọn một chiếc đệm rồi ngồi. Không chat, không cần đăng ký.',
+    title:'Stillroom · Khu vườn yên tĩnh để học và tập trung', desc:'Dùng đồng hồ Pomodoro để tập trung, học cùng nhau trong im lặng hoặc dạo quanh sân chùa. Miễn phí, không cần đăng ký, bật camera hay trò chuyện.',
     roomNo:function(n){return 'Phòng '+(n+1)}, online:function(n,c){return n+' / '+c}, meritLabel:'Số lần công phu',meritHint:'Thắp đèn, gõ chuông và hoàn thành vòng hô hấp, tính chung cho các phòng cùng loại. Mỗi kết nối tối đa 30 lần mỗi phút.',current:'Hiện tại',connecting:'Đang kết nối…',
     map:'Bản đồ', people:'Ở đây', rooms:'Phòng', settings:'Cài đặt', support:'Ủng hộ', back:'Quay lại', close:'Đóng',
     greet:'Chào', sit:'Ngồi thiền', standUp:'Đứng dậy', stopWalk:'Dừng lại', enterHall:'Vào điện', leaveHall:'Ra sân', allMatsUsed:'Các đệm trong điện đã đầy. Bạn hãy ngồi ở sân trước đã.', breath:'Thở', lamp:'Để lại đèn', chime:'Chuông nhẹ', release:'Buông bỏ', photo:'Lưu ảnh',
@@ -947,7 +954,7 @@ var LANGS = {
     empty:'Chưa có ai khác. Ngồi một lát nhé.', noRoom:'Hiện chưa có phòng'
   },
   th:{
-    title:'Stillroom · วัดออนไลน์แสนเงียบสงบ', desc:'Stillroom (方寸之间) คือพื้นที่ออนไลน์ที่เงียบสงบ ให้คนที่ไม่รู้จักกันนั่งเคียงกันอย่างเงียบงัน เดินเข้ามาในลานวัดและอุโบสถทรงกลม เลือกเบาะแล้วนั่งสมาธิ ไม่มีแชท ไม่ต้องสมัครสมาชิก',
+    title:'Stillroom · สวนสงบและห้องอ่านหนังสือออนไลน์', desc:'ตั้งเวลาแบบโพโมโดโร อ่านหนังสือด้วยกันเงียบ ๆ หรือพักเดินเล่นในสวนวัดจีน ใช้ฟรี ไม่ต้องสมัคร เปิดกล้อง หรือแชต',
     roomNo:function(n){return 'ห้อง '+(n+1)}, online:function(n,c){return n+' / '+c}, meritLabel:'ครั้งที่ปฏิบัติ',meritHint:'การจุดไฟ การตีระฆัง และการหายใจครบรอบ รวมทุกห้องชนิดนี้ นับได้ไม่เกิน 30 ครั้งต่อการเชื่อมต่อหนึ่งต่อนาที',current:'ขณะนี้',connecting:'กำลังเชื่อมต่อ…',
     map:'แผนที่', people:'อยู่ที่นี่', rooms:'ห้อง', settings:'ตั้งค่า', support:'สนับสนุน', back:'ย้อนกลับ', close:'ปิด',
     greet:'ไหว้', sit:'นั่งสมาธิ', standUp:'ลุกขึ้น', stopWalk:'หยุดเดิน', enterHall:'เข้าอุโบสถ', leaveHall:'กลับลานวัด', allMatsUsed:'เบาะในอุโบสถเต็มแล้ว ขอเชิญพักที่ลานวัดก่อนนะ', breath:'หายใจ', lamp:'ฝากไฟไว้', chime:'ระฆังเบา ๆ', release:'วางเรื่อง', photo:'ถ่ายภาพ',
@@ -1006,7 +1013,7 @@ var LANGS = {
     empty:'ยังไม่มีใครอยู่ นั่งสักครู่ก่อนนะ', noRoom:'ขณะนี้ไม่มีห้อง'
   },
   ja:{
-    title:'Stillroom · 静かに座れるオンライン寺院', desc:'Stillroom（方寸之间）は、見知らぬ人同士が静かにそばにいるオンライン空間です。寺院の中庭と円形の堂へ入って、座布団を選び、座ってみてください。チャットも会員登録もありません。',
+    title:'Stillroom · 静かな庭で集中できるオンライン自習室', desc:'ポモドーロタイマーで集中したり、オンライン自習室で誰かと静かに勉強したり。休憩には中国の寺院の庭を散歩できます。登録・カメラ・チャット不要で無料です。',
     roomNo:function(n){return '部屋 '+(n+1)}, online:function(n,c){return n+' / '+c}, meritLabel:'修行の回数',meritHint:'この部屋の全インスタンスでの、灯り・鐘・呼吸の完了回数の合計です。1接続あたり毎分最大30回まで。',current:'現在',connecting:'接続中…',
     map:'地図', people:'いる人', rooms:'部屋', settings:'設定', support:'支援', back:'戻る', close:'閉じる',
     greet:'合掌', sit:'座る', standUp:'立つ', stopWalk:'歩くのをやめる', enterHall:'堂に入る', leaveHall:'中庭へ', allMatsUsed:'堂内の座布団はふさがっています。まずは中庭でどうぞ', breath:'呼吸', lamp:'灯りを残す', chime:'柔らかな鐘', release:'手放す', photo:'写真',

@@ -596,39 +596,45 @@ const ABOUT = {
 const OG_L10N = {
   zh: {
     lang: 'zh-CN', enter: '走进庭院', guide: '静坐指南', fish: '木鱼', beads: '盘手串', bowl: '颂钵', dock: '法器', bowltip: '支持', site: '方寸之间', locale: 'zh_CN',
-    title: '方寸之间 · 线上寺院静坐空间',
-    desc: '方寸之间（Stillroom）是一个可以和不认识的人一起安静待着的线上空间：走进线上寺院的庭院与圆殿，选一方蒲团静坐。没有聊天框，不用注册。',
-    descOg: '走进线上寺院的圆殿，选一方蒲团静坐。'
+    timer: '番茄钟', study: '线上自习室 (EN)',
+    title: '方寸之间 · 东方庭院专注与线上自习室',
+    desc: '方寸之间（Stillroom）是一座可以专注和自习的东方庭院。用番茄钟读一章书，和他人安静自习，或走进圆殿静坐。无需注册、摄像头或聊天。',
+    descOg: '用番茄钟专注，和他人安静自习，或走进东方庭院静坐。'
   },
   en: {
     lang: 'en', enter: 'Enter the garden', guide: 'Sitting guide', fish: 'Wooden fish', beads: 'Beads', bowl: 'Singing bowl', dock: 'Tools', bowltip: 'Support', site: 'Stillroom', locale: 'en_US',
-    title: 'Stillroom · A quiet online temple',
-    desc: 'Stillroom (方寸之间) is a quiet online space where strangers keep each other company in silence: walk into its temple courtyard and round hall, choose a mat, and sit. No chat, no sign-up.',
-    descOg: 'Walk into the round hall, choose a mat, and sit quietly.'
+    timer: 'Pomodoro timer', study: 'Online study room',
+    title: 'Stillroom · A Quiet Garden for Focus and Silent Study',
+    desc: 'Set a Pomodoro timer, study together without cameras or chat, or walk through a Chinese temple garden. Free in your browser, no sign-up.',
+    descOg: 'Focus with a Pomodoro timer or join a silent online study room in a Chinese garden.'
   },
   ko: {
     lang: 'ko', enter: '정원으로 들어가기', guide: '명상 안내', fish: '목탁', beads: '염주', bowl: '싱잉볼', dock: '법기', bowltip: '후원', site: '고요한 방', locale: 'ko_KR',
-    title: '고요한 방 · 온라인 사찰 명상 공간',
-    desc: '고요한 방(方寸之间)은 모르는 사람들과 함께 조용히 머무는 온라인 공간입니다. 사찰 마당과 원형 법당으로 들어가 방석을 골라 앉아 보세요. 채팅도, 가입도 없습니다.',
-    descOg: '원형 법당에서 방석을 골라 조용히 앉아 보세요.'
+    timer: '뽀모도로 타이머', study: '스터디룸 (EN)',
+    title: '고요한 방 · 정원에서 집중하는 온라인 스터디룸',
+    desc: '뽀모도로 타이머로 혼자 집중하거나 온라인 스터디룸에서 함께 공부해 보세요. 쉬는 시간에는 사찰 정원을 거닐 수 있어요. 가입과 카메라, 채팅 없이 무료로 이용하세요.',
+    descOg: '정원에서 뽀모도로 타이머로 집중하거나 말없이 함께 공부하세요.'
   },
   vi: {
     lang: 'vi', enter: 'Bước vào vườn', guide: 'Hướng dẫn ngồi thiền', fish: 'Mộc ngư', beads: 'Tràng hạt', bowl: 'Bát cộng hưởng', dock: 'Pháp khí', bowltip: 'Ủng hộ', site: 'Stillroom', locale: 'vi_VN',
-    title: 'Stillroom · Ngôi chùa trực tuyến yên tĩnh',
-    desc: 'Stillroom (方寸之间) là một không gian trực tuyến yên tĩnh, nơi những người xa lạ ngồi bên nhau trong im lặng: bước vào sân chùa và điện tròn của ngôi chùa trực tuyến, chọn một chiếc đệm rồi ngồi. Không chat, không cần đăng ký.',
-    descOg: 'Bước vào điện tròn của ngôi chùa trực tuyến, chọn một chiếc đệm và ngồi trong im lặng.'
+    timer: 'Đồng hồ Pomodoro', study: 'Phòng học (EN)',
+    title: 'Stillroom · Khu vườn yên tĩnh để học và tập trung',
+    desc: 'Dùng đồng hồ Pomodoro để tập trung, học cùng nhau trong im lặng hoặc dạo quanh sân chùa. Miễn phí, không cần đăng ký, bật camera hay trò chuyện.',
+    descOg: 'Hẹn giờ Pomodoro hoặc vào phòng học trực tuyến yên tĩnh giữa khu vườn.'
   },
   th: {
     lang: 'th', enter: 'เข้าสู่สวน', guide: 'คู่มือนั่งสมาธิ', fish: 'ปลาไม้', beads: 'ลูกประคำ', bowl: 'ชามสิงกิ้งโบวล์', dock: 'เครื่องมือ', bowltip: 'สนับสนุน', site: 'Stillroom', locale: 'th_TH',
-    title: 'Stillroom · วัดออนไลน์แสนเงียบสงบ',
-    desc: 'Stillroom (方寸之间) คือพื้นที่ออนไลน์ที่เงียบสงบ ให้คนที่ไม่รู้จักกันนั่งเคียงกันอย่างเงียบงัน เดินเข้ามาในลานวัดและอุโบสถทรงกลม เลือกเบาะแล้วนั่งสมาธิ ไม่มีแชท ไม่ต้องสมัครสมาชิก',
-    descOg: 'เดินเข้าไปในอุโบสถทรงกลม เลือกเบาะแล้วนั่งสมาธิอย่างเงียบสงบ'
+    timer: 'จับเวลาโพโมโดโร', study: 'ห้องเรียน (EN)',
+    title: 'Stillroom · สวนสงบและห้องอ่านหนังสือออนไลน์',
+    desc: 'ตั้งเวลาแบบโพโมโดโร อ่านหนังสือด้วยกันเงียบ ๆ หรือพักเดินเล่นในสวนวัดจีน ใช้ฟรี ไม่ต้องสมัคร เปิดกล้อง หรือแชต',
+    descOg: 'ตั้งเวลาแบบโพโมโดโรหรือเข้าห้องอ่านหนังสือออนไลน์ในสวนสงบ'
   },
   ja: {
     lang: 'ja', enter: '庭園に入る', guide: '座り方ガイド', fish: '木魚', beads: '数珠', bowl: 'シンギングボウル', dock: '法器', bowltip: '支援', site: 'Stillroom', locale: 'ja_JP',
-    title: 'Stillroom · 静かに座れるオンライン寺院',
-    desc: 'Stillroom（方寸之间）は、見知らぬ人同士が静かにそばにいるオンライン空間です。寺院の中庭と円形の堂へ入って、座布団を選び、座ってみてください。チャットも会員登録もありません。',
-    descOg: 'オンライン寺院の円殿に入り、座布団を選んで静かに座ってみてください。'
+    timer: 'ポモドーロタイマー', study: '自習室 (EN)',
+    title: 'Stillroom · 静かな庭で集中できるオンライン自習室',
+    desc: 'ポモドーロタイマーで集中したり、オンライン自習室で誰かと静かに勉強したり。休憩には中国の寺院の庭を散歩できます。登録・カメラ・チャット不要で無料です。',
+    descOg: '静かな庭でポモドーロタイマーを使ったり、オンライン自習室で一緒に学んだりできます。'
   }
 };
 for (const code of Object.keys(OG_L10N)) {
@@ -640,15 +646,15 @@ for (const code of Object.keys(OG_L10N)) {
   t.localeAlts = Object.values(OG_L10N).filter(o => o !== t).map(o => o.locale);
   t.jsonld = { '@context': 'https://schema.org', '@type': 'WebApplication', name: t.site, alternateName: ['方寸之间', 'Stillroom', '고요한 방'],
     description: t.descOg, applicationCategory: 'LifestyleApplication', operatingSystem: 'Web',
-    offers: { '@type': 'Offer', price: '0', priceCurrency: a.currency }, inLanguage: LANG_CODES, featureList: a.features };
+    offers: { '@type': 'Offer', price: '0', priceCurrency: a.currency }, inLanguage: LANG_CODES, featureList: [t.timer, t.study, ...a.features] };
 }
 // 指南页按语言拆开后的标题与简介。正文在 public/guide.html 的六个语言区块里。
 const GUIDE_L10N = {
   zh: { title: '方寸之间 · 使用指南', titleOg: '方寸之间 · 使用指南与常见问题',
         desc: '方寸之间（Stillroom）使用指南：从塔影坪进入圆殿，选一方蒲团静坐；也可在庭院漫步、呼吸、放河灯。无需注册。',
         descOg: '从塔影坪走进圆殿，选一方蒲团静坐。查看地图、庭院与可选互动的使用指南。' },
-  en: { title: 'Stillroom · Guide to an online temple', titleOg: 'Stillroom · Sitting guide and FAQ',
-        desc: 'How to use Stillroom, a quiet online temple: walk into the round hall, choose a mat and sit with others in silence. No chat, no sign-up. Breathing guide, river lanterns and a shared painting wall.',
+  en: { title: 'Stillroom · Garden and study guide', titleOg: 'Stillroom · Garden and study guide',
+        desc: 'Learn how to start a focus timer, study together and visit the Grove. Find your way around the garden, from meditation mats to river lanterns.',
         descOg: 'Walk into the round hall, choose a mat and sit quietly. A guide to the garden and what you can do here.' },
   ko: { title: '고요한 방 · 온라인 사찰 이용 안내', titleOg: '고요한 방 · 명상 안내와 자주 묻는 질문',
         desc: '온라인 사찰 고요한 방 이용 안내: 원형 법당에 들어가 방석을 골라 조용히 앉는 방법, 호흡 연습, 연등 띄우기, 공동 그림 벽. 채팅도 가입도 없습니다.',
@@ -734,60 +740,6 @@ function guidePage(html, lang) {
     .replace(/__G_TITLE_OG__/g, escHtml(g.titleOg)).replace(/__G_TITLE__/g, escHtml(g.title))
     .replace(/__G_DESC_OG__/g, escHtml(g.descOg)).replace(/__G_DESC__/g, escHtml(g.desc));
 }
-// ── / 首页六节文案与站点标题（2026-12-12 增长策划）──
-// imported 仓库不用平台托管文件：/ 的 title、meta description 与六节正文都在
-// serveHtml 之前由 homeEnhance 注入，public 下的模板保持原样（其余内容不删不改）。
-const HOME_TITLE = 'Still Room — Sit in Silence Together, Online | 方寸之间';
-const HOME_DESC = 'Stillroom is a quiet online temple: walk in, pick a cushion, and sit in silence with strangers. No chat, no sign-up, free to stay.';
-const HOME_NOTES = [
-  '<h2>Still Room 是什么</h2>',
-  '<p>Still Room（方寸之间）是一处不说话的线上安静房间：不用注册，打开就能进。走进圆殿，选一方空着的蒲团坐下，和此刻在场的陌生人一起安静地待一会儿。没有聊天框，没有人看你，坐三分钟或者更久都可以。</p>',
-  '<h2>旧宅的药草、果酱与腌渍</h2>',
-  '<p>老宅子的秋天是从房梁开始的：新收的药草扎成小束挂上去，在阴凉里慢慢阴干；果子洗净去核，小火熬成酱，趁热装进玻璃罐，拧紧盖子倒过来，听那声轻轻的响；坛子里码好菜，撒上盐，压一块石头，剩下的都交给时间。这些事有一个共同点：急不得，也吵不得。人只要在旁边安安静静待着，它们自己会慢慢变成该成为的样子。方寸之间想给你的，正是这样一个可以安安静静待着的房间。</p>',
-  '<h2>今天用法：先坐三分钟</h2>',
-  '<p>今天就能用起来：打开页面，点「进殿」，从莲华殿、松风殿、云水殿里挑一座，点一个空着的蒲团坐下，待满三分钟再走。工作间隙来一次，睡前再来一次。不用注册、不用说话、也不用提前学任何东西——坐下，就是全部的用法。</p>',
-  '<h2>三步入坐</h2>',
-  '<p>第一步 · 进殿：在「殿堂」里选一座殿，人少的殿更安静。</p>',
-  '<p>第二步 · 选垫：殿里亮着的蒲团都还空着，点一个坐下；要是刚好被人先坐了，换一个就是。</p>',
-  '<p>第三步 · 静坐：坐定之后不必做任何事。想添一点安静的小动作，可以上一炷香、轻轻敲一声钟、慢慢盘一会儿手串，或者向身边的人鞠一躬。</p>',
-  '<h2>呼吸引导：坐定之后</h2>',
-  '<p>坐下后可以把注意力交给呼吸：用鼻子吸气四秒，轻轻屏住四秒，再用嘴呼气四秒，停四秒，像沿着一个方盒子的四条边慢慢走一圈。数不准也没关系，节奏对了就好。呼吸稳了，殿里的小动作也会跟着慢下来：上香的一次、敲钟的一声、手串的一颗，都可以正好落在一次呼气上。想跟着气泡练完整的节奏（方箱 4·4·4·4、平和 4·2·6、安神 6·6、助眠 4·7·8），先读这份<a href="/breath">呼吸练习</a>指南，再回殿里选一方蒲团坐下，把它用起来。</p>',
-  '<h2>简短问答</h2>',
-  '<p><strong>要注册吗？</strong>不用，打开页面就能进。</p>',
-  '<p><strong>要说话吗？</strong>不用，这里没有聊天框，也没有人期待你回应。</p>',
-  '<p><strong>收费吗？</strong>不收费，坐多久都免费。</p>',
-  '<p><strong>一个人坐会不会奇怪？</strong>不会。殿里总有别人和你一样安静地坐着；就算此刻只有你，空着的蒲团也在等你。</p>',
-  '<p><strong>什么时候来都合适吗？</strong>合适。三分钟也够——呼吸稳了，这一趟就没有白来。</p>'
-].join('\n');
-// homeEnhance：换掉 / 的 title 与 meta description，把六节文案补到 </body> 前，
-// 并在浏览器里钉住标题（页面自带的多语言脚本会在切换语言时改写 document.title）。
-// 注入失败时原样返回，保证进殿主流程不受影响。
-function homeEnhance(html) {
-  try {
-    let out = html.replace(/<title>[\s\S]*?<\/title>/, '<title>' + HOME_TITLE + '</title>')
-                  .replace(/<meta name="description"[^>]*>/i, '<meta name="description" content="' + HOME_DESC + '">');
-    const pinScript = '<script>(function(){try{' +
-      'var T=' + JSON.stringify(HOME_TITLE) + ',D=' + JSON.stringify(HOME_DESC) + ';' +
-      'function pin(){if(document.title!==T)document.title=T;var m=document.querySelector("meta[name=description]");if(m)m.setAttribute("content",D);}' +
-      'if(typeof applyLang==="function"){var a=applyLang;applyLang=function(){a();pin();};}' +
-      'pin();if(window.addEventListener)window.addEventListener("load",pin);' +
-      '}catch(e){}})();</script>';
-    const inject = '<style>html,body{overflow:auto!important}' +
-      '#still-notes{position:relative;z-index:6;max-width:720px;margin:100vh auto 96px;background:rgba(26,20,16,.94);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:26px 28px;color:#d7cfc4;font-size:14px;line-height:2}' +
-      '#still-notes h2{color:#e8c88a;font-weight:500;font-size:18px;margin:26px 0 8px}' +
-      '#still-notes h2:first-child{margin-top:0}' +
-      '#still-notes p{margin:0 0 10px}' +
-      '#still-notes a{color:#7fb3d5}' +
-      '</style><section id="still-notes">' + HOME_NOTES + '</section>' + pinScript;
-    if (out.indexOf('</body>') >= 0) {
-      out = out.replace('</body>', function () { return inject + '</body>'; });
-    } else {
-      out += inject;
-    }
-    return out;
-  } catch (e) { return html; }
-}
-
 function serveHtml(req, res, html, lang) {
   if (lang && html.indexOf('__G_TITLE__') >= 0) html = guidePage(html, lang);
   let out = html.replace(/__CANON__/g, canonBase(req))
@@ -797,7 +749,9 @@ function serveHtml(req, res, html, lang) {
     const t = OG_L10N[lang || reqLang(req)];
     const tags = {
       __L_TITLE__: t.title, __L_DESC_OG__: t.descOg, __L_DESC__: t.desc, __L_SITE__: t.site, __L_ENTER__: t.enter,
-      __L_GUIDE__: t.guide, __L_FOCUS__: ({zh:'专注计时',en:'Focus timer',ko:'집중 타이머',ja:'集中タイマー',vi:'Hẹn giờ',th:'จับเวลา'})[t.code], __L_FISH__: t.fish, __L_DOCK__: t.dock, __L_TEA__: t.bowltip, __L_BEADS__: t.beads, __L_BOWL__: t.bowl,
+      __L_GUIDE__: t.guide, __L_FOCUS__: t.timer, __L_STUDY__: t.study,
+      __L_FOCUS_URL__: t.code === 'en' ? '/focus' : '/focus?lang=' + t.code,
+      __L_FISH__: t.fish, __L_DOCK__: t.dock, __L_TEA__: t.bowltip, __L_BEADS__: t.beads, __L_BOWL__: t.bowl,
       __L_LOCALE__: t.locale, __L_LANG__: t.lang, __L_CODE__: t.code, __L_TAGLINE__: t.tagline, __L_ABOUT1__: t.about1, __L_ABOUT2__: t.about2, __L_NOJS__: t.nojs
     };
     for (const k in tags) out = out.split(k).join(escHtml(tags[k]));
@@ -943,9 +897,14 @@ async function practiceResponse(req, u) {
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://localhost');
 
+  const legacyTerm = /^\/(?:ko|en)\/terms\/([a-z-]+)\/?$/.exec(u.pathname);
+  if (legacyTerm && TERM_SLUGS.includes(legacyTerm[1])) {
+    res.writeHead(301, { Location: '/terms/' + legacyTerm[1] });
+    return res.end();
+  }
   if (u.pathname === '/' && req.method === 'GET') {
     const html = HOME_CLASSIC ? indexHtml : readHtml('quiet.html', quietHtml);
-    serveHtml(req, res, reqLang(req) === 'en' ? homeEnhance(html) : html);
+    serveHtml(req, res, html);
   } else if (u.pathname === '/study-room' && req.method === 'GET') {
     serveHtml(req,res,fs.readFileSync(path.join(__dirname,'public','study-room.html'),'utf8'));
   } else if (u.pathname === '/focus' && req.method === 'GET') {

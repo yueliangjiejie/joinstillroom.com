@@ -218,7 +218,10 @@ TERMS.forEach((t, i) => {
   };
   const dir = path.join(ROOT, slug);
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, 'index.html'), bake(layout(p)));
+  // 保留单独编写的冬至双语问答与阅读计时入口。
+  const file = path.join(dir, 'index.html');
+  if (slug === 'winter-solstice' && fs.existsSync(file)) return;
+  fs.writeFileSync(file, bake(layout(p)));
   written++;
 });
 fs.writeFileSync(path.join(ROOT, 'index.html'), bake(idxHtml));
