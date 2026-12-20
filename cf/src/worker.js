@@ -362,7 +362,7 @@ function guidePage(html, lang) {
 function inject(html, req, env, canon) {
   let out = html
     .replace(/__CANON__/g, canon)
-    .replace(/"__CONTACT_EMAIL__"/g, JSON.stringify(env.CONTACT || 'report@example.com'))
+    .replace(/"__CONTACT_EMAIL__"/g, JSON.stringify(env.CONTACT || 'support@joinstillroom.com'))
     .replace(/"__DONATE_URL__"/g, JSON.stringify(env.DONATE_URL || ''))
     .replace(/"__AFDIAN_URL__"/g, JSON.stringify(env.AFDIAN_URL || ''))
     .replace(/__VERIFY_METAS__/g, verifyTags(env));

@@ -547,7 +547,7 @@ async function main() {
     for (const page of ['/pricing','/terms-of-use','/privacy']) {
       const resp = await httpGet(port2,page);
       const html = resp.body.toString();
-      check(page+' public page with contact', resp.status===200 && html.includes('mailto:') && html.includes('https://joinstillroom.com'+page));
+      check(page+' public page with contact', resp.status===200 && html.includes('mailto:support@joinstillroom.com') && html.includes('https://joinstillroom.com'+page));
     }
     const galleryResp = await httpGet(port2, '/gallery');
     const galleryBody = galleryResp.body.toString();

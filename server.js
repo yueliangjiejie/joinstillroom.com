@@ -356,7 +356,7 @@ const VERIFY_TAGS = String(process.env.VERIFY_METAS || '')
     if (!/^[A-Za-z0-9._-]+$/.test(n) || !/^[A-Za-z0-9._-]+$/.test(c)) return '';
     return '<meta name="' + n + '" content="' + c + '">';
   }).filter(Boolean).join('\n');
-const CONTACT = process.env.CONTACT || 'report@example.com';
+const CONTACT = process.env.CONTACT || 'support@joinstillroom.com';
 const DONATE_URL = process.env.DONATE_URL || '';
 const AFDIAN_URL = process.env.AFDIAN_URL || '';
 
