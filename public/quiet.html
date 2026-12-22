@@ -198,30 +198,21 @@ select{background:rgba(127,216,220,.08);color:#d7eaec;border:1px solid rgba(127,
 (function () {
   var seen = { use: false, result: false, start: 0 };
   function use(action) {
-    if (!seen.use) { seen.use = true; seen.start = Date.now(); }
-    if (typeof window.plausible !== 'function') return;
-    try { window.plausible('use', { props: { surface: 'home', action: action } }); } catch (e) {}
+    if (seen.use || navigator.webdriver) return;
+    seen.use = true;
+    seen.start = Date.now();
+    try { window.plausible?.('use', { props: { surface: 'home', action: action } }); } catch {}
   }
   function result(outcome) {
-    if (seen.result) return;
+    if (!seen.use || seen.result || navigator.webdriver) return;
     seen.result = true;
-    var seconds = seen.start ? Math.min(86400, Math.round((Date.now() - seen.start) / 1000)) : 0;
-    if (typeof window.plausible !== 'function') return;
-    try { window.plausible('result', { props: { surface: 'home', outcome: outcome, seconds: String(seconds) } }); } catch (e) {}
-  }
-  function finish(outcome) {
-    if (!seen.use) use('stay');
-    result(outcome || 'stay-end');
+    var seconds = Math.min(86400, Math.round((Date.now() - seen.start) / 1000));
+    try { window.plausible?.('result', { props: { surface: 'home', outcome: outcome, seconds: String(seconds) } }); } catch {}
   }
   window.stillroomTrack = { use: use, result: result };
   document.addEventListener('click', function (event) {
-    var node = event.target;
-    if (!node || !node.closest) return;
-    if (node.closest('[data-stillroom-enter]')) use('enter');
-    else if (node.closest('[data-stillroom-sit]')) use('sit');
+    if (event.target.closest?.('[data-stillroom-enter]')) use('enter');
   }, true);
-  document.addEventListener('visibilitychange', function () { if (document.hidden) finish('stay-end'); });
-  window.addEventListener('pagehide', function () { finish('stay-end'); });
 })();
 </script>
 </head>
@@ -4315,6 +4306,7 @@ document.getElementById('btn-greet').onclick=function(){
 };
 document.getElementById('btn-sit').onclick=function(){
   initAudio();var sitting=selfV&&selfV.pose==='bow';act(sitting?'stand':'bow');tone(sitting?392:330,.5,'sine',.12);
+  if(selfV){if(sitting)window.stillroomTrack.result('sit-end');else window.stillroomTrack.use('sit');}
 };
 var practiceDialog=document.getElementById('practice-dialog'),practiceFrame=practiceDialog.querySelector('iframe');
 document.querySelectorAll('#scene-tools button').forEach(function(button){
@@ -4439,6 +4431,7 @@ document.getElementById('btn-aigen').onclick=function(){
   .then(function(r){return r.json();})
   .then(function(j){
     aiBusy=false;
+    if(!document.getElementById('meditate-overlay').classList.contains('hidden')) window.stillroomTrack.use('meditate');
     if(j&&j.lines&&j.lines.length>=3){
       aiLines=j.lines;medLine=0;act('beads');showMedLine();
       clearInterval(medTimer);medTimer=setInterval(function(){medLine++;showMedLine();},6000);
@@ -4466,6 +4459,7 @@ function renderMedSets(){
   });
 }
 function startMeditate(){
+  window.stillroomTrack.use('meditate');
   initAudio();act('beads');
   medLine=0;showMedLine();
   document.getElementById('meditate-overlay').classList.remove('hidden');
@@ -4473,7 +4467,8 @@ function startMeditate(){
   medTimer=setInterval(function(){medLine++;showMedLine();},6000);
 }
 document.getElementById('btn-meditate-back').onclick=function(){
-  clearInterval(medTimer);
+  if(medTimer)window.stillroomTrack.result('meditation-end');
+  clearInterval(medTimer);medTimer=null;
   document.getElementById('meditate-overlay').classList.add('hidden');
   act('stand');
 };
