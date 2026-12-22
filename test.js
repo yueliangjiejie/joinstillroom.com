@@ -549,6 +549,10 @@ async function main() {
       const html = resp.body.toString();
       check(page+' public page with contact', resp.status===200 && html.includes('mailto:support@joinstillroom.com') && html.includes('https://joinstillroom.com'+page));
     }
+    for (const page of ['/', '/quiet', '/focus', '/focus?lang=zh', '/study-room', '/muyu', '/guide', '/terms/winter-solstice']) {
+      const html = (await httpGet(port2,page)).body.toString().replace(/<noscript>[\s\S]*?<\/noscript>/g, '');
+      check(page+' shows a direct customer contact', html.includes('href="mailto:support@joinstillroom.com">support@joinstillroom.com</a>'));
+    }
     const galleryResp = await httpGet(port2, '/gallery');
     const galleryBody = galleryResp.body.toString();
     check('/gallery 200 wall & canonical', galleryResp.status === 200 && galleryBody.indexOf('id="wall"') >= 0 && galleryBody.indexOf('href="http://localhost:' + port2 + '/gallery"') >= 0);
